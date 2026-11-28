@@ -111,7 +111,6 @@
                     :isLoading="w._saving"
                     loadingText="حفظ..."
                     variant="primary"
-                    loaderType="dots"
                     @click="saveOne(w)"
                     class="h-8 px-5 text-[10px]"
                   />
@@ -138,7 +137,6 @@
             loadingText="جاري الحفظ..."
             icon="fas fa-check-double"
             variant="primary"
-            loaderType="dots"
             @click="saveAll"
             class="relative z-10 h-12 px-10"
           />

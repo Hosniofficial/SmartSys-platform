@@ -259,7 +259,6 @@
         :isLoading="isSaving"
         :loadingText="editMode ? 'جاري التحديث...' : 'جاري الحفظ...'"
         variant="primary"
-        loaderType="dots"
         @click="handleSave"
         class="px-10 h-10"
       />

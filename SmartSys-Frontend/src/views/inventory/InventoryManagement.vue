@@ -249,7 +249,6 @@
             :isLoading="isTransferring"
             loadingText="جاري..."
             variant="primary"
-            loaderType="dots"
             type="submit"
             class="flex-2 h-10 px-8"
           />

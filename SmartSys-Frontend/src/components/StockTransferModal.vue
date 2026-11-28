@@ -89,7 +89,6 @@
           :isLoading="isLoading"
           loadingText="جاري التأكيد..."
           variant="primary"
-          loaderType="dots"
           @click="handleSubmit"
           class="px-10 py-3"
         />

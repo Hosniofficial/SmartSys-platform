@@ -316,7 +316,6 @@
              loadingText="جاري التسجيل..."
              icon="fas fa-check-circle"
              variant="primary"
-             loaderType="dots"
              @click="submitReturn"
              :disabled="!returnItems.length"
              class="w-full h-12"

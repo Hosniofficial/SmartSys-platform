@@ -327,7 +327,6 @@
             :isLoading="creating"
             loadingText="جاري التسجيل..."
             variant="primary"
-            loaderType="dots"
             @click="createWarranty"
             :disabled="!isFormValid"
             class="px-10 h-10"

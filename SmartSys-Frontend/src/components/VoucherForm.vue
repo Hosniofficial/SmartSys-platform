@@ -267,7 +267,6 @@
             :isLoading="isSaving"
             :loadingText="editMode ? 'جاري التحديث...' : 'جاري الإصدار...'"
             variant="primary"
-            loaderType="dots"
             type="submit"
             class="px-10 h-10"
           />

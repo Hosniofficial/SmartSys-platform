@@ -638,7 +638,6 @@
                     loadingText="جاري الطباعة..."
                     icon="fas fa-print"
                     variant="primary"
-                    loaderType="dots"
                     @click="saveAndPrint"
                     :disabled="isImportingQuotation"
                     class="h-10 w-full rounded-lg text-xs font-bold shadow-sm hover:bg-blue-700"
@@ -650,7 +649,6 @@
                       loadingText="جاري الحفظ..."
                       icon="fas fa-save"
                       variant="primary"
-                      loaderType="dots"
                       @click="saveSale()"
                       :disabled="isPrinting || isImportingQuotation"
                       class="h-9 w-full rounded-lg text-xs font-bold shadow-sm"
@@ -715,7 +713,6 @@
           loadingText="جاري الحفظ..."
           icon="fas fa-save"
           variant="primary"
-          loaderType="dots"
           class="h-9"
           @click="saveQuotation"
         />
@@ -778,7 +775,6 @@
           :isLoading="openSubmitting"
           loadingText="جاري التأكيد..."
           variant="primary"
-          loaderType="dots"
           @click="confirmOpenSession"
           class="px-6 h-9"
         />
@@ -844,7 +840,6 @@
           :isLoading="closeSubmitting"
           loadingText="جاري الإنهاء..."
           variant="danger"
-          loaderType="dots"
           @click="confirmCloseSession"
           class="px-6 h-9"
         />

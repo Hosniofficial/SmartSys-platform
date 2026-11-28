@@ -96,7 +96,6 @@
           :loadingText="isEditing ? 'جاري التحديث...' : 'جاري الاعتماد...'"
           type="submit"
           variant="primary"
-          loaderType="dots"
           class="px-8 h-10"
         />
       </div>

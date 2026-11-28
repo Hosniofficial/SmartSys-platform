@@ -267,7 +267,6 @@
               loadingText="جاري..."
               icon="fas fa-chevron-left"
               variant="primary"
-              loaderType="dots"
               @click="nextStep"
               class="flex-1 md:flex-none px-10 h-10"
             />
@@ -279,7 +278,6 @@
               loadingText="جاري..."
               icon="fas fa-check-circle"
               variant="primary"
-              loaderType="dots"
               @click="saveSetup"
               class="flex-1 md:flex-none px-12 h-10"
             />

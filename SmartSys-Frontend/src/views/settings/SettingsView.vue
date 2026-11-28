@@ -36,7 +36,6 @@
               loadingText="جاري الحفظ..."
               icon="fas fa-save"
               variant="primary"
-              loaderType="dots"
               @click="activeSectionDirty ? saveActiveTab() : goToFirstDirtySection()"
               class="px-6 py-1.5 bg-blue-600 text-white rounded-md text-[10px] font-bold shadow-lg shadow-blue-900/20 hover:bg-blue-500"
             />

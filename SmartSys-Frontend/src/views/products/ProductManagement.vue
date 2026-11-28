@@ -205,7 +205,6 @@
           loadingText="جاري الحفظ..."
           icon="fas fa-save"
           variant="primary"
-          loaderType="dots"
           @click="productFormRef?.handleSubmit()"
           class="h-10 px-10 flex items-center justify-center"
         />

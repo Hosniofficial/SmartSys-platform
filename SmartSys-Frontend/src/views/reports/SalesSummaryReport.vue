@@ -111,7 +111,6 @@
                 loadingText="جاري..."
                 icon="fas fa-search"
                 variant="primary"
-                loaderType="dots"
                 @click="fetchSalesSummary"
                 class="h-9 w-full"
               />

@@ -372,7 +372,6 @@
               loadingText="جاري التسجيل..."
               icon="fas fa-check-circle"
               variant="primary"
-              loaderType="dots"
               :disabled="!returnFormRef?.canSubmitReturn"
               @click="returnFormRef?.submitReturn()"
               class="h-10 w-full !rounded-lg !bg-rose-600 shadow-md shadow-rose-900/15 hover:!bg-rose-700 active:scale-[.98] sm:w-auto sm:min-w-44"

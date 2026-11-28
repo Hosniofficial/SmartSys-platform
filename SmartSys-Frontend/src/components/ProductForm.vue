@@ -60,7 +60,6 @@
                 loadingText="إضافة..."
                 :disabled="!branchId"
                 variant="primary"
-                loaderType="dots"
                 @click="addNewCategory"
                 class="h-9 px-4"
               />

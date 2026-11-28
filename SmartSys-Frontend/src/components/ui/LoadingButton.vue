@@ -53,11 +53,6 @@ defineProps({
     default: 'primary',     // primary, secondary, success, indigo, warning, danger
     validator: (v) => ['primary', 'secondary', 'success', 'indigo', 'warning', 'danger'].includes(v)
   },
-  loaderType: {
-    type: String,
-    default: 'spinner', // Preserve old callers while standardizing the displayed indicator.
-    validator: (v) => ['spinner', 'dots', 'line', 'shimmer'].includes(v)
-  },
   showTextDuringLoad: {
     type: Boolean,
     default: true

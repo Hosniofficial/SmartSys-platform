@@ -245,7 +245,6 @@
                loadingText="جاري..."
                :disabled="actionModal.mode === 'approve' && (approvalPaymentError || (actionModal.paidAmount > 0 && (!actionModal.paymentMethodId || approvalPaymentMethodIsCredit)))"
                :variant="actionModal.mode === 'approve' ? 'success' : 'danger'"
-               loaderType="dots"
                @click="submitAction"
                class="px-10 h-10"
              />

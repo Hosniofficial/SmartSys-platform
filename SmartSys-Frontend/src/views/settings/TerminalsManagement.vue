@@ -78,7 +78,6 @@
             loadingText="جاري التسجيل..."
             icon="fas fa-save"
             variant="primary"
-            loaderType="dots"
             @click="saveTerminal"
             class="h-9 px-8 rounded-md text-[11px] font-bold uppercase tracking-widest shadow-lg shadow-slate-200"
           />
@@ -195,7 +194,6 @@
                   loadingText="جاري الحفظ..."
                   icon="fas fa-save"
                   variant="primary"
-                  loaderType="dots"
                   @click="saveEdit"
                   class="flex-2 h-9 px-4 rounded-md text-xs font-bold shadow-lg shadow-blue-900/20"
                 />
