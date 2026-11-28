@@ -503,15 +503,17 @@ class ProductsHandler extends BaseHandler
                 $startedTransaction = true;
             }
 
+            $pendingProductCode = 'TMP-' . bin2hex(random_bytes(16));
             $stmt = $this->db->prepare("
                 INSERT INTO products (
-                    name, sale_price, purchase_price, min_sale_price, fixed_discount_percentage, min_quantity,
+                    product_code, name, sale_price, purchase_price, min_sale_price, fixed_discount_percentage, min_quantity,
                     description, active, category_id, barcode, unit_id,
                     has_expiry_date, has_serial_number, has_batch_number, tenant_id,
                     product_type, default_expiry_date, default_batch_number, default_serial_number
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ");
             $stmt->execute([
+                $pendingProductCode,
                 $data['name'],
                 $data['sale_price'],
                 $data['purchase_price']  ?? null,
