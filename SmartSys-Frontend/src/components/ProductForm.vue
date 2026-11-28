@@ -269,10 +269,10 @@ const canViewPurchasePrice = computed(() =>
   authStore.isSuperAdmin || authStore.user?.permissions?.includes('product.purchase_price.view') === true
 );
 const pricingFields = computed(() => [
-  { id: 'purchase_price', label: 'سعر الشراء', model: 'purchase_price', color: 'text-slate-700', err: 'purchase_price', step: '0.01', suffix: currencySymbol.value },
-  { id: 'sale_price', label: 'سعر البيع الافتراضي', model: 'sale_price', color: 'text-blue-600', err: 'sale_price', step: '0.01', suffix: currencySymbol.value },
-  { id: 'min_sale_price', label: 'أقل سعر مسموح', model: 'min_sale_price', color: 'text-amber-600', err: 'min_sale_price', step: '0.01', suffix: currencySymbol.value },
-  { id: 'fixed_discount_percentage', label: 'أقصى خصم مسموح (%)', model: 'fixed_discount_percentage', color: 'text-rose-600', err: 'fixed_discount_percentage', step: '0.01', suffix: '%' },
+  { id: 'purchase_price', label: 'سعر الشراء', model: 'purchasePrice', color: 'text-slate-700', err: 'purchasePrice', step: '0.01', suffix: currencySymbol.value },
+  { id: 'sale_price', label: 'سعر البيع الافتراضي', model: 'salePrice', color: 'text-blue-600', err: 'salePrice', step: '0.01', suffix: currencySymbol.value },
+  { id: 'min_sale_price', label: 'أقل سعر مسموح', model: 'minSalePrice', color: 'text-amber-600', err: 'minSalePrice', step: '0.01', suffix: currencySymbol.value },
+  { id: 'fixed_discount_percentage', label: 'أقصى خصم مسموح (%)', model: 'fixedDiscountPercentage', color: 'text-rose-600', err: 'fixedDiscountPercentage', step: '0.01', suffix: '%' },
 ].filter((field) => field.id !== 'purchase_price' || canViewPurchasePrice.value));
 
 const form = ref({});

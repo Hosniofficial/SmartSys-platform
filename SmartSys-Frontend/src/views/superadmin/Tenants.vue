@@ -137,9 +137,15 @@
           <p v-if="dialogError" role="alert" class="text-xs font-bold text-rose-600">{{ dialogError }}</p>
           <div class="flex justify-end gap-2">
             <button type="button" class="rounded-md border px-4 py-2 text-xs font-bold" :disabled="saving" @click="closeStatusDialog">إلغاء</button>
-            <button type="submit" class="rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50" :disabled="saving || statusForm.status === selectedTenant.status">
-              {{ saving ? 'جارٍ الحفظ...' : 'حفظ وتسجيل التدقيق' }}
-            </button>
+            <LoadingButton
+              type="submit"
+              text="حفظ وتسجيل التدقيق"
+              :isLoading="saving"
+              :disabled="statusForm.status === selectedTenant.status"
+              loadingText="جارٍ الحفظ..."
+              variant="indigo"
+              class="rounded-md px-4 py-2 text-xs"
+            />
           </div>
         </form>
       </div>
@@ -151,6 +157,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PageLoadingBar from '@/components/ui/PageLoadingBar.vue'
+import LoadingButton from '@/components/ui/LoadingButton.vue'
 import { useBreadcrumb } from '@/composables/useBreadcrumb'
 import { useToast } from '@/composables/useToast'
 import { useTenantContextStore } from '@/stores/tenantContext/tenantContextStore'

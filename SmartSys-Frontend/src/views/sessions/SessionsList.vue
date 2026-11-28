@@ -343,7 +343,12 @@
              <input v-model.trim="deviceNameInput" type="text" class="w-full h-11 border border-slate-200 rounded-lg px-4 text-sm font-bold focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all" placeholder="مثال: كاشير الاستقبال" />
              <div class="flex gap-3 pt-2">
                 <button @click="showRenameDevice = false" class="flex-1 h-10 text-xs font-bold text-slate-500">إلغاء</button>
-                <button @click="saveDeviceName" class="flex-2 h-10 bg-blue-600 text-white rounded-lg text-xs font-bold shadow-lg shadow-blue-900/20 px-6">حفظ التغييرات</button>
+                <LoadingButton
+                  text="حفظ التغييرات"
+                  icon="fas fa-save"
+                  class="flex-2 h-10 rounded-lg px-6 text-xs"
+                  @click="saveDeviceName"
+                />
              </div>
           </div>
         </div>
@@ -374,6 +379,7 @@ import {
 } from '@/utils/formatters/date';
 
 import BaseSkeleton from '@/components/ui/BaseSkeleton.vue';
+import LoadingButton from '@/components/ui/LoadingButton.vue';
 import HistoryDetailsModal from '@/components/HistoryDetailsModal.vue';
 import { useBreadcrumb } from '@/composables/useBreadcrumb';
 import PageHeader from '@/components/PageHeader.vue';

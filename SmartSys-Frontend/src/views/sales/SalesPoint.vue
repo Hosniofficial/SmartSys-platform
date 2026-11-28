@@ -920,9 +920,12 @@
         <button @click="showRenameDevice = false" class="px-6 h-9 text-xs font-bold text-slate-500 hover:text-slate-900 transition-colors">
           إلغاء
         </button>
-        <button @click="saveDeviceName" class="px-6 h-9 rounded-md bg-slate-900 text-white text-xs font-bold hover:bg-black transition">
-          حفظ
-        </button>
+        <LoadingButton
+          text="حفظ"
+          icon="fas fa-save"
+          class="h-9 rounded-md px-6 text-xs"
+          @click="saveDeviceName"
+        />
       </template>
     </BaseModal>
 

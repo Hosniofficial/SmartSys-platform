@@ -10,15 +10,7 @@
     ]"
     v-bind="$attrs"
   >
-    <div v-if="isLoading" class="loading-button__loader">
-      <div v-if="loaderType === 'dots'" class="dots-loader" aria-hidden="true">
-        <span class="dot"></span>
-        <span class="dot"></span>
-        <span class="dot"></span>
-      </div>
-      <div v-else-if="loaderType === 'line'" class="line-loader" aria-hidden="true"></div>
-      <div v-else-if="loaderType === 'shimmer'" class="shimmer-loader" aria-hidden="true"></div>
-    </div>
+    <span v-if="isLoading" class="loading-button__spinner" aria-hidden="true"></span>
 
     <span v-if="!isLoading || showTextDuringLoad" class="loading-button__text">
       <i v-if="icon && !isLoading" :class="icon" class="loading-button__icon text-[10px]"></i>
@@ -63,8 +55,8 @@ defineProps({
   },
   loaderType: {
     type: String,
-    default: 'dots', // dots, line, shimmer
-    validator: (v) => ['dots', 'line', 'shimmer'].includes(v)
+    default: 'spinner', // Preserve old callers while standardizing the displayed indicator.
+    validator: (v) => ['spinner', 'dots', 'line', 'shimmer'].includes(v)
   },
   showTextDuringLoad: {
     type: Boolean,
@@ -97,7 +89,7 @@ defineProps({
   box-shadow: 0 4px 10px rgba(37, 99, 235, 0.18);
 }
 
-.loading-button--primary:active:not(:disabled) {
+.loading-button:active:not(:disabled) {
   transform: translateY(1px);
 }
 
@@ -173,12 +165,14 @@ defineProps({
   pointer-events: none;
 }
 
-.loading-button__loader {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.25rem;
-  height: 1rem;
+.loading-button__spinner {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex: 0 0 auto;
+  border: 2px solid currentColor;
+  border-inline-start-color: transparent;
+  border-radius: 50%;
+  animation: loading-button-spin 0.75s linear infinite;
 }
 
 .loading-button__text {
@@ -192,101 +186,13 @@ defineProps({
   font-size: 0.625rem;
 }
 
-/* ═══════════════════════════════════════════════════════════ */
-/* LOADERS: DOTS (Default) */
-/* ═══════════════════════════════════════════════════════════ */
-
-.dots-loader {
-  display: inline-flex;
-  gap: 0.25rem;
-  align-items: center;
+@keyframes loading-button-spin {
+  to { transform: rotate(360deg); }
 }
 
-.dots-loader .dot {
-  width: 0.375rem;
-  height: 0.375rem;
-  border-radius: 50%;
-  background-color: currentColor;
-  animation: dot-pulse 1.4s ease-in-out infinite;
-}
-
-.dots-loader .dot:nth-child(1) {
-  animation-delay: 0s;
-}
-
-.dots-loader .dot:nth-child(2) {
-  animation-delay: 0.2s;
-}
-
-.dots-loader .dot:nth-child(3) {
-  animation-delay: 0.4s;
-}
-
-@keyframes dot-pulse {
-  0%, 100% {
-    opacity: 0.3;
-    transform: scale(0.8);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-/* ═══════════════════════════════════════════════════════════ */
-/* LOADERS: LINE */
-/* ═══════════════════════════════════════════════════════════ */
-
-.line-loader {
-  width: 1rem;
-  height: 0.1875rem;
-  background: linear-gradient(90deg, currentColor 0%, transparent 100%);
-  border-radius: 0.0625rem;
-  overflow: hidden;
-  position: relative;
-}
-
-.line-loader::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent 0%, currentColor 50%, transparent 100%);
-  animation: line-slide 1.2s ease-in-out infinite;
-}
-
-@keyframes line-slide {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(100%);
-  }
-}
-
-/* ═══════════════════════════════════════════════════════════ */
-/* LOADERS: SHIMMER */
-/* ═══════════════════════════════════════════════════════════ */
-
-.shimmer-loader {
-  width: 1.5rem;
-  height: 1rem;
-  background: linear-gradient(
-    90deg,
-    currentColor 0%,
-    rgba(255, 255, 255, 0.3) 50%,
-    currentColor 100%
-  );
-  background-size: 200% 100%;
-  border-radius: 0.25rem;
-  animation: shimmer 1.5s ease-in-out infinite;
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
+@media (prefers-reduced-motion: reduce) {
+  .loading-button__spinner {
+    animation: none;
   }
 }
 </style>

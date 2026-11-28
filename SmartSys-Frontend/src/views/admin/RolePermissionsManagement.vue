@@ -58,7 +58,14 @@
           </div>
           <div class="flex justify-end gap-2 border-t border-slate-200 px-6 py-4">
             <button type="button" class="h-9 rounded-md border border-slate-200 px-4 text-[11px] font-bold" @click="closeCreateRole">إلغاء</button>
-            <button type="button" :disabled="isCreatingRole || !newRole.displayName || !newRole.reason" class="h-9 rounded-md bg-blue-600 px-4 text-[11px] font-bold text-white disabled:opacity-50" @click="createRole">حفظ الدور</button>
+            <LoadingButton
+              text="حفظ الدور"
+              :isLoading="isCreatingRole"
+              :disabled="!newRole.displayName || !newRole.reason"
+              loadingText="جارٍ الحفظ..."
+              class="h-9 rounded-md px-4 text-[11px]"
+              @click="createRole"
+            />
           </div>
         </div>
       </div>
