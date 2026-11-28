@@ -15,7 +15,7 @@
         
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 bg-slate-50/50 rounded-xl border border-slate-200">
           <div class="space-y-1.5 group">
-            <label class="metadata-label">اسم المنتج الرسمي <span class="text-rose-500">*</span></label>
+            <label class="metadata-label">اسم المنتج<span class="text-rose-500">*</span></label>
             <input type="text" v-model="form.name" class="form-input-v3 font-bold" :class="{'border-rose-400': errors.name}" placeholder="ادخل اسم المنتج..." />
             <p v-if="errors.name" class="text-[10px] text-rose-500 font-bold px-1">{{ errors.name }}</p>
           </div>
@@ -94,7 +94,7 @@
         </header>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div class="space-y-2">
+          <div v-if="isEditMode" class="space-y-2">
             <label class="metadata-label">الكمية الإجمالية الحالية</label>
             <div class="relative group">
               <input type="number" :value="form.quantity || 0" readonly class="h-10 w-full bg-slate-100 border border-slate-200 rounded-md px-4 font-mono font-bold text-slate-500 cursor-not-allowed" />
@@ -135,9 +135,9 @@
 
         <div v-if="form.productType === 'stock'" class="grid grid-cols-1 md:grid-cols-3 gap-3">
           <label v-for="opt in [
-            { model: 'has_expiry_date', label: 'تتبع الصلاحية', icon: 'fa-calendar-alt' },
-            { model: 'has_batch_number', label: 'رقم الدفعة', icon: 'fa-layer-group' },
-            { model: 'has_serial_number', label: 'رقم تسلسلي', icon: 'fa-barcode' }
+            { model: 'hasExpiryDate', label: 'تتبع الصلاحية', icon: 'fa-calendar-alt' },
+            { model: 'hasBatchNumber', label: 'رقم الدفعة', icon: 'fa-layer-group' },
+            { model: 'hasSerialNumber', label: 'رقم تسلسلي', icon: 'fa-barcode' }
           ]" :key="opt.model" class="cursor-pointer group">
             <input type="checkbox" v-model="form[opt.model]" class="sr-only peer" />
             <div class="px-4 py-3 rounded-lg border border-slate-200 bg-slate-50/50 flex items-center gap-3 transition-all peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 peer-checked:shadow-lg peer-checked:shadow-blue-900/10 group-hover:bg-white">
