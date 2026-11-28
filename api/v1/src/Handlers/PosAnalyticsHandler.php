@@ -157,15 +157,16 @@ class PosAnalyticsHandler extends BaseHandler
             $stmt->execute($queryParams);
             $salesData = $stmt->fetch(PDO::FETCH_ASSOC);
 
+            $hourlyBucketSql = "DATE_FORMAT(" . SaleWorkflowPolicy::REPORT_DATE_SQL . ", '%H:00')";
             $stmt = $this->db->prepare("
-                SELECT DATE_FORMAT(" . SaleWorkflowPolicy::REPORT_DATE_SQL . ", '%H:00') AS hour,
+                SELECT {$hourlyBucketSql} AS hour,
                        COALESCE(SUM(COALESCE(s.net_total_amount, s.total_amount) + COALESCE(s.tax_amount, 0)), 0) AS total_sales
                 FROM sales s
                 WHERE s.tenant_id = ? AND " . SaleWorkflowPolicy::REPORT_DATE_SQL . " >= ? AND " . SaleWorkflowPolicy::REPORT_DATE_SQL . " < ?
                   {$branchFilter} {$sessionFilter}
                   AND LOWER(COALESCE(s.status, '')) NOT IN (" . SaleWorkflowPolicy::NON_REPORTABLE_STATUSES_SQL . ")
-                GROUP BY DATE_FORMAT(" . SaleWorkflowPolicy::REPORT_DATE_SQL . ", '%H')
-                ORDER BY DATE_FORMAT(" . SaleWorkflowPolicy::REPORT_DATE_SQL . ", '%H')
+                GROUP BY {$hourlyBucketSql}
+                ORDER BY {$hourlyBucketSql}
             ");
             $stmt->execute($queryParams);
             $hourlySales = $stmt->fetchAll(PDO::FETCH_ASSOC);
