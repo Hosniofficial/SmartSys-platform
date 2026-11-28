@@ -76,9 +76,10 @@ defineProps({
 <style scoped>
 .loading-button {
   position: relative;
-  border-radius: 0.375rem;
-  font-size: 0.6875rem;
-  letter-spacing: 0.0625rem;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 /* ═══════════════════════════════════════════════════════════ */
@@ -86,18 +87,18 @@ defineProps({
 /* ═══════════════════════════════════════════════════════════ */
 
 .loading-button--primary {
-  background-color: #2563eb;
+  background-color: var(--app-brand, #2563eb);
   color: #fff;
-  box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.12);
 }
 
 .loading-button--primary:hover:not(:disabled) {
-  background-color: #1d4ed8;
-  box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.25);
+  background-color: var(--app-brand-hover, #1d4ed8);
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.18);
 }
 
 .loading-button--primary:active:not(:disabled) {
-  transform: scale(0.95);
+  transform: translateY(1px);
 }
 
 .loading-button--secondary {
@@ -157,6 +158,11 @@ defineProps({
 .loading-button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.loading-button:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
 }
 
 /* ═══════════════════════════════════════════════════════════ */

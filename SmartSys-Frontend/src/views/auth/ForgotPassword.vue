@@ -1,9 +1,8 @@
 <template>
   <AuthLayout
-    centered
     :loading="loading"
     title="استعادة كلمة المرور"
-    description="أدخل البريد الإلكتروني المرتبط بحسابك وسنرسل لك تعليمات إعادة التعيين."
+    description="أدخل بريدك الإلكتروني لاستلام تعليمات تعيين كلمة مرور آمنة لحسابك."
   >
     <form class="space-y-5" novalidate @submit.prevent="submit">
       <AuthField

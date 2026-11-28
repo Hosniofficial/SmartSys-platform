@@ -1,15 +1,15 @@
 <template>
   <AuthLayout
     wide
-    title="أهلاً بيك من جديد"
-    description="سجّل دخولك لحسابك وكمّل شغلك بكل سهولة."
+    title="أهلاً بعودتك"
+    description="سجّل الدخول إلى حسابك لمتابعة وإدارة عملياتك التجارية والمحاسبية."
   >
     <form class="space-y-5" novalidate @submit.prevent="handleLogin">
       <AuthField
         id="username"
         v-model="username"
         label="اسم المستخدم أو البريد الإلكتروني"
-        placeholder="اكتب اسم المستخدم أو البريد الإلكتروني"
+        placeholder="أدخل اسم المستخدم أو البريد الإلكتروني"
         autocomplete="username"
         icon="fas fa-user"
         required
@@ -21,7 +21,7 @@
         v-model="password"
         label="كلمة المرور"
         :type="passwordVisible ? 'text' : 'password'"
-        placeholder="••••••••"
+        placeholder="أدخل كلمة المرور"
         autocomplete="current-password"
         icon="fas fa-lock"
         input-class="tracking-[0.2em]"
@@ -73,12 +73,12 @@
 
     <template #footer>
       <div class="text-center">
-        <p class="text-sm font-medium text-slate-500">لسه معندكش حساب؟</p>
+        <p class="text-sm font-medium text-slate-500">ليس لديك حساب؟</p>
         <router-link
           to="/register"
           class="mt-2 inline-flex items-center gap-2 text-sm font-bold text-blue-600 transition hover:text-blue-800"
         >
-          أنشئ حسابك التجاري
+          إنشاء حساب تجاري جديد
           <i class="fas fa-arrow-left text-[10px]" aria-hidden="true"></i>
         </router-link>
       </div>

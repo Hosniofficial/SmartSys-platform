@@ -1,9 +1,8 @@
 <template>
   <AuthLayout
-    centered
     :loading="loading"
     title="أنشئ كلمة مرور جديدة"
-    description="اختر كلمة مرور قوية لحماية حسابك."
+    description="اختر كلمة مرور قوية لحماية حسابك وبيانات أعمالك."
   >
     <form class="space-y-5" novalidate @submit.prevent="submit">
       <AuthField

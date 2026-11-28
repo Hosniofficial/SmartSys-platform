@@ -62,18 +62,18 @@
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div class="space-y-1.5">
-                <label class="metadata-label">اسم المنشأة / العلامة <span class="text-rose-500">*</span></label>
-                <input v-model="formData.company.name" type="text" class="setup-input font-bold" placeholder="أدخل الاسم الرسمي..." required />
+                <label class="metadata-label">اسم المنشأة / العلامة<span class="text-rose-500">*</span></label>
+                <input v-model="formData.company.name" type="text" class="setup-input font-bold" placeholder="اسم المنشأة أو النشاط التجاري" required />
               </div>
 
               <div class="space-y-1.5">
-                <label class="metadata-label">البريد الإلكتروني الرسمي</label>
-                <input v-model="formData.company.email" type="email" class="setup-input" placeholder="mail@example.com" />
+                <label class="metadata-label">البريد الإلكتروني</label>
+                <input v-model="formData.company.email" type="email" class="setup-input" placeholder="example@mail.com" />
               </div>
 
               <div class="space-y-1.5">
-                <label class="metadata-label">رقم هاتف التواصل</label>
-                <input v-model="formData.company.phone" type="tel" class="setup-input font-mono" placeholder="05xxxxxxxx" />
+                <label class="metadata-label">رقم الهاتف</label>
+                <input v-model="formData.company.phone" type="tel" class="setup-input font-mono" placeholder="01xxxxxxxxx" />
               </div>
 
               <div class="space-y-1.5">
@@ -85,7 +85,7 @@
 
               <div class="md:col-span-2 space-y-1.5">
                 <label class="metadata-label">المقر الرئيسي</label>
-                <input v-model="formData.company.address" type="text" class="setup-input" placeholder="المدينة، الحي، الشارع..." />
+                <input v-model="formData.company.address" type="text" class="setup-input" placeholder="المدينة، الحي، رقم المبنى..." />
               </div>
             </div>
           </div>
@@ -156,8 +156,8 @@
                <h3 class="text-xs font-bold text-slate-600 uppercase tracking-widest"><i class="fas fa-plus-circle ml-1"></i>إضافة فرع / مستودع</h3>                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div class="space-y-1.5"><label class="metadata-label">اسم الفرع</label><input v-model="formData.branch.name" type="text" class="setup-input h-9" placeholder="مثال: الفرع الرئيسي" /></div>
                   <div class="space-y-1.5"><label class="metadata-label">الموقع الجغرافي / العنوان</label><input v-model="formData.branch.location" type="text" class="setup-input h-9" placeholder="المدينة، الحي، رقم المبنى..." /></div>
-                  <div class="space-y-1.5"><label class="metadata-label">هاتف التواصل</label><input v-model="formData.branch.phone" type="tel" class="setup-input h-9 font-mono" placeholder="010xxxxxxxx" /></div>
-                  <div class="space-y-1.5"><label class="metadata-label">البريد الإلكتروني</label><input v-model="formData.branch.email" type="email" class="setup-input h-9" placeholder="example@company.com" /></div>
+                  <div class="space-y-1.5"><label class="metadata-label">رقم الهاتف</label><input v-model="formData.branch.phone" type="tel" class="setup-input h-9 font-mono" placeholder="01xxxxxxxxx" /></div>
+                  <div class="space-y-1.5"><label class="metadata-label">البريد الإلكتروني</label><input v-model="formData.branch.email" type="email" class="setup-input h-9" placeholder="example@mail.com" /></div>
                 </div>
               </div>
             </div>
@@ -249,15 +249,14 @@
 
         </div>
 
-        <footer class="px-8 md:px-10 py-6 bg-slate-900 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-6 shrink-0 relative overflow-hidden">
-          <div class="absolute right-0 top-0 w-32 h-32 bg-white/5 rounded-full translate-x-12 -translate-y-12"></div>
+        <footer class="px-8 md:px-10 py-6 bg-slate-50 border-t border-slate-200 flex flex-col md:flex-row items-center justify-between gap-6 shrink-0">
           
-          <div class="order-2 md:order-1 relative z-10">
-            <p class="text-[10px] font-bold text-slate-400">إكمال الإعداد مطلوب قبل استخدام النظام</p>
+          <div class="order-2 md:order-1">
+            <p class="text-[10px] font-bold text-slate-500">إكمال الإعداد مطلوب قبل استخدام النظام</p>
           </div>
 
-          <div class="flex items-center gap-3 w-full md:w-auto order-1 md:order-2 relative z-10">
-            <button v-if="currentStep > 0" @click="previousStep" class="flex-1 md:flex-none px-6 h-10 rounded-lg border border-white/10 text-white/60 text-xs font-bold uppercase transition-all hover:bg-white/5 active:scale-95">
+          <div class="flex items-center gap-3 w-full md:w-auto order-1 md:order-2">
+            <button v-if="currentStep > 0" @click="previousStep" class="flex-1 md:flex-none px-6 h-10 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-bold uppercase transition-all hover:bg-slate-100 active:scale-95">
               السابق
             </button>
 
@@ -288,7 +287,6 @@
         </footer>
       </div>
 
-      <p class="text-center text-[9px] font-bold text-slate-300 uppercase tracking-[0.3em]">System Initialization Engine v2.4</p>
     </div>
   </div>
 </template>
@@ -409,16 +407,42 @@ export default {
             phone: this.formData.branch.phone || undefined,
             email: this.formData.branch.email || undefined,
           });
-          if (res?.status === 'success' && res?.data?.data?.id) {
+          if (res?.status === 'success' && res?.data?.id) {
             this.branches = [...this.branchStore.branches];
-            this.formData.terminal.branchId = res.data.data.id;
-          } else if (res?.status === 'error') {
+            this.formData.terminal.branchId = res.data.id;
+            this.formData.branch = { name: '', location: '', phone: '', email: '' };
+          } else if (res?.status === 'error' && this.isDuplicateBranchError(res.message)) {
+            await this.reloadBranches();
+            const existingBranch = this.branches.find(
+              branch => branch.name?.trim().toLowerCase() === this.formData.branch.name.trim().toLowerCase()
+            );
+            if (!existingBranch) {
+              AlertService.warning(res.message || 'تعذر العثور على الفرع بعد تحديث القائمة', 'تنبيه');
+              return;
+            }
+            this.formData.terminal.branchId = existingBranch.id;
+            this.formData.branch = { name: '', location: '', phone: '', email: '' };
+          } else {
             AlertService.warning(res.message || 'فشل إنشاء الفرع', 'تنبيه');
+            return;
           }
         } catch (e) {
           const msg = e?.response?.data?.message || '';
-          if (e?.response?.status === 409 || msg.toLowerCase().includes('duplicate')) await this.reloadBranches();
-          else if (msg) AlertService.warning(msg, 'تنبيه');
+          if (e?.response?.status === 409 || this.isDuplicateBranchError(msg)) {
+            await this.reloadBranches();
+            const existingBranch = this.branches.find(
+              branch => branch.name?.trim().toLowerCase() === this.formData.branch.name.trim().toLowerCase()
+            );
+            if (!existingBranch) {
+              AlertService.warning(msg || 'تعذر العثور على الفرع بعد تحديث القائمة', 'تنبيه');
+              return;
+            }
+            this.formData.terminal.branchId = existingBranch.id;
+            this.formData.branch = { name: '', location: '', phone: '', email: '' };
+          } else {
+            AlertService.warning(msg || 'فشل إنشاء الفرع', 'تنبيه');
+            return;
+          }
         } finally { this.saving = false; }
       }
       if (this.currentStep === 3 && this.formData.terminal.code && this.formData.terminal.name) {
@@ -433,12 +457,19 @@ export default {
       }
       this.currentStep++;
     },
+    isDuplicateBranchError(message = '') {
+      const normalizedMessage = message.toLowerCase();
+      return normalizedMessage.includes('duplicate') || normalizedMessage.includes('موجود');
+    },
     async reloadBranches() {
       try {
-        await this.branchStore.fetchBranches();
-        this.branches = [...this.branchStore.branches];
+        const branches = await this.branchStore.fetchBranches(true);
+        this.branches = [...branches];
         if (this.branches.length > 0 && !this.formData.terminal.branchId) this.formData.terminal.branchId = this.branches[0].id;
-      } catch { /* ... */ }
+      } catch (error) {
+        const message = error?.response?.data?.message || error?.message || 'تعذر تحديث قائمة الفروع';
+        AlertService.warning(message, 'تنبيه الفروع');
+      }
     },
     previousStep() { this.currentStep--; },
     validateCurrentStep() {

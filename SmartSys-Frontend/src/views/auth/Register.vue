@@ -2,10 +2,7 @@
   <AuthLayout
     wide
     title="أنشئ حسابك التجاري"
-    description="ابدأ تجربتك لإدارة نشاطك ومتابعة أعمالك من مكان واحد."
-    aside-title="ابدأ بتنظيم أعمالك"
-    aside-highlight="بخطوات بسيطة"
-    aside-description="أنشئ حسابك لمتابعة المبيعات والمخزون والحسابات اليومية في مساحة واحدة."
+    description="أنشئ حسابك لبدء إدارة عملياتك التجارية والمحاسبية ضمن نظام واحد."
   >
     <transition name="fade-scale" mode="out-in">
       <section v-if="registered" class="space-y-6" aria-live="polite">
@@ -73,7 +70,7 @@
           v-model="form.email"
           label="البريد الإلكتروني"
           type="email"
-          placeholder="name@example.com"
+          placeholder="mail@example.com"
           autocomplete="email"
           icon="fas fa-envelope"
           dir="ltr"

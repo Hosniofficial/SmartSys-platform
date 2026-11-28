@@ -1,6 +1,6 @@
 <template>
   <main
-    class="flex min-h-screen items-center justify-center bg-[#fafafa] p-6 font-sans text-slate-900 antialiased"
+    class="flex min-h-screen items-center justify-center bg-slate-50 p-6 font-sans text-slate-900 antialiased"
     :class="tone === 'danger' ? 'selection:bg-rose-100' : 'selection:bg-blue-100'"
     dir="rtl"
   >
@@ -15,7 +15,7 @@
       ></div>
     </div>
 
-    <section class="relative w-full max-w-md animate-fadeIn rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm sm:p-10">
+    <section class="relative w-full max-w-md animate-fadeIn rounded-2xl border border-slate-200/80 bg-white p-8 text-center shadow-2xl shadow-slate-900/5 sm:p-10">
       <div class="mb-6 space-y-4">
         <div
           class="mx-auto flex h-12 w-12 items-center justify-center rounded-lg border shadow-sm"

@@ -1,6 +1,5 @@
 <template>
   <AuthLayout
-    centered
     :loading="loading"
     title="تأكيد البريد الإلكتروني"
     :description="statusText"
