@@ -95,7 +95,7 @@
                   @focus="searchQuery && debouncedSearch()"
                   @keydown.enter.prevent="addFirstResult"
                   type="text"
-                  placeholder="ابحث بالاسم، الكود، أو الباركود..."
+                  placeholder="ابحث بالاسم، الكود، الباركود، أو السيريال..."
                   class="filter-input"
                   style="padding-right: 2.5rem; padding-left: 2rem;"
                 />
@@ -469,7 +469,7 @@
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-50">
-                  <tr v-for="item in invoice" :key="item.id" class="hover:bg-slate-50/50 group transition-all">
+                  <tr v-for="(item, index) in invoice" :key="item.lineId || `${item.id}-${index}`" class="hover:bg-slate-50/50 group transition-all">
                     <td class="py-2.5 pl-2">
                       <div class="font-bold text-slate-900 leading-tight">{{ item.name }}</div>
                       <div v-if="item.campaignId" class="mt-1 text-[9px] font-bold text-emerald-700">
@@ -479,22 +479,23 @@
                       </div>
                       <div class="flex items-center gap-2 mt-1 text-[10px]">
                         <select 
-                          v-if="item.productType !== 'service' && item.hasBatchNumber"
-                          v-model="item.batchNumber"
+                          v-if="item.productType !== 'service' && (item.hasBatchNumber || item.hasExpiryDate)"
+                          v-model="item.selectedBatchKey"
                           class="h-6 text-[10px] bg-white border border-slate-200 rounded px-1 outline-none"
                           @change="onBatchChange(item)"
                         >
-                          <option value="">-- الدفعة --</option>
-                          <option v-for="batch in item.availableBatches" :key="batch.batchNumber" :value="batch.batchNumber">{{ batch.batchNumber }} ({{ batch.quantity }})</option>
+                          <option value="">-- الدفعة / الصلاحية --</option>
+                          <option v-for="batch in item.availableBatches" :key="batchSelectionKey(batch)" :value="batchSelectionKey(batch)">{{ batch.batchNumber || 'بدون رقم دفعة' }}{{ batch.expiryDate ? ` - ${formatDate(batch.expiryDate)}` : '' }} ({{ batch.quantity }})</option>
                         </select>
                         
                         <select 
                           v-if="item.productType !== 'service' && item.hasSerialNumber"
                           v-model="item.serial" 
                           class="h-6 text-[10px] bg-white border border-slate-200 rounded px-1 outline-none"
+                          @change="onSerialChange(item)"
                         >
                           <option value="">-- السيريال --</option>
-                          <option v-for="serial in item.availableSerials" :key="serial" :value="serial">{{ serial }}</option>
+                          <option v-for="serial in item.availableSerials" :key="typeof serial === 'string' ? serial : serial.serialNumber" :value="typeof serial === 'string' ? serial : serial.serialNumber">{{ typeof serial === 'string' ? serial : serial.serialNumber }}</option>
                         </select>
 
                         <div v-if="item.productType !== 'service' && item.hasExpiryDate && item.expiryDate" class="font-mono text-[9px] font-bold">
@@ -1196,6 +1197,7 @@ const filteredCustomers = computed(() => {
   );
 });
 const invoice = ref([]);
+let invoiceLineSequence = 0;
 const heldInvoices = ref([]);
 const invoiceTabs = ref([]);
 const activeInvoiceTabId = ref('');
@@ -1809,21 +1811,20 @@ const addToInvoice = async prod => {
     if (prod.selectedQuantity < 1) { showToast('الكمية يجب أن تكون أكبر من الصفر', 'warning'); return; }
     if (!isService && prod.selectedQuantity > availableQty) { showToast(`الكمية المطلوبة غير متاحة. الكمية المتاحة: ${availableQty}`, 'warning'); return; }
     let availableBatches = [], availableSerials = [];
-    if (!isService && (prod.hasBatchNumber || prod.hasSerialNumber)) {
-      try {
-        const batchData = await inventoryStore.fetchBatches({ productId: prod.id, branchId: wid });
-        if (prod.hasBatchNumber) availableBatches = batchData.data?.batches || [];
-        if (prod.hasSerialNumber) availableSerials = batchData.data?.serials || [];
-      } catch {}
+    if (!isService && (prod.hasBatchNumber || prod.hasExpiryDate || prod.hasSerialNumber)) {
+      const batchData = await inventoryStore.fetchBatches({ productId: prod.id, branchId: wid, force: true });
+      if (prod.hasBatchNumber || prod.hasExpiryDate) availableBatches = batchData.data?.batches || [];
+      if (prod.hasSerialNumber) availableSerials = batchData.data?.serials || [];
     }
-    const exist = invoice.value.find(i => i.id === prod.id);
+    const isTracked = prod.hasBatchNumber || prod.hasExpiryDate || prod.hasSerialNumber;
+    const exist = isTracked ? null : invoice.value.find(i => i.id === prod.id);
     if (exist) {
       const newQty = exist.selectedQuantity + prod.selectedQuantity;
       exist.selectedQuantity = !isService && newQty > availableQty
         ? (showToast(`تم تعديل الكمية إلى الحد الأقصى: ${availableQty}`, 'warning'), availableQty)
         : newQty;
     } else {
-      invoice.value.push({ ...prod, catalogSalePrice: Number(prod.salePrice), manualPriceOverride: false, unitId: prod.unitId || (prod.unit && prod.unit.id) || 1, availableBatches: availableBatches, availableSerials: availableSerials, batchNumber: '', expiryDate: '', serial: '' });
+      invoice.value.push({ ...prod, lineId: ++invoiceLineSequence, catalogSalePrice: Number(prod.salePrice), manualPriceOverride: false, unitId: prod.unitId || (prod.unit && prod.unit.id) || 1, availableBatches, availableSerials, selectedBatchKey: '', batchNumber: '', expiryDate: '', serial: '' });
     }
   } catch { showToast('حدث خطأ أثناء إضافة المنتج', 'error'); }
   finally { loadingProductId.value = null; }
@@ -1836,20 +1837,48 @@ const validateSalePrice = (item) => {
 };
 
 const updateQty = (item, qty) => {
+  if (item.hasSerialNumber) {
+    item.selectedQuantity = 1;
+    if (Number(qty) !== 1) showToast('المنتجات ذات الرقم التسلسلي تُباع وحدة واحدة لكل سطر', 'warning');
+    return;
+  }
   if (qty < 1) item.selectedQuantity = 1;
   else if (item.productType !== 'service' && qty > item.quantity) { item.selectedQuantity = item.quantity; showToast('تجاوزت الحد الأقصى للمخزون', 'warning'); }
   else item.selectedQuantity = qty;
 };
 
-const removeFromInvoice = i => { invoice.value = invoice.value.filter(x => x.id !== i.id); };
+const removeFromInvoice = item => { invoice.value = invoice.value.filter(line => line !== item); };
 
-const onBatchChange = (item) => {
-  if (item.batchNumber && item.availableBatches) {
-    const batch = item.availableBatches.find(b => b.batchNumber === item.batchNumber);
-    if (batch) {
-      item.expiryDate = batch.expiryDate || '';
-      if (item.selectedQuantity > batch.quantity) { item.selectedQuantity = batch.quantity; showToast(`تم تعديل الكمية إلى المتاح في الدفعة: ${batch.quantity}`, 'warning'); }
-    }
+const batchSelectionKey = batch => `${batch.batchNumber || ''}|${batch.expiryDate || ''}`;
+const onBatchChange = item => {
+  const batch = item.availableBatches?.find(value => batchSelectionKey(value) === item.selectedBatchKey);
+  item.batchNumber = batch?.batchNumber || '';
+  item.expiryDate = batch?.expiryDate || '';
+  const selectedSerial = item.availableSerials?.find(value =>
+    typeof value === 'string' ? value === item.serial : value.serialNumber === item.serial
+  );
+  if (
+    selectedSerial
+    && typeof selectedSerial !== 'string'
+    && batchSelectionKey(selectedSerial) !== item.selectedBatchKey
+  ) {
+    item.serial = '';
+  }
+  if (batch && item.selectedQuantity > batch.quantity) {
+    item.selectedQuantity = batch.quantity;
+    showToast(`تم تعديل الكمية إلى المتاح في الدفعة: ${batch.quantity}`, 'warning');
+  }
+};
+const onSerialChange = item => {
+  const serial = item.availableSerials?.find(value =>
+    typeof value === 'string' ? value === item.serial : value.serialNumber === item.serial
+  );
+  if (serial && typeof serial !== 'string') {
+    item.batchNumber = serial.batchNumber || '';
+    item.expiryDate = serial.expiryDate || '';
+    item.selectedBatchKey = item.batchNumber || item.expiryDate
+      ? batchSelectionKey(serial)
+      : '';
   }
 };
 let customerDebounceTimer = null;

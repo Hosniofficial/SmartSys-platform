@@ -67,6 +67,23 @@ class StockTransferHandler extends BaseHandler
         $data['to_branch'] = $toBranchId;
         $data['product_id'] = $productId;
         $data['quantity'] = $transferQty;
+        $serials = $data['serials'] ?? [];
+        if (!is_array($serials)) {
+            return $this->errorResponse($response, 'قائمة السيريالات غير صالحة.', 400);
+        }
+        if (!$serials && !empty($data['serial'])) {
+            $serials = [$data['serial']];
+        }
+        $serials = array_values(array_filter(
+            array_map(static fn ($serial) => is_scalar($serial) ? trim((string) $serial) : '', $serials),
+            static fn ($serial) => $serial !== ''
+        ));
+        if (array_filter($serials, static fn ($serial) => strlen($serial) > 100)) {
+            return $this->errorResponse($response, 'أحد السيريالات يتجاوز الحد المسموح.', 400);
+        }
+        if (count($serials) !== count(array_unique($serials))) {
+            return $this->errorResponse($response, 'توجد سيريالات مكررة في طلب النقل.', 400);
+        }
 
         try {
             $this->db->beginTransaction();
@@ -101,6 +118,131 @@ class StockTransferHandler extends BaseHandler
 
             if ($sourceQtyBefore < $transferQty) {
                 throw new \Exception('الكمية المتاحة غير كافية للنقل');
+            }
+
+            $productStmt = $this->db->prepare(
+                'SELECT product_type, has_serial_number, has_batch_number, has_expiry_date
+                 FROM products WHERE id = ? AND tenant_id = ? LIMIT 1 FOR UPDATE'
+            );
+            $productStmt->execute([$productId, $tenantId]);
+            $product = $productStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$product || strtolower((string) ($product['product_type'] ?? 'stock')) !== 'stock') {
+                throw new \DomainException('المنتج المحدد غير موجود أو لا يقبل نقل مخزون.');
+            }
+
+            $movementRows = [];
+            if (!empty($product['has_serial_number'])) {
+                if (
+                    $transferQty !== floor($transferQty)
+                    || count($serials) !== (int) $transferQty
+                ) {
+                    throw new \DomainException('يجب تحديد سيريالًا مستقلًا لكل وحدة يتم نقلها.');
+                }
+
+                $serialLock = $this->db->prepare(
+                    "SELECT id FROM product_serials
+                     WHERE tenant_id = ? AND product_id = ? AND branch_id = ?
+                       AND serial_number = ? AND status = 'in_stock'
+                     LIMIT 1 FOR UPDATE"
+                );
+                $serialReceipt = $this->db->prepare(
+                    "SELECT batch_number, expiry_date
+                     FROM inventory_transactions
+                     WHERE tenant_id = ? AND product_id = ? AND branch_to = ?
+                       AND serial = ?
+                       AND movement_type IN (
+                           'in', 'transfer_in', 'opening_balance', 'initial_stock',
+                           'opening_balance_manual', 'opening_balance_bulk'
+                       )
+                     ORDER BY id DESC LIMIT 1"
+                );
+                foreach ($serials as $serialNumber) {
+                    $serialLock->execute([$tenantId, $productId, $fromBranchId, $serialNumber]);
+                    $serialId = $serialLock->fetchColumn();
+                    if ($serialId === false) {
+                        throw new \DomainException("السيريال {$serialNumber} غير متاح في فرع المصدر.");
+                    }
+                    $serialReceipt->execute([$tenantId, $productId, $fromBranchId, $serialNumber]);
+                    $receipt = $serialReceipt->fetch(PDO::FETCH_ASSOC);
+                    if (!$receipt) {
+                        throw new \DomainException("تعذر تحديد دفعة السيريال {$serialNumber}.");
+                    }
+                    if (!empty($product['has_batch_number']) && empty($receipt['batch_number'])) {
+                        throw new \DomainException("لا يوجد رقم دفعة مسجل للسيريال {$serialNumber}.");
+                    }
+                    if (!empty($product['has_expiry_date']) && empty($receipt['expiry_date'])) {
+                        throw new \DomainException("لا يوجد تاريخ صلاحية مسجل للسيريال {$serialNumber}.");
+                    }
+                    $movementRows[] = [
+                        'quantity' => 1.0,
+                        'serial' => $serialNumber,
+                        'batch_number' => $receipt['batch_number'],
+                        'expiry_date' => $receipt['expiry_date'],
+                        'serial_id' => (int) $serialId,
+                    ];
+                }
+            } else {
+                if ($serials) {
+                    throw new \DomainException('المنتج لا يتتبع السيريالات.');
+                }
+                if (
+                    (isset($data['batch_number']) && !is_string($data['batch_number']))
+                    || (isset($data['expiry_date']) && !is_string($data['expiry_date']))
+                ) {
+                    throw new \DomainException('بيانات الدفعة أو الصلاحية غير صالحة.');
+                }
+                $batchNumber = trim((string) ($data['batch_number'] ?? ''));
+                $expiryDate = trim((string) ($data['expiry_date'] ?? ''));
+                if (strlen($batchNumber) > 50) {
+                    throw new \DomainException('رقم الدفعة يتجاوز الحد المسموح.');
+                }
+                if (!empty($product['has_batch_number']) && $batchNumber === '') {
+                    throw new \DomainException('رقم الدفعة مطلوب لنقل هذا المنتج.');
+                }
+                if (!empty($product['has_expiry_date']) && $expiryDate === '') {
+                    throw new \DomainException('تاريخ الصلاحية مطلوب لنقل هذا المنتج.');
+                }
+                if ($expiryDate !== '') {
+                    $parsedExpiryDate = \DateTimeImmutable::createFromFormat('!Y-m-d', $expiryDate);
+                    if (!$parsedExpiryDate || $parsedExpiryDate->format('Y-m-d') !== $expiryDate) {
+                        throw new \DomainException('تاريخ الصلاحية غير صالح.');
+                    }
+                }
+                $batchNumber = $batchNumber !== '' ? $batchNumber : null;
+                $expiryDate = $expiryDate !== '' ? $expiryDate : null;
+                if ($batchNumber !== null || $expiryDate !== null) {
+                    $lotStock = $this->db->prepare(
+                        "SELECT COALESCE(SUM(
+                            CASE
+                                WHEN movement_type IN (
+                                    'in', 'adjustment_in', 'transfer_in', 'opening_balance',
+                                    'initial_stock', 'opening_balance_manual', 'opening_balance_bulk', 'sale_cancel'
+                                ) AND branch_to = ? THEN quantity
+                                WHEN movement_type IN ('out', 'adjustment_out', 'transfer_out')
+                                     AND branch_from = ? THEN -quantity
+                                ELSE 0
+                            END
+                         ), 0)
+                         FROM inventory_transactions
+                         WHERE tenant_id = ? AND product_id = ?
+                           AND (branch_to = ? OR branch_from = ?)
+                           AND batch_number <=> ? AND expiry_date <=> ?"
+                    );
+                    $lotStock->execute([
+                        $fromBranchId, $fromBranchId, $tenantId, $productId,
+                        $fromBranchId, $fromBranchId, $batchNumber, $expiryDate,
+                    ]);
+                    if ((float) $lotStock->fetchColumn() + 0.0001 < $transferQty) {
+                        throw new \DomainException('الكمية المطلوبة أكبر من المتاح في الدفعة المحددة.');
+                    }
+                }
+                $movementRows[] = [
+                    'quantity' => $transferQty,
+                    'serial' => null,
+                    'batch_number' => $batchNumber,
+                    'expiry_date' => $expiryDate,
+                    'serial_id' => null,
+                ];
             }
 
             // Calculate unit cost from the locked pre-transfer balance.
@@ -158,28 +300,22 @@ class StockTransferHandler extends BaseHandler
                 (int) $data['product_id']
             );
 
-            // Record transfer metadata.
+            // Record transfer metadata. Individual serial and lot details live on their movement rows.
             $this->db->prepare(
                 "INSERT INTO stock_transfers (tenant_id, from_branch, to_branch, product_id, quantity, batch_number, expiry_date, serial, notes, created_by)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
             )->execute([
                 $tenantId, $data['from_branch'], $data['to_branch'],
                 $data['product_id'], $data['quantity'],
-                $data['batch_number'] ?? null,
-                $data['expiry_date'] ?? null,
-                $data['serial'] ?? null,
+                count($movementRows) === 1 ? $movementRows[0]['batch_number'] : null,
+                count($movementRows) === 1 ? $movementRows[0]['expiry_date'] : null,
+                count($serials) === 1 ? $serials[0] : null,
                 $data['notes'] ?? null, $userId,
             ]);
             $transferId = (int) $this->db->lastInsertId();
 
-            // Record paired outbound and inbound inventory movements at the transfer valuation.
             $unitId      = (int) ($data['unit_id'] ?? 1);
             $unitCost    = $transferUnitCost;
-            $totalCost   = $transferTotalCost;
-            $batchNumber = $data['batch_number'] ?? null;
-            $expiryDate  = $data['expiry_date']  ?? null;
-            $serial      = $data['serial']       ?? null;
-
             $txInsert = $this->db->prepare(
                 "INSERT INTO inventory_transactions
                  (tenant_id, product_id, unit_id, branch_from, branch_to, movement_type,
@@ -187,26 +323,68 @@ class StockTransferHandler extends BaseHandler
                   notes, user_id, reference_type, reference_id, journal_entry_id)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'transfer', ?, NULL)"
             );
+            $transferOutId = 0;
+            $transferInId = 0;
+            $postedMovementCost = 0.0;
+            foreach ($movementRows as $index => $movementRow) {
+                $movementCost = $index === count($movementRows) - 1
+                    ? round($transferTotalCost - $postedMovementCost, 2)
+                    : round((float) $movementRow['quantity'] * $unitCost, 2);
+                $postedMovementCost += $movementCost;
+                $txInsert->execute([
+                    $tenantId, $data['product_id'], $unitId,
+                    $data['from_branch'], $data['to_branch'], 'transfer_out',
+                    $movementRow['quantity'], $unitCost, $movementCost,
+                    $movementRow['batch_number'], $movementRow['expiry_date'], $movementRow['serial'],
+                    \App\Services\InventoryMovementNotes::transfer('out', $data['notes'] ?? null),
+                    $userId, $transferId,
+                ]);
+                $outId = (int) $this->db->lastInsertId();
+                $txInsert->execute([
+                    $tenantId, $data['product_id'], $unitId,
+                    $data['from_branch'], $data['to_branch'], 'transfer_in',
+                    $movementRow['quantity'], $unitCost, $movementCost,
+                    $movementRow['batch_number'], $movementRow['expiry_date'], $movementRow['serial'],
+                    \App\Services\InventoryMovementNotes::transfer('in', $data['notes'] ?? null),
+                    $userId, $transferId,
+                ]);
+                $inId = (int) $this->db->lastInsertId();
+                $transferOutId = $transferOutId ?: $outId;
+                $transferInId = $transferInId ?: $inId;
 
-            $txInsert->execute([
-                $tenantId, $data['product_id'], $unitId,
-                $data['from_branch'], $data['to_branch'], 'transfer_out',
-                $data['quantity'], $unitCost, $totalCost,
-                $batchNumber, $expiryDate, $serial,
-                \App\Services\InventoryMovementNotes::transfer('out', $data['notes'] ?? null),
-                $userId, $transferId,
-            ]);
-            $transferOutId = (int) $this->db->lastInsertId();
+                if ($movementRow['serial_id'] !== null) {
+                    $serialUpdate = $this->db->prepare(
+                        "UPDATE product_serials
+                         SET branch_id = ?, status = 'in_stock', transaction_id = ?
+                         WHERE id = ? AND tenant_id = ? AND status = 'in_stock'"
+                    );
+                    $serialUpdate->execute([$toBranchId, $inId, $movementRow['serial_id'], $tenantId]);
+                    if ($serialUpdate->rowCount() !== 1) {
+                        throw new \DomainException(
+                            "تعذر نقل السيريال {$movementRow['serial']} إلى الفرع الهدف."
+                        );
+                    }
+                }
 
-            $txInsert->execute([
-                $tenantId, $data['product_id'], $unitId,
-                $data['from_branch'], $data['to_branch'], 'transfer_in',
-                $data['quantity'], $unitCost, $totalCost,
-                $batchNumber, $expiryDate, $serial,
-                \App\Services\InventoryMovementNotes::transfer('in', $data['notes'] ?? null),
-                $userId, $transferId,
-            ]);
-            $transferInId = (int) $this->db->lastInsertId();
+                if (!empty($movementRow['expiry_date'])) {
+                    $this->adjustExpiryQuantity(
+                        (int) $tenantId,
+                        $productId,
+                        $fromBranchId,
+                        (string) $movementRow['expiry_date'],
+                        $movementRow['batch_number'],
+                        -(float) $movementRow['quantity']
+                    );
+                    $this->adjustExpiryQuantity(
+                        (int) $tenantId,
+                        $productId,
+                        $toBranchId,
+                        (string) $movementRow['expiry_date'],
+                        $movementRow['batch_number'],
+                        (float) $movementRow['quantity']
+                    );
+                }
+            }
 
             $warnings = null;
             $amount = $deductedCost;
@@ -256,11 +434,12 @@ class StockTransferHandler extends BaseHandler
                      WHERE tenant_id = ? AND reference_type = 'transfer' AND reference_id = ?"
                 );
                 $linkStmt->execute([$journalEntryId, (int) $tenantId, $transferId]);
-                if ($linkStmt->rowCount() !== 2) {
+                if ($linkStmt->rowCount() !== count($movementRows) * 2) {
                     throw new \RuntimeException(
                         'تعذر ربط حركتي المخزون بقيد النقل؛ تم إلغاء النقل بالكامل.'
                     );
                 }
+
             } else {
                 $this->logger->warning('[StockTransfer] Zero valuation; no journal entry is required.', [
                     'from_branch' => $data['from_branch'],
@@ -297,6 +476,38 @@ class StockTransferHandler extends BaseHandler
                 $e instanceof \DomainException ? $e->getMessage() : 'فشل نقل المخزون',
                 $e instanceof \DomainException ? 422 : 400
             );
+        }
+    }
+
+    private function adjustExpiryQuantity(
+        int $tenantId,
+        int $productId,
+        int $branchId,
+        string $expiryDate,
+        ?string $batchNumber,
+        float $quantityChange
+    ): void {
+        $stmt = $this->db->prepare(
+            'SELECT id FROM product_expiry
+             WHERE tenant_id = ? AND product_id = ? AND branch_id = ?
+               AND expiry_date = ? AND batch_number <=> ?
+             LIMIT 1 FOR UPDATE'
+        );
+        $stmt->execute([$tenantId, $productId, $branchId, $expiryDate, $batchNumber]);
+        $expiryId = $stmt->fetchColumn();
+        if ($expiryId !== false) {
+            $this->db->prepare(
+                'UPDATE product_expiry SET quantity = GREATEST(0, quantity + ?)
+                 WHERE id = ? AND tenant_id = ?'
+            )->execute([$quantityChange, (int) $expiryId, $tenantId]);
+            return;
+        }
+        if ($quantityChange > 0) {
+            $this->db->prepare(
+                'INSERT INTO product_expiry
+                    (tenant_id, product_id, branch_id, expiry_date, quantity, batch_number)
+                 VALUES (?, ?, ?, ?, ?, ?)'
+            )->execute([$tenantId, $productId, $branchId, $expiryDate, $quantityChange, $batchNumber]);
         }
     }
 

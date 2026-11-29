@@ -57,7 +57,7 @@
                     type="search"
                     class="filter-input"
                     style="padding-right: 2rem;"
-                    placeholder="ابحث باسم التصنيف أو الوصف..."
+                    placeholder="اسم التصنيف أو الوصف..."
                     aria-label="بحث عن تصنيف"
                   />
                   <i class="fas fa-search absolute right-3 top-1/2 -translate-y-1/2 text-slate-300 text-[10px] pointer-events-none"></i>

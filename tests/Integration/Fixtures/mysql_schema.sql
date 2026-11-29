@@ -1655,6 +1655,27 @@ CREATE TABLE `purchase_items` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `purchase_item_serials`
+--
+
+DROP TABLE IF EXISTS `purchase_item_serials`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `purchase_item_serials` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `tenant_id` int(11) NOT NULL,
+  `purchase_item_id` int(11) NOT NULL,
+  `product_id` int(11) NOT NULL,
+  `serial_number` varchar(100) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_purchase_item_serial` (`tenant_id`,`purchase_item_id`,`serial_number`),
+  KEY `idx_purchase_serial_product` (`tenant_id`,`product_id`,`serial_number`),
+  CONSTRAINT `fk_purchase_item_serial_item` FOREIGN KEY (`purchase_item_id`) REFERENCES `purchase_items` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `purchases`
 --
 

@@ -314,18 +314,40 @@ class ReturnService
 
         $inventoryTransactionId = (int) $this->db->lastInsertId();
 
-        // Handle expiry tracking for sale returns
-        if ($returnType === 'sale' && !empty($expiryDate)) {
+        if (!empty($expiryDate)) {
             $chk = $this->db->prepare(
                 "SELECT has_expiry_date FROM products WHERE id = ? AND tenant_id = ?"
             );
             $chk->execute([$productId, $this->tenantId]);
             if ((int) $chk->fetchColumn()) {
-                $this->db->prepare(
-                    "INSERT INTO product_expiry (tenant_id, product_id, branch_id, expiry_date, quantity, batch_number)
-                     VALUES (?, ?, ?, ?, ?, ?)
-                     ON DUPLICATE KEY UPDATE quantity = quantity + VALUES(quantity)"
-                )->execute([$this->tenantId, $productId, $branchId, $expiryDate, $baseQuantity, $batchNumber]);
+                if ($returnType === 'sale') {
+                    $expiryRow = $this->db->prepare(
+                        'SELECT id FROM product_expiry
+                         WHERE tenant_id = ? AND product_id = ? AND branch_id = ?
+                           AND expiry_date = ? AND batch_number <=> ?
+                         LIMIT 1 FOR UPDATE'
+                    );
+                    $expiryRow->execute([$this->tenantId, $productId, $branchId, $expiryDate, $batchNumber]);
+                    $expiryRowId = $expiryRow->fetchColumn();
+                    if ($expiryRowId !== false) {
+                        $this->db->prepare(
+                            'UPDATE product_expiry SET quantity = quantity + ? WHERE id = ? AND tenant_id = ?'
+                        )->execute([$baseQuantity, (int) $expiryRowId, $this->tenantId]);
+                    } else {
+                        $this->db->prepare(
+                            "INSERT INTO product_expiry
+                                (tenant_id, product_id, branch_id, expiry_date, quantity, batch_number)
+                             VALUES (?, ?, ?, ?, ?, ?)"
+                        )->execute([$this->tenantId, $productId, $branchId, $expiryDate, $baseQuantity, $batchNumber]);
+                    }
+                } else {
+                    $this->db->prepare(
+                        "UPDATE product_expiry
+                         SET quantity = GREATEST(0, quantity - ?)
+                         WHERE tenant_id = ? AND product_id = ? AND branch_id = ?
+                           AND expiry_date = ? AND batch_number <=> ?"
+                    )->execute([$baseQuantity, $this->tenantId, $productId, $branchId, $expiryDate, $batchNumber]);
+                }
             }
         }
 
@@ -592,6 +614,25 @@ class ReturnService
         ")->execute([$this->tenantId, $returnId, $saleId, $allocatedAmount, $createdBy ?? 1]);
     }
 
+    /** @return list<string> */
+    private function getReturnedSerials(int $tenantId, string $returnType, int $invoiceId): array
+    {
+        $invoiceColumn = $returnType === 'sale' ? 'sale_id' : 'purchase_id';
+        $stmt = $this->db->prepare(
+            "SELECT DISTINCT ri.product_id, ri.serial
+             FROM return_items ri
+             INNER JOIN returns r ON r.id = ri.return_id AND r.tenant_id = ri.tenant_id
+             WHERE r.tenant_id = ? AND r.return_type = ? AND r.{$invoiceColumn} = ?
+               AND ri.serial IS NOT NULL
+               AND LOWER(COALESCE(r.status, '')) NOT IN ('canceled', 'cancelled', 'rejected')"
+        );
+        $stmt->execute([$tenantId, $returnType, $invoiceId]);
+        return array_map(
+            static fn ($row) => (int) $row['product_id'] . ':' . (string) $row['serial'],
+            $stmt->fetchAll(PDO::FETCH_ASSOC) ?: []
+        );
+    }
+
     // createReturn — full return creation flow extracted from ReturnsHandler
 
     /**
@@ -633,8 +674,11 @@ class ReturnService
             \App\Security\SaleWorkflowPolicy::assertReturnAllowed((string) $sourceInvoice['status']);
             $data['party_id'] = !empty($sourceInvoice['customer_id']) ? (int) $sourceInvoice['customer_id'] : null;
             $sourceItemsStmt = $this->db->prepare(
-                'SELECT id, product_id, unit_id, quantity, net_total, tax_amount, batch_number, expiry_date, serial
-                 FROM sales_items WHERE sale_id = ? AND tenant_id = ? ORDER BY id'
+                'SELECT si.id, si.product_id, si.unit_id, si.quantity, si.net_total, si.tax_amount,
+                        si.batch_number, si.expiry_date, si.serial, p.has_serial_number
+                 FROM sales_items si
+                 JOIN products p ON p.id = si.product_id AND p.tenant_id = si.tenant_id
+                 WHERE si.sale_id = ? AND si.tenant_id = ? ORDER BY si.id'
             );
             $sourceItemsStmt->execute([$invoiceId, $tenantId]);
             $sourceItems = $sourceItemsStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
@@ -655,13 +699,15 @@ class ReturnService
                     (int) $row['unit_id']
                 )] = (float) $row['returned_quantity'];
             }
+            $previousSerials = $this->getReturnedSerials($tenantId, 'sale', $invoiceId);
             $normalized = \App\Security\ReturnItemPolicy::normalize(
                 'sale',
                 $data['items'],
                 $sourceItems,
                 $previousQuantities,
                 (float) ($sourceInvoice['tax_rate'] ?? 0),
-                (bool) ($sourceInvoice['tax_inclusive'] ?? false)
+                (bool) ($sourceInvoice['tax_inclusive'] ?? false),
+                $previousSerials
             );
         } else {
             $sourceStmt = $this->db->prepare(
@@ -678,13 +724,36 @@ class ReturnService
             }
             $data['party_id'] = !empty($sourceInvoice['supplier_id']) ? (int) $sourceInvoice['supplier_id'] : null;
             $sourceItemsStmt = $this->db->prepare(
-                'SELECT id, product_id, unit_id, quantity,
-                        COALESCE(subtotal, total - COALESCE(discount_amount, 0) + COALESCE(tax_amount, 0)) AS subtotal,
-                        tax_amount, batch_number, expiry_date, serial
-                 FROM purchase_items WHERE purchase_id = ? AND tenant_id = ? ORDER BY id'
+                'SELECT pi.id, pi.product_id, pi.unit_id, pi.quantity,
+                        COALESCE(pi.subtotal, pi.total - COALESCE(pi.discount_amount, 0) + COALESCE(pi.tax_amount, 0)) AS subtotal,
+                        pi.tax_amount, pi.batch_number, pi.expiry_date, pi.serial, p.has_serial_number
+                 FROM purchase_items pi
+                 JOIN products p ON p.id = pi.product_id AND p.tenant_id = pi.tenant_id
+                 WHERE pi.purchase_id = ? AND pi.tenant_id = ? ORDER BY pi.id'
             );
             $sourceItemsStmt->execute([$invoiceId, $tenantId]);
             $sourceItems = $sourceItemsStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            $purchaseItemIds = array_map(static fn ($item) => (int) $item['id'], $sourceItems);
+            if ($purchaseItemIds) {
+                $serialStmt = $this->db->prepare(
+                    'SELECT purchase_item_id, serial_number FROM purchase_item_serials
+                     WHERE tenant_id = ? AND purchase_item_id IN ('
+                    . implode(',', array_fill(0, count($purchaseItemIds), '?'))
+                    . ') ORDER BY id'
+                );
+                $serialStmt->execute(array_merge([$tenantId], $purchaseItemIds));
+                $serialsByItem = [];
+                foreach ($serialStmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $serialRow) {
+                    $serialsByItem[(int) $serialRow['purchase_item_id']][] = (string) $serialRow['serial_number'];
+                }
+                foreach ($sourceItems as &$sourceItem) {
+                    $sourceItem['serial_numbers'] = $serialsByItem[(int) $sourceItem['id']] ?? [];
+                    if (!$sourceItem['serial_numbers'] && !empty($sourceItem['serial'])) {
+                        $sourceItem['serial_numbers'] = [(string) $sourceItem['serial']];
+                    }
+                }
+                unset($sourceItem);
+            }
             $previousStmt = $this->db->prepare(
                 "SELECT ri.product_id, ri.unit_id, COALESCE(SUM(ri.quantity), 0) AS returned_quantity
                  FROM return_items ri
@@ -702,11 +771,15 @@ class ReturnService
                     (int) $row['unit_id']
                 )] = (float) $row['returned_quantity'];
             }
+            $previousSerials = $this->getReturnedSerials($tenantId, 'purchase', $invoiceId);
             $normalized = \App\Security\ReturnItemPolicy::normalize(
                 'purchase',
                 $data['items'],
                 $sourceItems,
-                $previousQuantities
+                $previousQuantities,
+                0.0,
+                false,
+                $previousSerials
             );
         }
         $data['items'] = $normalized['items'];

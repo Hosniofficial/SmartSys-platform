@@ -51,6 +51,9 @@ class ProductBranchHandler extends BaseHandler
                     p.id AS product_id,
                     p.name AS product_name,
                     p.product_code,
+                    p.has_batch_number,
+                    p.has_expiry_date,
+                    p.has_serial_number,
                     b.id AS branch_id,
                     b.name AS branch_name,
                     pbm.activation_status,
@@ -663,6 +666,18 @@ class ProductBranchHandler extends BaseHandler
             $entryDate = !empty($body['entry_date']) ? (string) $body['entry_date'] : date('Y-m-d');
             $unitId    = !empty($body['unit_id']) ? (int) $body['unit_id'] : 1;
             $userId    = $this->extractUserId($request);
+            if (
+                (isset($body['batch_number']) && !is_scalar($body['batch_number']))
+                || (isset($body['expiry_date']) && !is_scalar($body['expiry_date']))
+            ) {
+                return $this->errorResponse($response, 'بيانات الدفعة أو الصلاحية غير صالحة.', 422);
+            }
+            $batchNumber = isset($body['batch_number']) ? trim((string) $body['batch_number']) : null;
+            $expiryDate = isset($body['expiry_date']) ? trim((string) $body['expiry_date']) : null;
+            $serials = $body['serial_numbers'] ?? [];
+            if (!is_array($serials)) {
+                return $this->errorResponse($response, 'قائمة الأرقام التسلسلية غير صالحة.', 422);
+            }
 
             if (($quantity === null || $unitCost === null)) {
                 return $this->errorResponse($response, 'الكمية وتكلفة الوحدة مطلوبتان.', 422);
@@ -729,6 +744,9 @@ class ProductBranchHandler extends BaseHandler
                                               : null,
                     costCenterId:         $costCenterId,
                     movementType:         'opening_balance_manual',
+                    batchNumber:          $batchNumber,
+                    expiryDate:           $expiryDate,
+                    serials:              $serials,
                 );
 
                 $this->db->commit();
@@ -769,6 +787,15 @@ class ProductBranchHandler extends BaseHandler
                     'status'           => 'RECONCILED',
                 ], 200);
 
+            } catch (\InvalidArgumentException $e) {
+                if ($this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                $this->logger->warning('Invalid opening balance tracking data', [
+                    'tenant_id' => (int) $tenantId,
+                    'error'     => $e->getMessage(),
+                ]);
+                return $this->errorResponse($response, $e->getMessage(), 422);
             } catch (Throwable $e) {
                 if ($this->db->inTransaction()) {
                     $this->db->rollBack();

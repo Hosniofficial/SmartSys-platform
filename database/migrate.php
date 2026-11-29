@@ -92,6 +92,7 @@ $migrations = [
     '049_create_branch_print_settings',
     '050_add_tax_inclusive_invoice_mode',
     '051_reconcile_email_token_and_notification_json_constraints',
+    '052_create_purchase_item_serials',
 ];
 
 // معالجة الأوامر

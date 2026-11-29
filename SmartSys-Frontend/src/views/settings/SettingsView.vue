@@ -606,7 +606,7 @@
                     </div>
                   </div>
                   <div class="h-[440px] overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-inner sm:h-[520px]">
-                    <iframe :srcdoc="previewHtml" sandbox="allow-same-origin" title="معاينة مستند الطباعة" class="pointer-events-none h-full w-full border-none"></iframe>
+                    <iframe :srcdoc="previewHtml" sandbox title="معاينة مستند الطباعة" class="pointer-events-none h-full w-full border-none"></iframe>
                   </div>
                   <button @click="testPrint" class="mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 text-[11px] font-bold text-white shadow-sm transition-colors hover:bg-blue-700">
                     <i class="fas fa-print"></i>
@@ -1612,7 +1612,27 @@ function buildPreviewHtml(type = previewType.value) {
   })
 }
 
-const previewHtml = computed(() => buildPreviewHtml().replace(/<script[\s\S]*?<\/script>/gi, ''))
+function sanitizePreviewHtml(html) {
+  const previewDocument = new DOMParser().parseFromString(html, 'text/html')
+  previewDocument.querySelectorAll('script, iframe, object, embed, base').forEach(element => element.remove())
+
+  previewDocument.querySelectorAll('*').forEach(element => {
+    Array.from(element.attributes).forEach(attribute => {
+      if (attribute.name.toLowerCase().startsWith('on')) {
+        element.removeAttribute(attribute.name)
+      } else if (
+        ['href', 'src', 'xlink:href', 'action', 'formaction'].includes(attribute.name.toLowerCase()) &&
+        /^\s*javascript:/i.test(attribute.value)
+      ) {
+        element.removeAttribute(attribute.name)
+      }
+    })
+  })
+
+  return previewDocument.documentElement.outerHTML
+}
+
+const previewHtml = computed(() => sanitizePreviewHtml(buildPreviewHtml()))
 
 // Lifecycle
 onBeforeRouteLeave(async () => {

@@ -160,8 +160,15 @@
                <input type="text" v-model="form.batchNumber" class="form-input-v3 h-9 font-mono" placeholder="B-000" />
              </div>
              <div v-if="form.hasSerialNumber" class="space-y-1.5 animate-fadeIn">
-               <label class="text-[10px] font-bold text-blue-600 uppercase">السيريال (SN)</label>
-               <input type="text" v-model="form.serialNumber" class="form-input-v3 h-9 font-mono" placeholder="SN-000" />
+               <label class="text-[10px] font-bold text-blue-600 uppercase">{{ enableOpeningBalance && !isEditMode ? 'الأرقام التسلسلية (رقم لكل سطر)' : 'السيريال (SN)' }}</label>
+               <textarea
+                 v-if="enableOpeningBalance && !isEditMode"
+                 v-model="form.serialNumber"
+                 rows="3"
+                 class="form-input-v3 min-h-20 font-mono resize-y"
+                 placeholder="أدخل رقمًا تسلسليًا لكل وحدة، رقم في كل سطر"
+               ></textarea>
+               <input v-else type="text" v-model="form.serialNumber" class="form-input-v3 h-9 font-mono" placeholder="SN-000" />
              </div>
           </div>
         </transition>
@@ -385,7 +392,13 @@ const handleSubmit = async () => {
     if (!canViewPurchasePrice.value) delete payload.purchasePrice;
     if (payload.expiryDate) { payload.defaultExpiryDate = payload.expiryDate; delete payload.expiryDate; }
     if (payload.batchNumber) { payload.defaultBatchNumber = payload.batchNumber; delete payload.batchNumber; }
-    if (payload.serialNumber) { payload.defaultSerialNumber = payload.serialNumber; delete payload.serialNumber; }
+    const initialSerials = form.value.hasSerialNumber && !isEditMode.value && enableOpeningBalance.value
+      ? form.value.serialNumber.split(/[\r\n,;]+/).map(value => value.trim()).filter(Boolean)
+      : [];
+    if (payload.serialNumber) {
+      payload.defaultSerialNumber = initialSerials[0] || payload.serialNumber.trim();
+      delete payload.serialNumber;
+    }
 
     if (!isEditMode.value) {
       let targetBranchIds = [];
@@ -401,10 +414,34 @@ const handleSubmit = async () => {
         }
       }
 
+      if (enableOpeningBalance.value && form.value.hasBatchNumber && !form.value.batchNumber?.trim()) {
+        showToast('أدخل رقم الدفعة للرصيد الافتتاحي.', 'error');
+        return;
+      }
+      if (enableOpeningBalance.value && form.value.hasExpiryDate && !form.value.expiryDate) {
+        showToast('أدخل تاريخ الصلاحية للرصيد الافتتاحي.', 'error');
+        return;
+      }
+      if (enableOpeningBalance.value && form.value.hasSerialNumber) {
+        if (!Number.isInteger(Number(initialQuantity.value)) || initialSerials.length !== Number(initialQuantity.value)) {
+          showToast('يجب إدخال رقم تسلسلي مستقل لكل وحدة في الكمية الافتتاحية.', 'error');
+          return;
+        }
+        if (new Set(initialSerials).size !== initialSerials.length) {
+          showToast('توجد أرقام تسلسلية مكررة؛ أدخل رقمًا فريدًا لكل وحدة.', 'error');
+          return;
+        }
+        if (targetBranchIds.length !== 1) {
+          showToast('يجب تحديد فرع واحد فقط عند إدخال أرقام تسلسلية للرصيد الافتتاحي.', 'error');
+          return;
+        }
+      }
+
       payload.branchAssignments = {
         branchIds: targetBranchIds,
         initialQuantity: isStockProduct && enableOpeningBalance.value ? initialQuantity.value : 0,
-        initialUnitCost: isStockProduct && enableOpeningBalance.value ? initialUnitCost.value : 0
+        initialUnitCost: isStockProduct && enableOpeningBalance.value ? initialUnitCost.value : 0,
+        serialNumbers: initialSerials
       };
     }
 

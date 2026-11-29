@@ -387,6 +387,23 @@ class SaleCreationService
                     $item['batch_number'] ?? null, $item['expiry_date'] ?? null, $item['serial'] ?? null,
                     InventoryMovementNotes::sale((int) $saleId),
                 ]);
+                $inventoryTransactionId = (int) $this->pdo->lastInsertId();
+
+                if (!empty($item['expiry_date'])) {
+                    $this->pdo->prepare(
+                        "UPDATE product_expiry
+                         SET quantity = GREATEST(0, quantity - ?)
+                         WHERE tenant_id = ? AND product_id = ? AND branch_id = ?
+                           AND expiry_date = ? AND batch_number <=> ?"
+                    )->execute([
+                        $baseQuantity,
+                        $tenantId,
+                        $productId,
+                        $branchId,
+                        $item['expiry_date'],
+                        $item['batch_number'] ?? null,
+                    ]);
+                }
 
                 if ($notificationHandler !== null) {
                     try {
@@ -402,12 +419,24 @@ class SaleCreationService
                     $chkProduct = $this->pdo->prepare("SELECT has_serial_number FROM products WHERE id = ? AND tenant_id = ?");
                     $chkProduct->execute([$productId, $tenantId]);
                     if ($chkProduct->fetchColumn()) {
-                        $this->pdo->prepare("
+                        $serialUpdate = $this->pdo->prepare("
                             UPDATE product_serials
-                            SET status = 'sold', transaction_id = LAST_INSERT_ID()
+                            SET status = 'sold', transaction_id = ?
                             WHERE product_id = ? AND branch_id = ? AND serial_number = ?
                               AND tenant_id = ? AND status = 'in_stock'
-                        ")->execute([$productId, $branchId, $item['serial'], $tenantId]);
+                        ");
+                        $serialUpdate->execute([
+                            $inventoryTransactionId,
+                            $productId,
+                            $branchId,
+                            $item['serial'],
+                            $tenantId,
+                        ]);
+                        if ($serialUpdate->rowCount() !== 1) {
+                            throw new \DomainException(
+                                "تعذر حجز الرقم المسلسل {$item['serial']}؛ أعد تحميل قائمة السيريالات وحاول مرة أخرى."
+                            );
+                        }
                     }
                 }
             }

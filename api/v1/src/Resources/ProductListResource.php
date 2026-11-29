@@ -77,6 +77,7 @@ class ProductListResource
 
             'product_type'          => $product['product_type'] ?? 'stock',
             'has_batch_number'      => (int) ($product['has_batch_number'] ?? 0),
+            'has_expiry_date'       => (int) ($product['has_expiry_date'] ?? 0),
             'has_serial_number'     => (int) ($product['has_serial_number'] ?? 0),
             'active'                => (int) ($product['active'] ?? 0),
 

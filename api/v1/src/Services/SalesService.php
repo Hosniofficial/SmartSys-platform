@@ -416,6 +416,7 @@ class SalesService
         $manualPriceDiscountTotal = 0.0;
         $totalProfit = 0.0;
         $stockRequirements = [];
+        $batchRequirements = [];
         $seenSerials = [];
 
         foreach ($items as $item) {
@@ -438,7 +439,8 @@ class SalesService
 
             $productStmt = $this->pdo->prepare(
                 'SELECT sale_price, purchase_price, min_sale_price,
-                        fixed_discount_percentage, product_type, has_serial_number
+                        fixed_discount_percentage, product_type, has_batch_number,
+                        has_expiry_date, has_serial_number
                  FROM products WHERE id = ? AND tenant_id = ? AND active = 1'
             );
             $productStmt->execute([$productId, $tenantId]);
@@ -498,6 +500,27 @@ class SalesService
                     throw new \DomainException('تاريخ صلاحية الدفعة غير صالح.');
                 }
             }
+            $batchNumber = trim((string) ($item['batch_number'] ?? ''));
+            $expiryDateValue = trim((string) ($item['expiry_date'] ?? ''));
+            if ($tracksStock && !empty($product['has_batch_number']) && $batchNumber === '') {
+                throw new \DomainException("يجب اختيار دفعة للمنتج رقم {$productId}.");
+            }
+            if ($tracksStock && !empty($product['has_expiry_date']) && $expiryDateValue === '') {
+                throw new \DomainException("يجب اختيار تاريخ صلاحية للمنتج رقم {$productId}.");
+            }
+            if (
+                $tracksStock
+                && (!empty($product['has_batch_number']) || !empty($product['has_expiry_date']))
+            ) {
+                $batchKey = json_encode([$productId, $batchNumber, $expiryDateValue]);
+                $batchRequirements[$batchKey] = [
+                    'product_id' => (int) $productId,
+                    'batch_number' => $batchNumber !== '' ? $batchNumber : null,
+                    'expiry_date' => $expiryDateValue !== '' ? $expiryDateValue : null,
+                    'quantity' => ($batchRequirements[$batchKey]['quantity'] ?? 0.0)
+                        + (float) $quantity * (float) $conversionFactor,
+                ];
+            }
             $serial = trim((string) ($item['serial'] ?? ''));
             if ($tracksStock && (int) ($product['has_serial_number'] ?? 0) === 1) {
                 if ($serial === '') {
@@ -506,7 +529,7 @@ class SalesService
                 $serialStmt = $this->pdo->prepare(
                     "SELECT 1 FROM product_serials
                      WHERE tenant_id = ? AND product_id = ? AND branch_id = ?
-                       AND serial_number = ? AND status = 'in_stock' LIMIT 1"
+                       AND serial_number = ? AND status = 'in_stock' LIMIT 1 FOR UPDATE"
                 );
                 $serialStmt->execute([$tenantId, $productId, $branchId, $serial]);
                 if (!$serialStmt->fetchColumn()) {
@@ -519,6 +542,27 @@ class SalesService
                 $seenSerials[$serialKey] = true;
                 if ((float) $quantity !== 1.0) {
                     throw new \DomainException('يجب أن تكون كمية المنتج ذي الرقم المسلسل واحدًا لكل سطر.');
+                }
+                if (!empty($product['has_batch_number']) || !empty($product['has_expiry_date'])) {
+                    $serialLotStmt = $this->pdo->prepare(
+                        "SELECT 1 FROM inventory_transactions
+                         WHERE tenant_id = ? AND product_id = ? AND branch_to = ?
+                           AND serial = ?
+                           AND movement_type IN (
+                               'in', 'transfer_in', 'opening_balance', 'initial_stock',
+                               'opening_balance_manual', 'opening_balance_bulk'
+                           )
+                           AND batch_number <=> ? AND expiry_date <=> ?
+                         LIMIT 1"
+                    );
+                    $serialLotStmt->execute([
+                        $tenantId, $productId, $branchId, $serial,
+                        $batchNumber !== '' ? $batchNumber : null,
+                        $expiryDateValue !== '' ? $expiryDateValue : null,
+                    ]);
+                    if (!$serialLotStmt->fetchColumn()) {
+                        throw new \DomainException('الدفعة أو الصلاحية المحددة لا تطابق الرقم المسلسل المختار.');
+                    }
                 }
             }
 
@@ -571,6 +615,45 @@ class SalesService
                     (int) $productId,
                     $availableQuantity,
                     $requiredQuantity
+                );
+            }
+        }
+
+        $batchStockStmt = $this->pdo->prepare(
+            "SELECT COALESCE(SUM(
+                CASE
+                    WHEN movement_type IN (
+                        'in', 'adjustment_in', 'transfer_in', 'opening_balance',
+                        'initial_stock', 'opening_balance_manual', 'opening_balance_bulk', 'sale_cancel'
+                    ) AND branch_to = ? THEN quantity
+                    WHEN movement_type IN ('out', 'adjustment_out', 'transfer_out')
+                         AND branch_from = ? THEN -quantity
+                    ELSE 0
+                END
+             ), 0)
+             FROM inventory_transactions
+             WHERE tenant_id = ? AND product_id = ?
+               AND (branch_to = ? OR branch_from = ?)
+               AND batch_number <=> ? AND expiry_date <=> ?"
+        );
+        foreach ($batchRequirements as $batchRequirement) {
+            $batchStockStmt->execute([
+                $branchId,
+                $branchId,
+                $tenantId,
+                $batchRequirement['product_id'],
+                $branchId,
+                $branchId,
+                $batchRequirement['batch_number'],
+                $batchRequirement['expiry_date'],
+            ]);
+            $availableBatchQuantity = (float) $batchStockStmt->fetchColumn();
+            if ($availableBatchQuantity + 0.0001 < $batchRequirement['quantity']) {
+                throw new \App\Exceptions\InsufficientStockException(
+                    "الكمية المتاحة في الدفعة المختارة ({$availableBatchQuantity}) أقل من المطلوبة ({$batchRequirement['quantity']}).",
+                    $batchRequirement['product_id'],
+                    $availableBatchQuantity,
+                    $batchRequirement['quantity']
                 );
             }
         }
@@ -829,6 +912,22 @@ class SalesService
                         $item['expiry_date']  ?? null,
                         InventoryMovementNotes::saleCancellation((int) $saleId),
                     ]);
+
+                    if (!empty($item['expiry_date'])) {
+                        $this->pdo->prepare(
+                            "UPDATE product_expiry
+                             SET quantity = quantity + ?
+                             WHERE tenant_id = ? AND product_id = ? AND branch_id = ?
+                               AND expiry_date = ? AND batch_number <=> ?"
+                        )->execute([
+                            $qty,
+                            $tenantId,
+                            $item['product_id'],
+                            $branchId,
+                            $item['expiry_date'],
+                            $item['batch_number'] ?? null,
+                        ]);
+                    }
 
                     if (!empty($item['has_serial_number']) && !empty($item['serial'])) {
                         $serialUpdate = $this->pdo->prepare(

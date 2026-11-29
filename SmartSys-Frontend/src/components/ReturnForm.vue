@@ -200,12 +200,23 @@
               <td class="px-4 py-3">
                 <p class="font-bold text-slate-800">{{ item.productName }}</p>
                 <p v-if="hasDuplicateProduct(item.productId)" class="text-[8px] text-amber-500 font-bold uppercase mt-0.5">بند مكرر #{{ item.itemId }}</p>
+                <select
+                  v-if="item.hasSerialNumber"
+                  v-model="item.selectedReturnSerials"
+                  multiple
+                  :disabled="isFullReturn"
+                  :size="Math.min(Math.max(item.serialNumbers.length, 2), 4)"
+                  class="mt-2 w-full rounded border border-slate-200 bg-white p-1 font-mono text-[9px]"
+                  @change="item.returnQuantity = item.selectedReturnSerials.length"
+                >
+                  <option v-for="serial in item.serialNumbers" :key="serial" :value="serial">{{ serial }}</option>
+                </select>
               </td>
               <td class="px-4 py-3 text-center text-slate-400 font-mono">{{ item[quantityKey] }}</td>
               <td class="px-4 py-3 text-center text-slate-400 font-mono">{{ item.prevReturned ?? 0 }}</td>
               <td class="px-4 py-3 text-center text-slate-900 font-bold font-mono">{{ item.remainingQty ?? item[quantityKey] }}</td>
               <td class="px-4 py-3 text-center">
-                <input type="number" v-model.number="item.returnQuantity" :disabled="isFullReturn" min="0" :max="item.remainingQty ?? item[quantityKey]" class="h-7 w-16 bg-white border border-slate-200 rounded text-center text-[11px] font-bold focus:ring-4 focus:ring-blue-500/10 outline-none" @change="() => { const max = item.remainingQty ?? item[quantityKey]; if(item.returnQuantity>max) item.returnQuantity=max; }" />
+                <input type="number" v-model.number="item.returnQuantity" :disabled="isFullReturn || item.hasSerialNumber" min="0" :max="item.remainingQty ?? item[quantityKey]" class="h-7 w-16 bg-white border border-slate-200 rounded text-center text-[11px] font-bold focus:ring-4 focus:ring-blue-500/10 outline-none" @change="() => { const max = item.remainingQty ?? item[quantityKey]; if(item.returnQuantity>max) item.returnQuantity=max; }" />
               </td>
               <td class="px-4 py-3 text-left font-bold text-slate-900 font-mono">{{ formatPrice(item[displayPriceKey] * (item.returnQuantity || 0)) }}</td>
               <td class="px-4 py-3 text-center">
@@ -222,6 +233,17 @@
             <div class="min-w-0">
               <p class="truncate text-xs font-bold text-slate-800">{{ item.productName }}</p>
               <p v-if="hasDuplicateProduct(item.productId)" class="mt-1 text-[9px] font-bold text-amber-600">بند مكرر #{{ item.itemId }}</p>
+              <select
+                v-if="item.hasSerialNumber"
+                v-model="item.selectedReturnSerials"
+                multiple
+                :disabled="isFullReturn"
+                :size="Math.min(Math.max(item.serialNumbers.length, 2), 4)"
+                class="mt-2 w-full rounded border border-slate-200 bg-white p-1 font-mono text-[9px]"
+                @change="item.returnQuantity = item.selectedReturnSerials.length"
+              >
+                <option v-for="serial in item.serialNumbers" :key="serial" :value="serial">{{ serial }}</option>
+              </select>
             </div>
             <span class="shrink-0 rounded-lg bg-rose-50 px-2 py-1 font-mono text-xs font-bold text-rose-700">
               {{ formatPrice(item[displayPriceKey] * (item.returnQuantity || 0)) }}
@@ -235,7 +257,7 @@
           <div class="mt-3 flex items-center justify-between gap-3">
             <label class="text-[10px] font-bold text-slate-500">كمية المرتجع</label>
             <div class="flex items-center gap-3">
-              <input type="number" v-model.number="item.returnQuantity" :disabled="isFullReturn" min="0" :max="item.remainingQty ?? item[quantityKey]" class="h-9 w-20 rounded-lg border border-slate-200 bg-white text-center font-mono text-xs font-bold outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10" @change="() => { const max = item.remainingQty ?? item[quantityKey]; if(item.returnQuantity > max) item.returnQuantity = max; }" />
+              <input type="number" v-model.number="item.returnQuantity" :disabled="isFullReturn || item.hasSerialNumber" min="0" :max="item.remainingQty ?? item[quantityKey]" class="h-9 w-20 rounded-lg border border-slate-200 bg-white text-center font-mono text-xs font-bold outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10" @change="() => { const max = item.remainingQty ?? item[quantityKey]; if(item.returnQuantity > max) item.returnQuantity = max; }" />
               <button v-if="!isFullReturn" @click="addToReturnList(item)" :aria-label="`إضافة ${item.productName} إلى المرتجع`" class="text-blue-600 hover:text-blue-700"><i class="fas fa-plus-circle text-lg"></i></button>
               <span v-else class="w-5 text-center text-slate-300">-</span>
             </div>
@@ -720,19 +742,25 @@ async function selectInvoice(invoice) {
   try {
     let items = invoice.items;
     let invoiceDetails = {};
-    if (!items) {
-      if (props.type === 'sales') {
-        const itemsRes = await salesService.get(invoice.id);
-        invoiceDetails = itemsRes.data?.data || {};
-        items = invoiceDetails.items || [];
-      } else {
-        const itemsRes = await returnsService.getInvoiceItems('purchase', invoice.id);
-        invoiceDetails = itemsRes.data?.data || {};
-        items = invoiceDetails.items || [];
-      }
-      if (invoiceDetails.paymentMethodId) {
-        paymentMethodId.value = invoiceDetails.paymentMethodId;
-      }
+    const itemsRes = await returnsService.getInvoiceItems(normalizedType.value, invoice.id);
+    invoiceDetails = itemsRes.data?.data || {};
+    const sourceItems = invoiceDetails.items || [];
+    if (items?.length) {
+      const sourceById = new Map(sourceItems.map(item => [Number(item.id), item]));
+      items = items.map(item => {
+        const source = sourceById.get(Number(item.id)) || {};
+        return {
+          ...source,
+          ...item,
+          hasSerialNumber: Boolean(source.hasSerialNumber ?? source.has_serial_number),
+          serialNumbers: source.serialNumbers || source.serial_numbers || []
+        };
+      });
+    } else {
+      items = sourceItems;
+    }
+    if (invoiceDetails.paymentMethodId) {
+      paymentMethodId.value = invoiceDetails.paymentMethodId;
     }
     items = [...items].sort((a, b) => Number(a.id || 0) - Number(b.id || 0));
     // استخدام API الجديد الذي يعيد item_id
@@ -784,6 +812,9 @@ async function selectInvoice(invoice) {
 
         return {
           ...item,
+          hasSerialNumber: Boolean(item.hasSerialNumber ?? item.has_serial_number),
+          serialNumbers: (item.serialNumbers || item.serial_numbers || []).map(String),
+          selectedReturnSerials: [],
           itemId: itemId,           // حفظ item_id
           returnUnitPrice: quantity > 0 ? sourceAmount / quantity : 0,
           returnTaxUnitAmount: sourceTax !== null && quantity > 0 ? sourceTax / quantity : null,
@@ -828,7 +859,12 @@ function setFullReturn() {
   if (selectedInvoice.value && selectedInvoice.value.items) {
     selectedInvoice.value.items.forEach(item => {
       const maxQty = Number(item.remainingQty ?? item[quantityKey.value] ?? 0);
-      item.returnQuantity = isFullReturn.value ? maxQty : 0;
+      if (item.hasSerialNumber) {
+        item.selectedReturnSerials = isFullReturn.value ? [...item.serialNumbers] : [];
+        item.returnQuantity = item.selectedReturnSerials.length;
+      } else {
+        item.returnQuantity = isFullReturn.value ? maxQty : 0;
+      }
     });
     returnItems.value = isFullReturn.value
       ? selectedInvoice.value.items
@@ -846,12 +882,16 @@ function addToReturnList(item) {
   const maxQty = Number(item.remainingQty ?? item[quantityKey.value] ?? 0);
   if (item.returnQuantity > maxQty) return showToast(`الكمية المتاحة هي ${maxQty} فقط`, 'warning');
   if (maxQty <= 0) return showToast('لا يوجد رصيد متبقٍ للإرجاع لهذا المنتج', 'warning');
+  if (item.hasSerialNumber && item.selectedReturnSerials.length !== Number(item.returnQuantity)) {
+    return showToast('حدد سيريالًا مستقلًا لكل وحدة مرتجعة.', 'warning');
+  }
 
   // استخدام item_id بدلاً من id للبحث
   const existingItem = returnItems.value.find(i => i.itemId === item.itemId);
   if (existingItem) {
     existingItem.returnQuantity = item.returnQuantity;
     existingItem[priceKey.value] = Number(item[priceKey.value]);
+    existingItem.selectedReturnSerials = [...item.selectedReturnSerials];
   } else {
     returnItems.value.push({
       ...item,
@@ -892,16 +932,29 @@ async function submitReturn() {
       returnDate: formattedDate,
       invoiceId: invoiceId.value,
       partyId: partyId.value,
-      items: returnItems.value.map(item => ({
+      items: returnItems.value.flatMap(item => {
+        const baseItem = {
         // إضافة sale_item_id أو purchase_item_id
         saleItemId: normalizedType.value === 'sale' ? item.itemId : undefined,
         purchaseItemId: normalizedType.value === 'purchase' ? item.itemId : undefined,
         productId: item.productId,
         unitId: item.unitId,
-        quantity: item.returnQuantity,
         unitPrice: item[priceKey.value],
-        subtotal: item[priceKey.value] * item.returnQuantity
-      })),
+        };
+        if (item.hasSerialNumber) {
+          return item.selectedReturnSerials.map(serial => ({
+            ...baseItem,
+            quantity: 1,
+            serials: [serial],
+            subtotal: item[priceKey.value]
+          }));
+        }
+        return [{
+          ...baseItem,
+          quantity: item.returnQuantity,
+          subtotal: item[priceKey.value] * item.returnQuantity
+        }];
+      }),
       paidAmount: paidAmount.value,
       paymentMethodId: paymentMethodId.value,
       refundMode: refundMode.value,

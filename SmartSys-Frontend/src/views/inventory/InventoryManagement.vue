@@ -379,6 +379,18 @@
           <label class="metadata-label">سعر التكلفة (الوحدة)</label>
           <input type="number" min="0" step="0.01" v-model.number="obUnitCost" class="h-14 w-full bg-white border-2 border-slate-100 rounded-xl px-4 text-2xl font-bold text-center text-emerald-600 outline-none focus:border-emerald-500 transition-all" placeholder="0.00" required />
         </div>
+        <div v-if="selectedProductForActivation?.hasBatchNumber" class="space-y-1.5">
+          <label class="metadata-label">رقم الدفعة</label>
+          <input v-model.trim="obBatchNumber" type="text" maxlength="50" class="form-input-v3" required />
+        </div>
+        <div v-if="selectedProductForActivation?.hasExpiryDate" class="space-y-1.5">
+          <label class="metadata-label">تاريخ الصلاحية</label>
+          <input v-model="obExpiryDate" type="date" class="form-input-v3" required />
+        </div>
+        <div v-if="selectedProductForActivation?.hasSerialNumber" class="space-y-1.5">
+          <label class="metadata-label">الأرقام التسلسلية (رقم لكل وحدة)</label>
+          <textarea v-model="obSerialNumbersText" rows="3" class="form-input-v3 h-auto min-h-20 resize-y font-mono" placeholder="رقم تسلسلي لكل سطر"></textarea>
+        </div>
         <div class="p-4 bg-emerald-50 rounded-xl border border-emerald-100 flex justify-between items-center">
           <span class="text-[9px] font-bold text-emerald-600 uppercase">الإجمالي:</span>
           <span class="text-xl font-bold text-emerald-700 font-mono">{{ formatCurrency((obQuantity || 0) * (obUnitCost || 0)) }}</span>
@@ -499,6 +511,9 @@ const isPostingOpeningBalance = ref(false);
 const selectedProductForActivation = ref(null);
 const obQuantity = ref(0);
 const obUnitCost = ref(0);
+const obBatchNumber = ref('');
+const obExpiryDate = ref('');
+const obSerialNumbersText = ref('');
 const reversingOpeningBalanceId = ref(null);
 
 // Transfer State (moved from BranchInventory)
@@ -819,6 +834,9 @@ const openOpeningBalanceModal = (item) => {
   selectedProductForActivation.value = item;
   obQuantity.value = 0;
   obUnitCost.value = 0;
+  obBatchNumber.value = '';
+  obExpiryDate.value = '';
+  obSerialNumbersText.value = '';
   showOpeningBalanceModal.value = true;
 };
 
@@ -857,6 +875,19 @@ const handleOpeningBalanceSubmit = async () => {
     showToast('يرجى اختيار فرع أولاً', 'warning');
     return;
   }
+  const serials = obSerialNumbersText.value.split(/[\r\n,;]+/).map(value => value.trim()).filter(Boolean);
+  if (selectedProductForActivation.value?.hasBatchNumber && !obBatchNumber.value.trim()) {
+    showToast('يرجى إدخال رقم الدفعة', 'warning');
+    return;
+  }
+  if (selectedProductForActivation.value?.hasExpiryDate && !obExpiryDate.value) {
+    showToast('يرجى إدخال تاريخ الصلاحية', 'warning');
+    return;
+  }
+  if (selectedProductForActivation.value?.hasSerialNumber && (!Number.isInteger(Number(obQuantity.value)) || serials.length !== Number(obQuantity.value) || new Set(serials).size !== serials.length)) {
+    showToast('أدخل رقمًا تسلسليًا فريدًا لكل وحدة في الرصيد الافتتاحي', 'warning');
+    return;
+  }
 
   isPostingOpeningBalance.value = true;
   try {
@@ -867,6 +898,9 @@ const handleOpeningBalanceSubmit = async () => {
       quantity: obQuantity.value,
       unitCost: obUnitCost.value,
       entryDate: getLocalDateISO(),
+      batchNumber: obBatchNumber.value || null,
+      expiryDate: obExpiryDate.value || null,
+      serialNumbers: serials,
     });
 
     if (response.status === 'success') {
@@ -874,6 +908,9 @@ const handleOpeningBalanceSubmit = async () => {
       showOpeningBalanceModal.value = false;
       obQuantity.value = 0;
       obUnitCost.value = 0;
+      obBatchNumber.value = '';
+      obExpiryDate.value = '';
+      obSerialNumbersText.value = '';
       await loadInventory(true);
       updateStats();
       // ✅ تحديث cache المنتجات في POS

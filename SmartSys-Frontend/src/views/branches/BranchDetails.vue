@@ -664,6 +664,18 @@
             required
           />
         </div>
+        <div v-if="selectedBranchProduct?.hasBatchNumber" class="space-y-1.5">
+          <label class="metadata-label">رقم الدفعة</label>
+          <input v-model.trim="branchObBatchNumber" type="text" maxlength="50" class="form-input-v3" required />
+        </div>
+        <div v-if="selectedBranchProduct?.hasExpiryDate" class="space-y-1.5">
+          <label class="metadata-label">تاريخ الصلاحية</label>
+          <input v-model="branchObExpiryDate" type="date" class="form-input-v3" required />
+        </div>
+        <div v-if="selectedBranchProduct?.hasSerialNumber" class="space-y-1.5">
+          <label class="metadata-label">الأرقام التسلسلية (رقم لكل وحدة)</label>
+          <textarea v-model="branchObSerialNumbersText" rows="3" class="form-input-v3 h-auto min-h-20 resize-y font-mono" placeholder="رقم تسلسلي لكل سطر"></textarea>
+        </div>
 
         <div class="p-4 bg-emerald-50 rounded-xl border border-emerald-100 flex justify-between items-center">
           <span class="text-[9px] font-bold text-emerald-600 uppercase">الإجمالي المالي:</span>
@@ -757,6 +769,9 @@ const showBranchOpeningBalanceModal = ref(false);
 const selectedBranchProduct = ref(null);
 const branchObQuantity = ref(0);
 const branchObUnitCost = ref(0);
+const branchObBatchNumber = ref('');
+const branchObExpiryDate = ref('');
+const branchObSerialNumbersText = ref('');
 const isActivatingBranch = ref(false);
 const isPostingBranch = ref(false);
 
@@ -805,6 +820,9 @@ const openBranchOpeningBalanceModal = (product) => {
   selectedBranchProduct.value = product;
   branchObQuantity.value = 0;
   branchObUnitCost.value = 0;
+  branchObBatchNumber.value = '';
+  branchObExpiryDate.value = '';
+  branchObSerialNumbersText.value = '';
   showBranchOpeningBalanceModal.value = true;
 };
 
@@ -832,6 +850,19 @@ const handleBranchOpeningBalanceSubmit = async () => {
     showToast('يرجى ملء جميع الحقول', 'error');
     return;
   }
+  const serials = branchObSerialNumbersText.value.split(/[\r\n,;]+/).map(value => value.trim()).filter(Boolean);
+  if (selectedBranchProduct.value.hasBatchNumber && !branchObBatchNumber.value.trim()) {
+    showToast('يرجى إدخال رقم الدفعة', 'error');
+    return;
+  }
+  if (selectedBranchProduct.value.hasExpiryDate && !branchObExpiryDate.value) {
+    showToast('يرجى إدخال تاريخ الصلاحية', 'error');
+    return;
+  }
+  if (selectedBranchProduct.value.hasSerialNumber && (!Number.isInteger(Number(branchObQuantity.value)) || serials.length !== Number(branchObQuantity.value) || new Set(serials).size !== serials.length)) {
+    showToast('أدخل رقمًا تسلسليًا فريدًا لكل وحدة في الرصيد الافتتاحي', 'error');
+    return;
+  }
   isPostingBranch.value = true;
   try {
     const res = await productStore.postOpeningBalance({
@@ -839,7 +870,10 @@ const handleBranchOpeningBalanceSubmit = async () => {
       branchId: Number(branchId),
       quantity: branchObQuantity.value,
       unitCost: branchObUnitCost.value,
-      entryDate: getLocalDateISO()
+      entryDate: getLocalDateISO(),
+      batchNumber: branchObBatchNumber.value || null,
+      expiryDate: branchObExpiryDate.value || null,
+      serialNumbers: serials
     });
     if (res.status === 'success') {
       showToast('تم ترحيل الرصيد بنجاح', 'success');

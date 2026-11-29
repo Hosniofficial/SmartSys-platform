@@ -58,6 +58,7 @@
           <label for="quantity" class="modal-label">الكمية المراد نقلها <span class="text-rose-500">*</span></label>
           <div class="relative">
             <input 
+              v-if="!product.hasSerialNumber"
               type="number" 
               id="quantity" 
               v-model.number="quantity" 
@@ -66,10 +67,48 @@
               :max="product.quantity" 
               required
             >
+            <div v-else class="w-full min-h-14 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-4 text-center text-lg font-black text-slate-800">
+              {{ selectedSerials.length }} وحدة محددة
+            </div>
             <i class="fas fa-truck-moving absolute right-5 top-1/2 -translate-y-1/2 text-slate-200 group-focus-within:text-blue-500 text-lg transition-all"></i>
             <span class="absolute left-5 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-300 uppercase tracking-widest">قطعة</span>
           </div>
           <p v-if="serverErrors.quantity" class="text-[10px] text-rose-500 font-bold px-1">{{ serverErrors.quantity[0] }}</p>
+        </div>
+
+        <div v-if="product.hasSerialNumber" class="space-y-2">
+          <label for="transfer-serials" class="modal-label">السيريالات المراد نقلها <span class="text-rose-500">*</span></label>
+          <select
+            id="transfer-serials"
+            v-model="selectedSerials"
+            multiple
+            :size="Math.min(Math.max(availableSerials.length, 3), 6)"
+            class="form-select-modern h-auto min-h-24 py-3 font-mono text-xs"
+            required
+          >
+            <option v-for="serial in availableSerials" :key="serialValue(serial)" :value="serialValue(serial)">
+              {{ serialValue(serial) }}
+            </option>
+          </select>
+          <p class="text-[10px] text-slate-500">استخدم Ctrl أو Cmd لتحديد أكثر من سيريال.</p>
+        </div>
+
+        <div v-else-if="product.hasBatchNumber || product.hasExpiryDate" class="space-y-2">
+          <label for="transfer-lot" class="modal-label">الدفعة / الصلاحية <span class="text-rose-500">*</span></label>
+          <select
+            id="transfer-lot"
+            v-model="selectedBatchKey"
+            class="form-select-modern font-bold"
+            required
+            @change="onBatchChange"
+          >
+            <option value="" disabled>-- اختر الدفعة المتاحة --</option>
+            <option v-for="batch in availableBatches" :key="batchKey(batch)" :value="batchKey(batch)">
+              {{ batch.batchNumber || batch.batch_number || 'بدون رقم دفعة' }}
+              {{ batch.expiryDate || batch.expiry_date ? ` - ${batch.expiryDate || batch.expiry_date}` : '' }}
+              ({{ batch.quantity }})
+            </option>
+          </select>
         </div>
 
         <div class="p-4 bg-blue-50 rounded-2xl border border-blue-100 flex items-start gap-3">
@@ -116,6 +155,10 @@ const branchStore = useBranchStore();
 const allbranchs = computed(() => branchStore.branches);
 const destinationbranchId = ref(null);
 const quantity = ref(1);
+const selectedSerials = ref([]);
+const availableSerials = ref([]);
+const availableBatches = ref([]);
+const selectedBatchKey = ref('');
 const isLoading = ref(false);
 const serverErrors = ref({});
 
@@ -123,6 +166,34 @@ const destinationbranchs = computed(() => {
   // Filter out the source branch from the list of possible destinations
   return allbranchs.value.filter(w => w.id != props.sourcebranchId);
 });
+
+const serialValue = serial => typeof serial === 'string'
+  ? serial
+  : (serial.serialNumber || serial.serial_number || '');
+
+const batchKey = batch =>
+  `${batch.batchNumber || batch.batch_number || ''}|${batch.expiryDate || batch.expiry_date || ''}`;
+
+const selectedBatch = computed(() =>
+  availableBatches.value.find(batch => batchKey(batch) === selectedBatchKey.value) || null
+);
+
+const loadTrackingOptions = async () => {
+  if (!props.product.hasBatchNumber && !props.product.hasExpiryDate && !props.product.hasSerialNumber) return;
+  try {
+    const response = await inventoryService.getProductBatches(props.product.id, props.sourcebranchId);
+    const data = response?.data?.data || {};
+    availableBatches.value = data.batches || [];
+    availableSerials.value = data.serials || [];
+  } catch (error) {
+    showToast('فشل في تحميل الدفعات والسيريالات المتاحة للنقل.', 'error');
+  }
+};
+
+const onBatchChange = () => {
+  const maxQuantity = Number(selectedBatch.value?.quantity || 0);
+  if (maxQuantity && quantity.value > maxQuantity) quantity.value = maxQuantity;
+};
 
 const fetchbranchs = async () => {
   try {
@@ -133,17 +204,34 @@ const fetchbranchs = async () => {
 };
 
 const handleSubmit = async () => {
+  const transferQuantity = props.product.hasSerialNumber
+    ? selectedSerials.value.length
+    : Number(quantity.value);
   if (!destinationbranchId.value) {
     showToast('يرجى اختيار الفرع الهدف.', 'warning');
     return;
   }
-  if (quantity.value <= 0) {
+  if (transferQuantity <= 0) {
     showToast('يجب أن تكون الكمية أكبر من صفر.', 'warning');
     return;
   }
-  if (quantity.value > props.product.quantity) {
+  if (transferQuantity > props.product.quantity) {
     showToast('الكمية المطلوبة أكبر من الكمية المتاحة في المخزون.', 'warning');
     return;
+  }
+  if (props.product.hasSerialNumber && selectedSerials.value.length !== transferQuantity) {
+    showToast('حدد سيريالًا مستقلًا لكل وحدة تريد نقلها.', 'warning');
+    return;
+  }
+  if (!props.product.hasSerialNumber && (props.product.hasBatchNumber || props.product.hasExpiryDate)) {
+    if (!selectedBatch.value) {
+      showToast('اختر الدفعة أو الصلاحية المراد نقلها.', 'warning');
+      return;
+    }
+    if (transferQuantity > Number(selectedBatch.value.quantity || 0)) {
+      showToast('الكمية المطلوبة أكبر من المتاح في الدفعة المحددة.', 'warning');
+      return;
+    }
   }
 
   isLoading.value = true;
@@ -153,7 +241,10 @@ const handleSubmit = async () => {
     productId: props.product.id,
     fromBranch: props.sourcebranchId,
     toBranch: destinationbranchId.value,
-    quantity: quantity.value,
+    quantity: transferQuantity,
+    serials: props.product.hasSerialNumber ? selectedSerials.value : undefined,
+    batchNumber: selectedBatch.value?.batchNumber || selectedBatch.value?.batch_number || null,
+    expiryDate: selectedBatch.value?.expiryDate || selectedBatch.value?.expiry_date || null,
     notes: ''
   };
 
@@ -184,6 +275,7 @@ const closeModal = () => {
 // Lifecycle
 onMounted(() => {
   fetchbranchs();
+  loadTrackingOptions();
 });
 </script>
 

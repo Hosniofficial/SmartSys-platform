@@ -559,6 +559,29 @@ class PurchasesHandler extends BaseHandler
             ");
             $stmt->execute([$id, $tenantId]);
             $purchase['items'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            if ($purchase['items']) {
+                $purchaseItemIds = array_map('intval', array_column($purchase['items'], 'id'));
+                $serialStmt = $this->db->prepare(
+                    'SELECT purchase_item_id, serial_number
+                     FROM purchase_item_serials
+                     WHERE tenant_id = ?
+                       AND purchase_item_id IN (' . implode(',', array_fill(0, count($purchaseItemIds), '?')) . ')
+                     ORDER BY purchase_item_id, id'
+                );
+                $serialStmt->execute(array_merge([$tenantId], $purchaseItemIds));
+                $serialsByItem = [];
+                foreach ($serialStmt->fetchAll(PDO::FETCH_ASSOC) as $serialRow) {
+                    $serialsByItem[(int) $serialRow['purchase_item_id']][] = $serialRow['serial_number'];
+                }
+                foreach ($purchase['items'] as &$purchaseItem) {
+                    $itemSerials = $serialsByItem[(int) $purchaseItem['id']] ?? [];
+                    if (!$itemSerials && !empty($purchaseItem['serial'])) {
+                        $itemSerials = [(string) $purchaseItem['serial']];
+                    }
+                    $purchaseItem['serial_numbers_text'] = implode("\n", $itemSerials);
+                }
+                unset($purchaseItem);
+            }
 
             $stmt = $this->db->prepare("
                 SELECT p.*, u.name AS created_by_name

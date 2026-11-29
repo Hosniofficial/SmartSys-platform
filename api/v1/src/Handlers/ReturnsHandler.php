@@ -1050,8 +1050,10 @@ class ReturnsHandler extends BaseHandler
                     si.discount_value AS discount,
                     si.discount_value AS discount_amount,
                     si.net_total  AS subtotal,
-                    NULL          AS batch_number,
-                    NULL          AS expiry_date
+                    si.batch_number,
+                    si.expiry_date,
+                    si.serial,
+                    p.has_serial_number
                 FROM sales_items si
                 JOIN products p
                     ON si.product_id = p.id
@@ -1086,7 +1088,9 @@ class ReturnsHandler extends BaseHandler
                     pi.discount_amount AS discount_amount,
                     pi.subtotal,
                     pi.batch_number,
-                    pi.expiry_date
+                    pi.expiry_date,
+                    pi.serial,
+                    p.has_serial_number
                 FROM purchase_items pi
                 JOIN products p
                     ON pi.product_id = p.id
@@ -1121,8 +1125,54 @@ class ReturnsHandler extends BaseHandler
                 return $this->errorResponse($response, 'الفاتورة غير موجودة', 404);
             }
 
+            $items = $itemsStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            $itemIds = array_map(static fn ($item) => (int) $item['id'], $items);
+            $serialsByItem = [];
+            if ($returnType === 'purchase' && $itemIds) {
+                $serialStmt = $this->db->prepare(
+                    'SELECT purchase_item_id, serial_number FROM purchase_item_serials
+                     WHERE tenant_id = ? AND purchase_item_id IN ('
+                    . implode(',', array_fill(0, count($itemIds), '?'))
+                    . ') ORDER BY id'
+                );
+                $serialStmt->execute(array_merge([$tenantId], $itemIds));
+                foreach ($serialStmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $serialRow) {
+                    $serialsByItem[(int) $serialRow['purchase_item_id']][] = (string) $serialRow['serial_number'];
+                }
+            }
+            $invoiceColumn = $returnType === 'sale' ? 'sale_id' : 'purchase_id';
+            $returnedStmt = $this->db->prepare(
+                "SELECT DISTINCT ri.product_id, ri.serial
+                 FROM return_items ri
+                 INNER JOIN returns r ON r.id = ri.return_id AND r.tenant_id = ri.tenant_id
+                 WHERE r.tenant_id = ? AND r.return_type = ? AND r.{$invoiceColumn} = ?
+                   AND ri.serial IS NOT NULL
+                   AND LOWER(COALESCE(r.status, '')) NOT IN ('canceled', 'cancelled', 'rejected')"
+            );
+            $returnedStmt->execute([$tenantId, $returnType, $invoiceId]);
+            $returnedSerials = array_fill_keys(
+                array_map(
+                    static fn ($row) => (int) $row['product_id'] . ':' . (string) $row['serial'],
+                    $returnedStmt->fetchAll(PDO::FETCH_ASSOC) ?: []
+                ),
+                true
+            );
+            foreach ($items as &$item) {
+                $sourceSerials = (int) ($item['has_serial_number'] ?? 0) === 1 && $returnType === 'purchase'
+                    ? ($serialsByItem[(int) $item['id']] ?? [])
+                    : [];
+                if (!$sourceSerials && (int) ($item['has_serial_number'] ?? 0) === 1 && !empty($item['serial'])) {
+                    $sourceSerials = [(string) $item['serial']];
+                }
+                $item['serial_numbers'] = array_values(array_filter(
+                    $sourceSerials,
+                    static fn ($serial) => !isset($returnedSerials[(int) $item['product_id'] . ':' . $serial])
+                ));
+            }
+            unset($item);
+
             return $this->successResponse($response, [
-                'items' => $itemsStmt->fetchAll(PDO::FETCH_ASSOC),
+                'items' => $items,
                 'invoice' => $invoice
             ], 200);
         } catch (\Throwable $e) {

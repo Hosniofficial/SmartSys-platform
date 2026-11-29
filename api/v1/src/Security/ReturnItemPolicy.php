@@ -21,7 +21,8 @@ final class ReturnItemPolicy
         array $sourceItems,
         array $previousQuantities,
         float $saleTaxRate = 0.0,
-        bool $saleTaxInclusive = false
+        bool $saleTaxInclusive = false,
+        array $previousSerials = []
     ): array {
         if (!in_array($type, ['sale', 'purchase'], true)) {
             throw new DomainException('نوع المرتجع غير صالح.');
@@ -109,10 +110,71 @@ final class ReturnItemPolicy
             }
         }
 
+        $previousSerials = array_fill_keys(array_map('strval', $previousSerials), true);
+        $seenSerials = [];
+        $expandedRequestedItems = [];
+        foreach ($requestedItems as $item) {
+            $key = self::groupKey((int) $item['product_id'], (int) $item['unit_id']);
+            $itemIdField = $type === 'sale' ? 'sale_item_id' : 'purchase_item_id';
+            $sourceItem = !empty($item[$itemIdField])
+                ? $sourceById[(int) $item[$itemIdField]]['item']
+                : $groups[$key]['items'][0];
+
+            if (!empty($sourceItem['has_serial_number'])) {
+                $serials = $item['serials'] ?? [];
+                if (!is_array($serials)) {
+                    throw new DomainException('قائمة السيريالات المرتجعة غير صالحة.');
+                }
+                if (!$serials && !empty($item['serial'])) {
+                    $serials = [$item['serial']];
+                }
+                $serials = array_values(array_filter(
+                    array_map(
+                        static fn ($serial) => is_scalar($serial) ? trim((string) $serial) : '',
+                        $serials
+                    ),
+                    static fn ($serial) => $serial !== ''
+                ));
+                $sourceSerials = $sourceItem['serial_numbers'] ?? [];
+                if (!is_array($sourceSerials)) {
+                    $sourceSerials = [];
+                }
+                if (!$sourceSerials && !empty($sourceItem['serial'])) {
+                    $sourceSerials = [(string) $sourceItem['serial']];
+                }
+                if (
+                    (float) $item['quantity'] !== floor((float) $item['quantity'])
+                    || count($serials) !== (int) $item['quantity']
+                    || count(array_unique($serials)) !== count($serials)
+                ) {
+                    throw new DomainException('يجب تحديد سيريال مستقل لكل وحدة مرتجعة.');
+                }
+                foreach ($serials as $serial) {
+                    $serialKey = (int) $item['product_id'] . ':' . $serial;
+                    if (!in_array($serial, $sourceSerials, true)) {
+                        throw new DomainException("السيريال {$serial} لا يتبع بند الفاتورة المحدد.");
+                    }
+                    if (isset($previousSerials[$serialKey]) || isset($seenSerials[$serialKey])) {
+                        throw new DomainException("السيريال {$serial} سبق إرجاعه أو تكرر في الطلب.");
+                    }
+                    $seenSerials[$serialKey] = true;
+                    $expandedRequestedItems[] = array_merge($item, [
+                        'quantity' => 1.0,
+                        'serial' => $serial,
+                    ]);
+                }
+            } else {
+                if (!empty($item['serials']) || !empty($item['serial'])) {
+                    throw new DomainException('لا يمكن إرجاع سيريالات لمنتج غير متتبع بالسيريال.');
+                }
+                $expandedRequestedItems[] = $item;
+            }
+        }
+
         $normalized = [];
         $subtotal = 0.0;
         $tax = 0.0;
-        foreach ($requestedItems as $item) {
+        foreach ($expandedRequestedItems as $item) {
             $key = self::groupKey((int) $item['product_id'], (int) $item['unit_id']);
             $group = $groups[$key];
             $itemIdField = $type === 'sale' ? 'sale_item_id' : 'purchase_item_id';
@@ -156,7 +218,7 @@ final class ReturnItemPolicy
                 'discount_amount' => 0,
                 'batch_number' => $sourceItem['batch_number'] ?? null,
                 'expiry_date' => $sourceItem['expiry_date'] ?? null,
-                'serial' => $sourceItem['serial'] ?? null,
+                'serial' => $item['serial'] ?? ($sourceItem['serial'] ?? null),
             ]);
             $subtotal += $lineNet;
             $tax += $lineTax;

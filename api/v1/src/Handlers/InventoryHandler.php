@@ -810,7 +810,7 @@ class InventoryHandler extends BaseHandler
                     expiry_date,
                     SUM(
                         CASE
-                            WHEN movement_type IN ('in', 'adjustment_in', 'transfer_in', 'opening_balance', 'initial_stock', 'opening_balance_manual', 'opening_balance_bulk')
+                            WHEN movement_type IN ('in', 'adjustment_in', 'transfer_in', 'opening_balance', 'initial_stock', 'opening_balance_manual', 'opening_balance_bulk', 'sale_cancel')
                                  AND branch_to = ? THEN quantity
                             WHEN movement_type IN ('out', 'adjustment_out', 'transfer_out')
                                  AND branch_from = ? THEN -quantity
@@ -821,7 +821,7 @@ class InventoryHandler extends BaseHandler
                 WHERE tenant_id = ?
                   AND product_id = ?
                   AND (branch_to = ? OR branch_from = ?)
-                  AND batch_number IS NOT NULL
+                  AND (batch_number IS NOT NULL OR expiry_date IS NOT NULL)
                 GROUP BY batch_number, expiry_date
                 HAVING quantity > 0
                 ORDER BY expiry_date ASC
@@ -830,26 +830,34 @@ class InventoryHandler extends BaseHandler
             $batches = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
             $stmt = $this->db->prepare("
-                SELECT DISTINCT it.serial
-                FROM inventory_transactions it
-                WHERE it.tenant_id = ?
-                  AND it.product_id = ?
-                  AND it.branch_to = ?
-                  AND it.movement_type IN ('in', 'opening_balance', 'initial_stock', 'opening_balance_manual', 'opening_balance_bulk')
-                  AND it.serial IS NOT NULL
-                  AND it.serial NOT IN (
-                      SELECT serial
-                      FROM inventory_transactions
-                      WHERE tenant_id = ?
-                        AND product_id = ?
-                        AND branch_from = ?
-                        AND movement_type = 'out'
-                        AND serial IS NOT NULL
+                SELECT
+                    ps.serial_number,
+                    receipt.batch_number,
+                    receipt.expiry_date
+                FROM product_serials ps
+                LEFT JOIN inventory_transactions receipt
+                  ON receipt.id = (
+                      SELECT it.id
+                      FROM inventory_transactions it
+                      WHERE it.tenant_id = ps.tenant_id
+                        AND it.product_id = ps.product_id
+                        AND it.branch_to = ps.branch_id
+                        AND it.serial = ps.serial_number
+                        AND it.movement_type IN (
+                            'in', 'transfer_in', 'opening_balance', 'initial_stock',
+                            'opening_balance_manual', 'opening_balance_bulk'
+                        )
+                      ORDER BY it.id DESC
+                      LIMIT 1
                   )
-                ORDER BY it.serial ASC
+                WHERE ps.tenant_id = ?
+                  AND ps.product_id = ?
+                  AND ps.branch_id = ?
+                  AND ps.status = 'in_stock'
+                ORDER BY ps.serial_number ASC
             ");
-            $stmt->execute([(int) $tenantId, $productId, $branchId, (int) $tenantId, $productId, $branchId]);
-            $serials = $stmt->fetchAll(PDO::FETCH_COLUMN) ?: [];
+            $stmt->execute([(int) $tenantId, $productId, $branchId]);
+            $serials = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
             return $this->jsonResponse($response, [
                 'status' => 'success',

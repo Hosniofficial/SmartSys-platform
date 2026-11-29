@@ -14,7 +14,8 @@
         </div>
         <div>
           <h3 class="text-sm font-bold text-slate-900 uppercase tracking-tight">{{ editMode ? 'تعديل فاتورة مشتريات' : 'تسجيل فاتورة شراء جديدة' }}</h3>
-          <p class="text-[10px] text-slate-400 font-mono mt-1">{{ localForm.invoiceNumber || 'مسودة جديدة' }}</p>
+          <p class="text-[10px] text-slate-500 mt-1">تسجيل وإدارة فواتير المشتريات</p>
+          <p v-if="localForm.invoiceNumber" class="text-[10px] text-slate-400 font-mono mt-1">رقم الفاتورة: {{ localForm.invoiceNumber }}</p>
         </div>
       </div>
       <button @click="$emit('close')" class="text-slate-400 hover:text-rose-500 transition-colors absolute top-5 left-6"><i class="fas fa-times text-lg"></i></button>
@@ -72,7 +73,7 @@
 
             <h4 class="text-xs font-bold text-slate-400 uppercase tracking-[0.2em]">بنود الفاتورة</h4>
 
-            <button @click="addItemRow" class="h-8 px-4 bg-slate-900 text-white rounded text-[10px] font-bold hover:bg-black transition-all">+ إضافة صنف</button>
+            <button @click="addItemRow" class="h-8 px-4 bg-indigo-600 text-white rounded text-[10px] font-bold hover:bg-indigo-700 transition-all">+ إضافة صنف</button>
 
           </div>
 
@@ -116,7 +117,7 @@
 
                       <input v-if="item.hasExpiryDate" type="date" v-model="item.expiryDate" class="h-7 border border-slate-100 rounded text-[9px] px-2" />
 
-                      <input v-if="item.hasSerialNumber" type="text" v-model="item.serial" placeholder="السيريال" class="h-7 border border-slate-100 rounded text-[9px] px-2" />
+                      <textarea v-if="item.hasSerialNumber" v-model="item.serialNumbersText" :rows="Math.min(Math.max(Number(item.quantity) || 1, 2), 5)" placeholder="رقم تسلسلي لكل وحدة (سطر لكل رقم)" class="min-h-12 border border-slate-100 rounded text-[9px] px-2 py-1 resize-y font-mono"></textarea>
 
                       <span v-if="!item.hasBatchNumber && !item.hasExpiryDate && !item.hasSerialNumber" class="text-slate-300 text-[9px] uppercase italic">لا يتطلب تتبع</span>
 
@@ -184,35 +185,33 @@
 
           </div>
 
-          <div class="bg-slate-900 rounded-2xl p-8 text-white shadow-2xl space-y-6 relative overflow-hidden">
+          <div class="bg-white border border-slate-200 rounded-2xl p-8 text-slate-900 shadow-sm space-y-6">
 
-            <div class="absolute top-0 right-0 w-24 h-24 bg-white/5 rounded-full -translate-x-6 -translate-y-6"></div>
+            <div class="space-y-3">
 
-            <div class="space-y-3 relative z-10">
+              <div class="flex justify-between text-[11px] font-medium text-slate-500 uppercase tracking-widest"><span>إجمالي البنود</span><span class="text-slate-800">{{ formatCurrency(subtotal) }}</span></div>
 
-              <div class="flex justify-between text-[11px] font-medium text-slate-400 uppercase tracking-widest"><span>إجمالي البنود</span><span class="text-white">{{ formatCurrency(subtotal) }}</span></div>
+              <div class="flex justify-between text-[11px] font-medium text-slate-500 uppercase tracking-widest"><span>الخصم</span><span class="text-rose-600">- {{ formatCurrency(discountAmount) }}</span></div>
 
-              <div class="flex justify-between text-[11px] font-medium text-slate-400 uppercase tracking-widest"><span>الخصم</span><span class="text-rose-400">- {{ formatCurrency(discountAmount) }}</span></div>
+              <div class="flex justify-between text-[11px] font-medium text-slate-500 uppercase tracking-widest"><span>الضريبة ({{ taxSettings.value }}%)</span><span class="text-blue-600">{{ formatCurrency(taxAmount) }}</span></div>
 
-              <div class="flex justify-between text-[11px] font-medium text-slate-400 uppercase tracking-widest"><span>الضريبة ({{ taxSettings.value }}%)</span><span class="text-blue-400">{{ formatCurrency(taxAmount) }}</span></div>
+              <div class="pt-4 border-t border-slate-200 flex justify-between items-end">
 
-              <div class="pt-4 border-t border-white/10 flex justify-between items-end">
+                <span class="text-xs font-bold uppercase text-blue-600">صافي المستحق</span>
 
-                <span class="text-xs font-bold uppercase text-blue-400">صافي المستحق</span>
-
-                <span class="text-3xl font-bold font-mono tracking-tighter">{{ formatCurrency(grandTotal) }}</span>
+                <span class="text-3xl font-bold font-mono tracking-tighter text-slate-900">{{ formatCurrency(grandTotal) }}</span>
 
               </div>
 
             </div>
 
-            <div class="grid grid-cols-2 gap-4 relative z-10 pt-4 border-t border-white/5">
+            <div class="grid grid-cols-2 gap-4 pt-4 border-t border-slate-200">
 
               <div class="space-y-1.5">
 
                 <label class="text-[9px] font-bold text-slate-500 uppercase">طريقة الدفع</label>
 
-                <select v-model="localForm.paymentMethodId" class="h-9 w-full bg-white/5 border border-white/10 rounded-md px-2 text-[11px] font-bold text-white">
+                <select v-model="localForm.paymentMethodId" class="h-9 w-full bg-white border border-slate-200 rounded-md px-2 text-[11px] font-bold text-slate-800">
 
                   <option v-for="m in paymentMethods" :key="m.id" :value="m.id" class="text-slate-900">{{ m.name }}</option>
 
@@ -224,19 +223,19 @@
 
                 <label class="text-[9px] font-bold text-slate-500 uppercase">المبلغ المدفوع</label>
 
-                <input type="number" v-model.number="localForm.paidAmount" :class="localForm.paidAmount > grandTotal ? 'border-red-500' : 'border-white/10'" class="h-9 w-full bg-white/5 border rounded-md px-3 text-xs font-bold text-emerald-400 text-left" />
+                <input type="number" v-model.number="localForm.paidAmount" :class="localForm.paidAmount > grandTotal ? 'border-red-500' : 'border-slate-200'" class="h-9 w-full bg-white border rounded-md px-3 text-xs font-bold text-emerald-700 text-left" />
 
               </div>
 
             </div>
 
-            <p v-if="isCashPayment && Number(localForm.paidAmount) > 0" class="relative z-10 rounded-md border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-[10px] leading-relaxed text-amber-200">
+            <p v-if="isCashPayment && Number(localForm.paidAmount) > 0" class="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] leading-relaxed text-amber-800">
               سيتم تسجيل المبلغ المدفوع على نقدية فرع الاستلام. عند تفعيل جلسات الكاشير، يلزم وجود جلسة مفتوحة لهذا الفرع لإتمام الدفعة النقدية. الدفعة البنكية أو الإلكترونية تُسجل على حساب وسيلة الدفع ولا تخصم من درج النقدية.
             </p>
 
-            <p v-if="localForm.paidAmount > grandTotal" class="text-[9px] text-red-400 font-bold relative z-10">المبلغ المدفوع يتجاوز الإجمالي</p>
+            <p v-if="localForm.paidAmount > grandTotal" class="text-[9px] text-red-600 font-bold">المبلغ المدفوع يتجاوز الإجمالي</p>
 
-            <div v-if="remainingAmount > 0" class="flex justify-between items-center text-xs font-bold text-rose-400 pt-2 relative z-10">
+            <div v-if="remainingAmount > 0" class="flex justify-between items-center text-xs font-bold text-rose-600 pt-2">
 
               <span>المتبقي (ذمم):</span>
 
@@ -364,7 +363,7 @@ const grandTotal = computed(() => baseAfterDiscount.value + taxAmount.value);
 
 const remainingAmount = computed(() => Math.max(0, grandTotal.value - (localForm.value.paidAmount || 0)));
 
-const addItemRow = () => localForm.value.items.push({ productId: '', quantity: 1, purchasePrice: 0.01, unitId: 1, batchNumber: '', expiryDate: '', serial: '' });
+const addItemRow = () => localForm.value.items.push({ productId: '', quantity: 1, purchasePrice: 0.01, unitId: 1, batchNumber: '', expiryDate: '', serialNumbersText: '' });
 
 const removeItemRow = (idx) => localForm.value.items.splice(idx, 1);
 
@@ -380,7 +379,7 @@ const onProductChange = (item, idx) => {
 
     item.hasBatchNumber = p.hasBatchNumber; item.hasExpiryDate = p.hasExpiryDate; item.hasSerialNumber = p.hasSerialNumber;
 
-    item.batchNumber = ''; item.expiryDate = ''; item.serial = '';
+    item.batchNumber = ''; item.expiryDate = ''; item.serialNumbersText = '';
 
   }
 
@@ -428,7 +427,17 @@ const validatePurchaseForm = () => {
 
     if (item.hasExpiryDate && !item.expiryDate) { showToast(`المنتج رقم ${i + 1} يتطلب تاريخ الصلاحية`, 'error'); return false; }
 
-    if (item.hasSerialNumber && !item.serial) { showToast(`المنتج رقم ${i + 1} يتطلب الرقم التسلسلي`, 'error'); return false; }
+    if (item.hasSerialNumber) {
+      const serials = String(item.serialNumbersText || '').split(/[\r\n,;]+/).map(value => value.trim()).filter(Boolean);
+      if (!Number.isInteger(Number(item.quantity)) || serials.length !== Number(item.quantity)) {
+        showToast(`أدخل رقمًا تسلسليًا مستقلًا لكل وحدة في المنتج رقم ${i + 1}`, 'error');
+        return false;
+      }
+      if (new Set(serials).size !== serials.length) {
+        showToast(`توجد أرقام تسلسلية مكررة في المنتج رقم ${i + 1}`, 'error');
+        return false;
+      }
+    }
 
   }
 
@@ -512,7 +521,9 @@ const handleSave = () => {
 
       expiryDate: it.expiryDate || null,
 
-      serial: it.serial || null,
+      serial: it.serialNumbersText?.split(/[\r\n,;]+/).map(value => value.trim()).find(Boolean) || null,
+
+      serialNumbers: it.serialNumbersText?.split(/[\r\n,;]+/).map(value => value.trim()).filter(Boolean) || [],
 
       warehouseId: localForm.value.branchId
 
@@ -527,6 +538,10 @@ const handleSave = () => {
 watch(() => props.initialData, (newVal) => {
 
   localForm.value = JSON.parse(JSON.stringify(newVal));
+  localForm.value.items = (localForm.value.items || []).map(item => ({
+    ...item,
+    serialNumbersText: item.serialNumbersText || item.serialNumbers?.join('\n') || item.serial || ''
+  }));
 
   if (localForm.value.discount === undefined) localForm.value.discount = 0;
 

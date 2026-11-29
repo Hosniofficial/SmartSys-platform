@@ -56,12 +56,30 @@ class ProductsHandler extends BaseHandler
             $productQuery = "
                 SELECT p.*
                 FROM products p
-                WHERE (p.name LIKE ? OR p.barcode LIKE ? OR p.product_code LIKE ?)
+                WHERE (
+                    p.name LIKE ? OR p.barcode LIKE ? OR p.product_code LIKE ?
+                    OR EXISTS (
+                        SELECT 1 FROM product_serials ps
+                        WHERE ps.tenant_id = p.tenant_id
+                          AND ps.product_id = p.id
+                          AND ps.serial_number LIKE ?
+                          AND ps.status = 'in_stock'
+                          AND (? IS NULL OR ps.branch_id = ?)
+                    )
+                )
                   AND p.active = 1
                   AND p.tenant_id = ?
             ";
 
-            $productParams = ['%' . $query . '%', '%' . $query . '%', '%' . $query . '%', (int) $tenantId];
+            $productParams = [
+                '%' . $query . '%',
+                '%' . $query . '%',
+                '%' . $query . '%',
+                '%' . $query . '%',
+                $branchId,
+                $branchId,
+                (int) $tenantId,
+            ];
             if ($branchId) {
                 $productQuery .= "
                     AND (
@@ -577,6 +595,27 @@ class ProductsHandler extends BaseHandler
                 $initialUnitCost = (float) ($data['branch_assignments']['initial_unit_cost'] ?? 0);
                 $isServiceProduct = ($data['product_type'] ?? 'stock') === 'service';
                 $openingBalanceRequested = $initialQuantity != 0.0 || $initialUnitCost != 0.0;
+                $initialBatchNumber = trim((string) ($data['default_batch_number'] ?? ''));
+                $initialExpiryDate = trim((string) ($data['default_expiry_date'] ?? ''));
+                $initialSerials = $data['branch_assignments']['serial_numbers'] ?? [];
+                if (!is_array($initialSerials)) {
+                    throw new \InvalidArgumentException('قائمة الأرقام التسلسلية غير صالحة.');
+                }
+                $initialSerials = array_values(array_filter(
+                    array_map(
+                        static fn ($value) => is_scalar($value) ? trim((string) $value) : '',
+                        $initialSerials
+                    ),
+                    static fn ($value) => $value !== ''
+                ));
+                if (
+                    !$initialSerials
+                    && $openingBalanceRequested
+                    && !empty($data['has_serial_number'])
+                    && !empty($data['default_serial_number'])
+                ) {
+                    $initialSerials = [trim((string) $data['default_serial_number'])];
+                }
 
                 if ($isServiceProduct && $openingBalanceRequested) {
                     throw new \InvalidArgumentException('لا يمكن تعيين رصيد مخزني لمنتج من نوع خدمة.');
@@ -588,6 +627,34 @@ class ProductsHandler extends BaseHandler
                     throw new \InvalidArgumentException(
                         'يجب أن تكون الكمية الافتتاحية وتكلفة الوحدة أكبر من صفر.'
                     );
+                }
+                if ($openingBalanceRequested && !empty($data['has_batch_number']) && $initialBatchNumber === '') {
+                    throw new \InvalidArgumentException('يجب إدخال رقم الدفعة للرصيد الافتتاحي.');
+                }
+                if ($openingBalanceRequested && !empty($data['has_expiry_date'])) {
+                    $expiryDate = \DateTimeImmutable::createFromFormat('!Y-m-d', $initialExpiryDate);
+                    if (!$expiryDate || $expiryDate->format('Y-m-d') !== $initialExpiryDate) {
+                        throw new \InvalidArgumentException('يجب إدخال تاريخ صلاحية صحيح للرصيد الافتتاحي.');
+                    }
+                }
+                if ($openingBalanceRequested && !empty($data['has_serial_number'])) {
+                    if ($initialQuantity !== floor($initialQuantity) || count($initialSerials) !== (int) $initialQuantity) {
+                        throw new \InvalidArgumentException(
+                            'يجب إدخال رقم تسلسلي مستقل لكل وحدة في الكمية الافتتاحية.'
+                        );
+                    }
+                    if (!is_array($branchIds) || count($branchIds) !== 1) {
+                        throw new \InvalidArgumentException(
+                            'يجب تحديد فرع واحد فقط عند إدخال أرقام تسلسلية للرصيد الافتتاحي.'
+                        );
+                    }
+                    if (count(array_unique($initialSerials)) !== count($initialSerials)) {
+                        throw new \InvalidArgumentException(
+                            'توجد أرقام تسلسلية مكررة؛ أدخل رقمًا فريدًا لكل وحدة.'
+                        );
+                    }
+                } elseif ($openingBalanceRequested && $initialSerials) {
+                    throw new \InvalidArgumentException('لا يمكن تسجيل أرقام تسلسلية لمنتج لا يتتبع السيريال.');
                 }
 
                 if (!empty($branchIds)) {
@@ -715,6 +782,9 @@ class ProductsHandler extends BaseHandler
                                         inventoryGLAccountId: $inventoryGLId,
                                         costCenterId:         null,
                                         movementType:         'initial_stock',
+                                        batchNumber:          !empty($data['has_batch_number']) ? $initialBatchNumber : null,
+                                        expiryDate:           !empty($data['has_expiry_date']) ? $initialExpiryDate : null,
+                                        serials:              !empty($data['has_serial_number']) ? $initialSerials : [],
                                     );
                                     $this->logger->info('Opening balance posted via InventoryOpeningBalanceService', [
                                         'product_id'       => $productId,

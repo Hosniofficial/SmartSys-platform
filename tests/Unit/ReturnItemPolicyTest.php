@@ -193,6 +193,63 @@ final class ReturnItemPolicyTest extends TestCase
         self::assertSame(15.0, $result['tax']);
     }
 
+    public function testExpandsPurchaseReturnIntoOneItemPerSelectedSerial(): void
+    {
+        $result = ReturnItemPolicy::normalize(
+            'purchase',
+            [[
+                'purchase_item_id' => 20,
+                'product_id' => 8,
+                'unit_id' => 1,
+                'quantity' => 2,
+                'serials' => ['SN-001', 'SN-002'],
+            ]],
+            [[
+                'id' => 20,
+                'product_id' => 8,
+                'unit_id' => 1,
+                'quantity' => 3,
+                'subtotal' => 300,
+                'has_serial_number' => 1,
+                'serial_numbers' => ['SN-001', 'SN-002', 'SN-003'],
+            ]],
+            []
+        );
+
+        self::assertCount(2, $result['items']);
+        self::assertSame(['SN-001', 'SN-002'], array_column($result['items'], 'serial'));
+        self::assertSame([1.0, 1.0], array_column($result['items'], 'quantity'));
+        self::assertSame(200.0, $result['subtotal']);
+    }
+
+    public function testRejectsPreviouslyReturnedSerialEvenWhenQuantityRemains(): void
+    {
+        $this->expectException(DomainException::class);
+        ReturnItemPolicy::normalize(
+            'purchase',
+            [[
+                'purchase_item_id' => 20,
+                'product_id' => 8,
+                'unit_id' => 1,
+                'quantity' => 1,
+                'serials' => ['SN-001'],
+            ]],
+            [[
+                'id' => 20,
+                'product_id' => 8,
+                'unit_id' => 1,
+                'quantity' => 2,
+                'subtotal' => 200,
+                'has_serial_number' => 1,
+                'serial_numbers' => ['SN-001', 'SN-002'],
+            ]],
+            [],
+            0.0,
+            false,
+            ['8:SN-001']
+        );
+    }
+
     public function testRejectsQuantityBeyondPreviouslyReturnedBalancePerUnit(): void
     {
         $this->expectException(DomainException::class);

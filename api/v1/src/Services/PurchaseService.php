@@ -346,6 +346,16 @@ class PurchaseService
             $itemTaxRate   = (float) ($item['tax_rate'] ?? 0);
             $taxAmountItem = $itemTaxRate > 0 ? round($netPrice * $itemTaxRate / 100, 2) : 0.0;
             $subtotal      = round($netPrice + $taxAmountItem, 2);
+            $serials = array_values(array_filter(
+                array_map(
+                    static fn ($value) => is_scalar($value) ? trim((string) $value) : '',
+                    (array) ($item['serials'] ?? [])
+                ),
+                static fn ($value) => $value !== ''
+            ));
+            if (!$serials && !empty($item['serial'])) {
+                $serials = [trim((string) $item['serial'])];
+            }
 
             $stmt->execute([
                 $this->tenantId,
@@ -362,10 +372,19 @@ class PurchaseService
                 $subtotal,
                 $item['batch_number'] ?: null,
                 ($item['expiry_date'] !== '' && $item['expiry_date'] !== null) ? $item['expiry_date'] : null,
-                $item['serial'] ?: null,
+                $serials[0] ?? null,
                 $branchId,
                 $item['category_id'] ?? null,
             ]);
+            $purchaseItemId = (int) $this->db->lastInsertId();
+
+            foreach ($serials as $serialNumber) {
+                $this->db->prepare(
+                    'INSERT INTO purchase_item_serials
+                        (tenant_id, purchase_item_id, product_id, serial_number)
+                     VALUES (?, ?, ?, ?)'
+                )->execute([$this->tenantId, $purchaseItemId, (int) $item['product_id'], $serialNumber]);
+            }
 
             if ($includeTracking) {
                 $this->updateStock(
@@ -379,7 +398,8 @@ class PurchaseService
                     (float) ($item['cost'] ?? 0),
                     $item['batch_number'] ?: null,
                     ($item['expiry_date'] !== '' && $item['expiry_date'] !== null) ? $item['expiry_date'] : null,
-                    $item['serial'] ?: null
+                    $serials[0] ?? null,
+                    $serials
                 );
             }
         }
@@ -397,7 +417,8 @@ class PurchaseService
         float $unitCost = 0,
         ?string $batchNumber = null,
         ?string $expiryDate = null,
-        ?string $serial = null
+        ?string $serial = null,
+        array $serials = []
     ): void {
         if (!$branchId) {
             throw new \Exception('يجب تحديد المخزن لتحديث حركة المخزون.');
@@ -415,24 +436,131 @@ class PurchaseService
         $expiryDate = ($expiryDate !== '' && $expiryDate !== null) ? $expiryDate : null;
         $batchNumber = ($batchNumber !== '') ? $batchNumber : null;
         $serial = ($serial !== '') ? $serial : null;
+        if ($serial !== null && !$serials) {
+            $serials = [$serial];
+        }
+        $serials = array_values(array_filter(
+            array_map(static fn ($value) => trim((string) $value), $serials),
+            static fn ($value) => $value !== ''
+        ));
+        if (strlen((string) $batchNumber) > 50 || array_filter($serials, static fn ($value) => strlen($value) > 100)) {
+            throw new \InvalidArgumentException('رقم الدفعة أو الرقم التسلسلي يتجاوز الحد المسموح.');
+        }
+
+        $trackingStmt = $this->db->prepare(
+            'SELECT has_batch_number, has_expiry_date, has_serial_number
+             FROM products WHERE id = ? AND tenant_id = ? LIMIT 1'
+        );
+        $trackingStmt->execute([$productId, $this->tenantId]);
+        $tracking = $trackingStmt->fetch(PDO::FETCH_ASSOC);
+        if (!$tracking) {
+            throw new \RuntimeException('المنتج غير موجود لتسجيل حركة الشراء.');
+        }
+        if ($type === 'in') {
+            if (!empty($tracking['has_batch_number']) && !$batchNumber) {
+                throw new \InvalidArgumentException('رقم الدفعة مطلوب لهذا المنتج.');
+            }
+            if (!empty($tracking['has_expiry_date']) && !$expiryDate) {
+                throw new \InvalidArgumentException('تاريخ الصلاحية مطلوب لهذا المنتج.');
+            }
+            if (!empty($tracking['has_serial_number'])) {
+                if (
+                    $quantity !== floor($quantity)
+                    || count($serials) !== (int) $quantity
+                    || count(array_unique($serials)) !== count($serials)
+                ) {
+                    throw new \InvalidArgumentException('يجب تسجيل رقم تسلسلي فريد لكل وحدة مستلمة.');
+                }
+                $existingSerial = $this->db->prepare(
+                    'SELECT id FROM product_serials
+                     WHERE tenant_id = ? AND product_id = ? AND serial_number = ?
+                     LIMIT 1 FOR UPDATE'
+                );
+                foreach ($serials as $serialNumber) {
+                    $existingSerial->execute([$this->tenantId, $productId, $serialNumber]);
+                    if ($existingSerial->fetchColumn() !== false) {
+                        throw new \InvalidArgumentException("الرقم التسلسلي {$serialNumber} مسجل مسبقًا لهذا المنتج.");
+                    }
+                }
+            } elseif ($serials) {
+                throw new \InvalidArgumentException('لا يمكن تسجيل أرقام تسلسلية لمنتج لا يتتبع السيريال.');
+            }
+        } elseif ($type === 'out' && !empty($tracking['has_serial_number'])) {
+            if (abs($quantity) !== floor(abs($quantity)) || count($serials) !== (int) abs($quantity)) {
+                throw new \InvalidArgumentException('لا تتطابق أرقام المنتج المسلسل مع الكمية المرتجعة من المخزون.');
+            }
+            if (count(array_unique($serials)) !== count($serials)) {
+                throw new \InvalidArgumentException('توجد أرقام تسلسلية مكررة عند عكس حركة الشراء.');
+            }
+            $availableSerial = $this->db->prepare(
+                "SELECT id FROM product_serials
+                 WHERE tenant_id = ? AND product_id = ? AND branch_id = ?
+                   AND serial_number = ? AND status = 'in_stock'
+                 LIMIT 1 FOR UPDATE"
+            );
+            foreach ($serials as $serialNumber) {
+                $availableSerial->execute([$this->tenantId, $productId, $branchId, $serialNumber]);
+                if ($availableSerial->fetchColumn() === false) {
+                    throw new \InvalidArgumentException("لا يمكن عكس الشراء؛ الرقم التسلسلي {$serialNumber} لم يعد متاحًا.");
+                }
+            }
+        }
+        if ($expiryDate !== null) {
+            $parsedExpiryDate = \DateTimeImmutable::createFromFormat('!Y-m-d', $expiryDate);
+            if (!$parsedExpiryDate || $parsedExpiryDate->format('Y-m-d') !== $expiryDate) {
+                throw new \InvalidArgumentException('تاريخ الصلاحية غير صالح.');
+            }
+        }
 
         $totalCost  = round($quantity * $unitCost, 2);
         $branchFrom = $type === 'out' ? $branchId : null;
         $branchTo   = $type === 'in' ? $branchId : null;
 
-        $this->db->prepare(
+        $movementRows = $serials
+            ? array_map(static fn ($serialNumber) => ['quantity' => 1.0, 'serial' => $serialNumber], $serials)
+            : [['quantity' => $quantity, 'serial' => $serial]];
+        $insertMovement = $this->db->prepare(
             "INSERT INTO inventory_transactions (
                 tenant_id, product_id, unit_id, branch_from, branch_to, quantity,
                 unit_cost, total_cost, movement_type, movement_date, batch_number,
                 expiry_date, serial, reference_type, reference_id, notes, user_id, created_at
              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?, ?, ?, ?, ?, ?, ?, NOW())"
-        )->execute([
-            $this->tenantId, $productId, $unitId, $branchFrom, $branchTo, $quantity,
-            $unitCost, $totalCost, $type, $batchNumber, $expiryDate, $serial,
-            'purchase', $purchaseId,
-            InventoryMovementNotes::purchase($purchaseId, $notes, $type),
-            $this->userId,
-        ]);
+        );
+        $postedMovementCost = 0.0;
+        foreach ($movementRows as $index => $movementRow) {
+            $movementQuantity = $type === 'out'
+                ? abs((float) $movementRow['quantity'])
+                : (float) $movementRow['quantity'];
+            $movementCostQuantity = $type === 'out'
+                ? -abs((float) $movementRow['quantity'])
+                : (float) $movementRow['quantity'];
+            $rowCost = $index === count($movementRows) - 1
+                ? round($totalCost - $postedMovementCost, 2)
+                : round($movementCostQuantity * $unitCost, 2);
+            $postedMovementCost += $rowCost;
+            $insertMovement->execute([
+                $this->tenantId, $productId, $unitId, $branchFrom, $branchTo,
+                $movementQuantity, $unitCost, $rowCost, $type,
+                $batchNumber, $expiryDate, $movementRow['serial'],
+                'purchase', $purchaseId,
+                InventoryMovementNotes::purchase($purchaseId, $notes, $type),
+                $this->userId,
+            ]);
+            $transactionId = (int) $this->db->lastInsertId();
+            if ($type === 'in' && $movementRow['serial'] !== null) {
+                $this->db->prepare(
+                    "INSERT INTO product_serials
+                        (tenant_id, product_id, branch_id, serial_number, status, transaction_id)
+                     VALUES (?, ?, ?, ?, 'in_stock', ?)"
+                )->execute([$this->tenantId, $productId, $branchId, $movementRow['serial'], $transactionId]);
+            } elseif ($type === 'out' && $movementRow['serial'] !== null && !empty($tracking['has_serial_number'])) {
+                $this->db->prepare(
+                    "DELETE FROM product_serials
+                     WHERE tenant_id = ? AND product_id = ? AND branch_id = ?
+                       AND serial_number = ? AND status = 'in_stock'"
+                )->execute([$this->tenantId, $productId, $branchId, $movementRow['serial']]);
+            }
+        }
 
         $this->db->prepare(
             "INSERT INTO branch_products (tenant_id, branch_id, product_id, quantity, last_update, quantity_cost, gl_reconciled)
@@ -449,33 +577,57 @@ class PurchaseService
             $productId
         );
 
-        if ($type === 'in' && $expiryDate) {
-            $chk = $this->db->prepare(
-                "SELECT has_expiry_date FROM products WHERE id = ? AND tenant_id = ?"
-            );
-            $chk->execute([$productId, $this->tenantId]);
-            if ((int) $chk->fetchColumn()) {
+        if ($expiryDate) {
+            if ($type === 'in') {
+                $expiryRow = $this->db->prepare(
+                    'SELECT id FROM product_expiry
+                     WHERE tenant_id = ? AND product_id = ? AND branch_id = ?
+                       AND expiry_date = ? AND batch_number <=> ?
+                     LIMIT 1 FOR UPDATE'
+                );
+                $expiryRow->execute([$this->tenantId, $productId, $branchId, $expiryDate, $batchNumber]);
+                $expiryRowId = $expiryRow->fetchColumn();
+                if ($expiryRowId !== false) {
+                    $this->db->prepare(
+                        'UPDATE product_expiry SET quantity = quantity + ? WHERE id = ? AND tenant_id = ?'
+                    )->execute([$quantity, (int) $expiryRowId, $this->tenantId]);
+                } else {
+                    $this->db->prepare(
+                        "INSERT INTO product_expiry
+                            (tenant_id, product_id, branch_id, expiry_date, quantity, batch_number)
+                         VALUES (?, ?, ?, ?, ?, ?)"
+                    )->execute([$this->tenantId, $productId, $branchId, $expiryDate, $quantity, $batchNumber]);
+                }
+            } else {
                 $this->db->prepare(
-                    "INSERT INTO product_expiry (tenant_id, product_id, branch_id, expiry_date, quantity, batch_number)
-                     VALUES (?, ?, ?, ?, ?, ?)
-                     ON DUPLICATE KEY UPDATE quantity = quantity + ?"
-                )->execute([$this->tenantId, $productId, $branchId, $expiryDate, $quantity, $batchNumber, $quantity]);
+                    "UPDATE product_expiry
+                     SET quantity = GREATEST(0, quantity - ?)
+                     WHERE tenant_id = ? AND product_id = ? AND branch_id = ?
+                       AND expiry_date = ? AND batch_number <=> ?"
+                )->execute([abs($quantity), $this->tenantId, $productId, $branchId, $expiryDate, $batchNumber]);
             }
+        }
+    }
+
+    /** Return the serials stored against a purchase line, with legacy-column fallback. */
+    private function getPurchaseItemSerials(array $item): array
+    {
+        $serials = [];
+        if (!empty($item['id'])) {
+            $stmt = $this->db->prepare(
+                'SELECT serial_number FROM purchase_item_serials
+                 WHERE tenant_id = ? AND purchase_item_id = ?
+                 ORDER BY id ASC'
+            );
+            $stmt->execute([$this->tenantId, (int) $item['id']]);
+            $serials = array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN) ?: []);
         }
 
-        if ($type === 'in' && $serial && $quantity > 0) {
-            $chk = $this->db->prepare(
-                "SELECT has_serial_number FROM products WHERE id = ? AND tenant_id = ?"
-            );
-            $chk->execute([$productId, $this->tenantId]);
-            if ((int) $chk->fetchColumn()) {
-                $this->db->prepare(
-                    "INSERT INTO product_serials (tenant_id, product_id, branch_id, serial_number, status, transaction_id)
-                     VALUES (?, ?, ?, ?, 'in_stock', NULL)
-                     ON DUPLICATE KEY UPDATE status = 'in_stock'"
-                )->execute([$this->tenantId, $productId, $branchId, $serial]);
-            }
+        if (!$serials && !empty($item['serial'])) {
+            $serials = [trim((string) $item['serial'])];
         }
+
+        return $serials;
     }
 
     /** Persist and post a purchase payment; the caller owns its transaction. */
@@ -704,6 +856,7 @@ class PurchaseService
         $oldItems = $stmtOldItems->fetchAll(\PDO::FETCH_ASSOC);
 
         foreach ($oldItems as $item) {
+            $itemSerials = $this->getPurchaseItemSerials($item);
             $this->updateStock(
                 (int) $item['product_id'],
                 (int) $item['unit_id'],
@@ -715,7 +868,8 @@ class PurchaseService
                 (float) ($item['cost'] ?? 0),
                 $item['batch_number'] ?? null,
                 $item['expiry_date']  ?? null,
-                $item['serial']       ?? null
+                $itemSerials[0] ?? ($item['serial'] ?? null),
+                $itemSerials
             );
         }
 
@@ -886,6 +1040,7 @@ class PurchaseService
 
             // Preserve the original invoice and lines for audit.
             foreach ($items as $item) {
+                $itemSerials = $this->getPurchaseItemSerials($item);
                 $this->updateStock(
                     (int) $item['product_id'],
                     (int) $item['unit_id'],
@@ -897,7 +1052,8 @@ class PurchaseService
                     (float) ($item['cost'] ?? 0),
                     $item['batch_number'] ?? null,
                     $item['expiry_date']  ?? null,
-                    $item['serial']       ?? null
+                    $itemSerials[0] ?? ($item['serial'] ?? null),
+                    $itemSerials
                 );
             }
 
