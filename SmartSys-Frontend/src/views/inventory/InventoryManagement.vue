@@ -239,8 +239,17 @@
           <div class="text-left min-w-0"><p class="text-[9px] font-bold text-slate-500 uppercase mb-1 whitespace-nowrap">من مستودع</p><p class="text-xs font-bold text-blue-600 truncate">{{ currentBranchName }}</p></div>
         </div>
         <div class="space-y-1.5"><label class="metadata-label">الفرع المستلم</label><select v-model="transferData.toBranchId" class="filter-input-v2 h-10" required><option value="">اختر الفرع...</option><option v-for="b in transferableBranches" :key="b.id" :value="b.id">{{ b.name }}</option></select></div>
-        <div v-if="transferDestinationStatus === 'inactive'" class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-[11px] font-bold text-amber-700">
-          المنتج غير مفعّل في الفرع المستلم أو حساباته غير مرتبطة. فعّله واربط حساباته قبل نقل المخزون.
+        <div v-if="transferDestinationStatus === 'inactive'" class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-[11px] font-bold text-amber-700 space-y-3">
+          <p>المنتج غير مفعّل في الفرع المستلم أو حساباته غير مرتبطة. لا يمكن إتمام النقل حتى اكتمال إعداد الفرع.</p>
+          <LoadingButton
+            text="تفعيل المنتج وربط الحسابات"
+            :isLoading="isActivatingTransferDestination"
+            loadingText="جاري التفعيل..."
+            variant="warning"
+            type="button"
+            @click="activateTransferDestination"
+            class="h-9 px-4"
+          />
         </div>
         <div v-if="transferItem?.hasSerialNumber" class="space-y-1.5">
           <label class="metadata-label">السيريالات المراد نقلها</label>
@@ -283,6 +292,7 @@
             loadingText="جاري..."
             variant="primary"
             type="submit"
+              :disabled="transferDestinationStatus === 'inactive' || transferDestinationStatus === 'unknown' || transferQuantityExceedsAvailable"
             class="flex-2 h-10 px-8"
           />
         </div>
@@ -559,6 +569,7 @@ const transferAvailableBatches = ref([]);
 const transferSelectedSerials = ref([]);
 const transferSelectedLotKey = ref('');
 const transferDestinationStatus = ref('unknown');
+const isActivatingTransferDestination = ref(false);
 const transferQuantityExceedsAvailable = computed(() =>
   Number(transferData.value.quantity || 0) > Number(transferItem.value?.quantity || 0)
 );
@@ -588,6 +599,27 @@ watch(() => transferData.value.toBranchId, async (toBranchId) => {
     transferDestinationStatus.value = 'unknown';
   }
 });
+
+const activateTransferDestination = async () => {
+  if (!transferItem.value || !transferData.value.toBranchId) return;
+  isActivatingTransferDestination.value = true;
+  try {
+    const productId = transferItem.value.productId || transferItem.value.id;
+    const result = await productStore.activateProductInBranch(
+      productId,
+      Number(transferData.value.toBranchId)
+    );
+    if (result.status !== 'success') {
+      throw new Error(result.message || 'تعذر تفعيل المنتج في الفرع المستلم.');
+    }
+    transferDestinationStatus.value = 'active';
+    showToast('تم تفعيل المنتج وربط حساباته في الفرع المستلم.', 'success');
+  } catch (error) {
+    showToast(error?.message || 'تعذر تفعيل المنتج في الفرع المستلم.', 'error');
+  } finally {
+    isActivatingTransferDestination.value = false;
+  }
+};
 
 // Picker Computed
 const pickerItems = computed(() => {
@@ -925,7 +957,12 @@ const submitTransfer = async () => {
     // ✅ تحديث cache المنتجات في POS
     productStore.invalidateCache();
   } catch (error) {
-    showToast(error.response?.data?.message || 'فشل نقل المخزون', 'error');
+    showToast(
+      error?.message
+      || error?.response?.data?.message
+      || 'فشل نقل المخزون',
+      'error'
+    );
   } finally {
     isTransferring.value = false;
   }
