@@ -10,7 +10,7 @@
       <section class="space-y-6">
         <header class="flex items-center gap-3 px-1">
           <span class="w-1 h-4 bg-blue-600 rounded-full"></span>
-          <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">1. البيانات التعريفية</h4>
+          <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">1. البيانات الأساسية</h4>
         </header>
         
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 bg-slate-50/50 rounded-xl border border-slate-200">
@@ -71,7 +71,7 @@
       <section class="space-y-6">
         <header class="flex items-center gap-3 px-1">
           <span class="w-1 h-4 bg-emerald-500 rounded-full"></span>
-          <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">2. سياسة التسعير والضرائب ({{ currencySymbol }})</h4>
+          <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">2. التسعير والضرائب ({{ currencySymbol }})</h4>
         </header>
         
         <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -116,7 +116,7 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <label v-for="type in [
               { id: 'stock', name: 'منتج مخزني', sub: 'يتطلب جرد ومراقبة كميات', icon: 'fa-boxes-stacked', color: 'text-emerald-500' },
-              { id: 'service', name: 'خدمة / صنف رقمي', sub: 'بدون مخزون فيزيائي', icon: 'fa-concierge-bell', color: 'text-blue-500' }
+              { id: 'service', name: 'خدمة / منتج غير مخزني', sub: 'بدون مخزون فيزيائي', icon: 'fa-concierge-bell', color: 'text-blue-500' }
             ]" :key="type.id" class="cursor-pointer group">
               <input type="radio" v-model="form.productType" :value="type.id" class="hidden" />
               <div class="p-4 rounded-xl border border-slate-200 bg-white transition-all group-hover:border-blue-300" :class="{'border-blue-600 ring-4 ring-blue-500/5 bg-blue-50/30': form.productType === type.id}">
@@ -134,9 +134,9 @@
 
         <div v-if="form.productType === 'stock'" class="grid grid-cols-1 md:grid-cols-3 gap-3">
           <label v-for="opt in [
-            { model: 'hasExpiryDate', label: 'تتبع الصلاحية', icon: 'fa-calendar-alt' },
-            { model: 'hasBatchNumber', label: 'رقم الدفعة', icon: 'fa-layer-group' },
-            { model: 'hasSerialNumber', label: 'رقم تسلسلي', icon: 'fa-barcode' }
+            { model: 'hasExpiryDate', label: 'تتبع تاريخ الصلاحية', icon: 'fa-calendar-alt' },
+            { model: 'hasBatchNumber', label: 'التتبع برقم الدفعة (Batch)', icon: 'fa-layer-group' },
+            { model: 'hasSerialNumber', label: 'التتبع بالرقم التسلسلي (Serial / IMEI)', icon: 'fa-barcode' }
           ]" :key="opt.model" class="cursor-pointer group">
             <input type="checkbox" v-model="form[opt.model]" class="sr-only peer" />
             <div class="px-4 py-3 rounded-lg border border-slate-200 bg-slate-50/50 flex items-center gap-3 transition-all peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 peer-checked:shadow-lg peer-checked:shadow-blue-900/10 group-hover:bg-white">
@@ -160,7 +160,7 @@
                <input type="text" v-model="form.batchNumber" class="form-input-v3 h-9 font-mono" placeholder="B-000" />
              </div>
              <div v-if="form.hasSerialNumber" class="space-y-1.5 animate-fadeIn">
-               <label class="text-[10px] font-bold text-blue-600 uppercase">{{ enableOpeningBalance && !isEditMode ? 'الأرقام التسلسلية (رقم لكل سطر)' : 'السيريال (SN)' }}</label>
+               <label class="text-[10px] font-bold text-blue-600 uppercase">{{ enableOpeningBalance && !isEditMode ? 'أرقام IMEI / Serial (رقم لكل وحدة)' : 'رقم IMEI / Serial' }}</label>
                <textarea
                  v-if="enableOpeningBalance && !isEditMode"
                  v-model="form.serialNumber"
@@ -177,7 +177,7 @@
       <section v-if="!isEditMode && branches.length > 0 && form.productType === 'stock'" class="space-y-6">
         <header class="flex items-center gap-3 px-1">
           <span class="w-1 h-4 bg-amber-500 rounded-full"></span>
-          <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">4. تحديد النطاق وإدخال الرصيد الافتتاحي</h4>
+          <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">4. الفروع والرصيد الافتتاحي</h4>
         </header>
 
         <p class="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-[11px] leading-relaxed text-blue-800">
@@ -230,7 +230,7 @@
               <div v-if="enableOpeningBalance" class="mt-6 pt-6 border-t border-slate-100 animate-fadeIn space-y-6">
                 <div class="grid grid-cols-2 gap-6">
                   <div class="space-y-1.5"><label class="metadata-label text-amber-600">الكمية الافتتاحية</label><input type="number" v-model.number="initialQuantity" class="form-input-v3 h-10 font-mono font-bold" placeholder="0" /></div>
-                  <div class="space-y-1.5"><label class="metadata-label text-amber-600">تكلفة الوحدة (Cost)</label><input type="number" v-model.number="initialUnitCost" class="form-input-v3 h-10 font-mono font-bold" placeholder="0.00" /></div>
+                  <div class="space-y-1.5"><label class="metadata-label text-amber-600">تكلفة الوحدة</label><input type="number" v-model.number="initialUnitCost" class="form-input-v3 h-10 font-mono font-bold" placeholder="0.00" /></div>
                 </div>
                 <div v-if="initialQuantity > 0 && initialUnitCost > 0" class="p-4 bg-slate-900 rounded-xl text-white flex justify-between items-center shadow-lg">
                    <span class="text-[10px] font-bold text-blue-400 uppercase tracking-widest">إجمالي قيمة الرصيد الافتتاحي</span>
@@ -243,7 +243,7 @@
       </section>
 
       <section class="space-y-2">
-        <label class="metadata-label uppercase tracking-widest">ملاحظات المنتج (اختياري)</label>
+        <label class="metadata-label uppercase tracking-widest">ملاحظات إضافية (اختياري)</label>
         <textarea v-model="form.description" class="w-full rounded-xl border border-slate-200 p-4 text-xs font-medium bg-slate-50 focus:bg-white transition-all outline-none focus:border-blue-500" rows="3" placeholder="تفاصيل إضافية للمرجعية..."></textarea>
       </section>
 

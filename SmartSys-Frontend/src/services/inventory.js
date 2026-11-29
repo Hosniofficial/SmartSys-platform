@@ -14,8 +14,11 @@ export const inventoryService = {
     return apiClient.post(`/branches/${branchId}/adjustments`, payload);
   },
 
-  transferStock(fromBranchId, payload) {
-    return apiClient.post(`/branches/${fromBranchId}/transfer`, payload);
+  transferStock(fromBranchId, payload, config = {}) {
+    return apiClient.post(`/branches/${fromBranchId}/transfer`, payload, {
+      timeout: 60000,
+      ...config,
+    });
   },
 
   getProductMovements(params) {

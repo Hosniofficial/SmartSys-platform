@@ -222,15 +222,27 @@ export const useInventoryStore = defineStore('inventory', () => {
   };
 
   // transferStock
-  const transferStock = async ({ productId, fromBranchId, toBranchId, quantity, notes = '' }) => {
+  const transferStock = async ({
+    productId,
+    fromBranchId,
+    toBranchId,
+    quantity,
+    serials = [],
+    batchNumber = null,
+    expiryDate = null,
+    notes = ''
+  }) => {
     try {
       const response = await inventoryService.transferStock(fromBranchId, {
-        fromBranch: fromBranchId,
-        toBranch: toBranchId,
-        productId,
+        from_branch: fromBranchId,
+        to_branch: toBranchId,
+        product_id: productId,
         quantity,
+        serials,
+        batch_number: batchNumber,
+        expiry_date: expiryDate,
         notes: notes || null
-      });
+      }, { timeout: 60000 });
       clearBranchCache(String(fromBranchId));
       clearBranchCache(String(toBranchId));
       return {

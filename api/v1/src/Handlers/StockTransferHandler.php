@@ -40,15 +40,16 @@ class StockTransferHandler extends BaseHandler
         $userId   = $request->getAttribute('user_id') ?? ($userAttr['id'] ?? null);
 
         $fromBranchId = filter_var($args['id'] ?? null, FILTER_VALIDATE_INT);
-        $toBranchId = filter_var($data['to_branch'] ?? null, FILTER_VALIDATE_INT);
-        $productId = filter_var($data['product_id'] ?? null, FILTER_VALIDATE_INT);
+        $toBranchId = filter_var($data['to_branch'] ?? $data['toBranch'] ?? null, FILTER_VALIDATE_INT);
+        $productId = filter_var($data['product_id'] ?? $data['productId'] ?? null, FILTER_VALIDATE_INT);
         if ($fromBranchId === false || $fromBranchId <= 0) {
             return $this->errorResponse($response, 'معرّف فرع المصدر غير صالح.', 400);
         }
         if ($toBranchId === false || $toBranchId <= 0 || $productId === false || $productId <= 0) {
             return $this->errorResponse($response, 'يجب تحديد فرع الهدف والمنتج بمعرّفات صحيحة.', 400);
         }
-        if (isset($data['from_branch']) && (int) $data['from_branch'] !== $fromBranchId) {
+        $submittedFromBranch = $data['from_branch'] ?? $data['fromBranch'] ?? null;
+        if ($submittedFromBranch !== null && (int) $submittedFromBranch !== $fromBranchId) {
             return $this->errorResponse($response, 'فرع المصدر لا يطابق الفرع المحدد في المسار.', 400);
         }
         if ($fromBranchId === $toBranchId) {
@@ -191,8 +192,8 @@ class StockTransferHandler extends BaseHandler
                 ) {
                     throw new \DomainException('بيانات الدفعة أو الصلاحية غير صالحة.');
                 }
-                $batchNumber = trim((string) ($data['batch_number'] ?? ''));
-                $expiryDate = trim((string) ($data['expiry_date'] ?? ''));
+                $batchNumber = trim((string) ($data['batch_number'] ?? $data['batchNumber'] ?? ''));
+                $expiryDate = trim((string) ($data['expiry_date'] ?? $data['expiryDate'] ?? ''));
                 if (strlen($batchNumber) > 50) {
                     throw new \DomainException('رقم الدفعة يتجاوز الحد المسموح.');
                 }

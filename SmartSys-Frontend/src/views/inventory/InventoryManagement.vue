@@ -239,7 +239,40 @@
           <div class="text-left min-w-0"><p class="text-[9px] font-bold text-slate-500 uppercase mb-1 whitespace-nowrap">من مستودع</p><p class="text-xs font-bold text-blue-600 truncate">{{ currentBranchName }}</p></div>
         </div>
         <div class="space-y-1.5"><label class="metadata-label">الفرع المستلم</label><select v-model="transferData.toBranchId" class="filter-input-v2 h-10" required><option value="">اختر الفرع...</option><option v-for="b in transferableBranches" :key="b.id" :value="b.id">{{ b.name }}</option></select></div>
-        <div class="space-y-1.5"><label class="metadata-label">الكمية المنقولة</label><input type="number" min="1" :max="transferItem?.quantity || 0" v-model.number="transferData.quantity" class="h-14 w-full bg-white border-2 border-slate-100 rounded-xl px-4 text-2xl font-bold text-center text-emerald-600 outline-none focus:border-emerald-500 transition-all" placeholder="0" required /></div>
+        <div v-if="transferDestinationStatus === 'inactive'" class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-[11px] font-bold text-amber-700">
+          المنتج غير مفعّل في الفرع المستلم أو حساباته غير مرتبطة. فعّله واربط حساباته قبل نقل المخزون.
+        </div>
+        <div v-if="transferItem?.hasSerialNumber" class="space-y-1.5">
+          <label class="metadata-label">السيريالات المراد نقلها</label>
+          <select v-model="transferSelectedSerials" multiple size="5" class="filter-input-v2 h-auto min-h-28 py-2 font-mono text-xs" required>
+            <option v-for="serial in transferAvailableSerials" :key="serial.serialNumber || serial.serial_number || serial" :value="serial.serialNumber || serial.serial_number || serial">
+              {{ serial.serialNumber || serial.serial_number || serial }}
+            </option>
+          </select>
+          <p class="text-[10px] text-slate-500">استخدم Ctrl أو Cmd لتحديد سيريال لكل وحدة.</p>
+        </div>
+        <div v-else-if="transferItem?.hasBatchNumber || transferItem?.hasExpiryDate" class="space-y-1.5">
+          <label class="metadata-label">الدفعة / الصلاحية</label>
+          <select v-model="transferSelectedLotKey" class="filter-input-v2 h-10" required>
+            <option value="">اختر الدفعة المتاحة...</option>
+            <option v-for="lot in transferAvailableBatches" :key="lot.batchNumber || lot.batch_number || lot.expiryDate || lot.expiry_date" :value="`${lot.batchNumber || lot.batch_number || ''}|${lot.expiryDate || lot.expiry_date || ''}`">
+              {{ lot.batchNumber || lot.batch_number || 'بدون رقم دفعة' }}{{ (lot.expiryDate || lot.expiry_date) ? ` - ${(lot.expiryDate || lot.expiry_date)}` : '' }} ({{ lot.quantity || 0 }})
+            </option>
+          </select>
+        </div>
+        <div v-if="!transferItem?.hasSerialNumber" class="space-y-1.5">
+          <label class="metadata-label">الكمية المنقولة</label>
+          <input
+            type="number"
+            min="1"
+            :max="transferItem?.quantity || 0"
+            v-model.number="transferData.quantity"
+            :class="['h-14 w-full bg-white border-2 rounded-xl px-4 text-2xl font-bold text-center outline-none transition-all', transferQuantityExceedsAvailable ? 'border-rose-400 text-rose-600' : 'border-slate-100 text-emerald-600 focus:border-emerald-500']"
+            placeholder="0"
+            required
+          />
+          <p v-if="transferQuantityExceedsAvailable" class="text-[10px] font-bold text-rose-600">الكمية المطلوبة تتجاوز الكمية المتاحة: {{ transferItem?.quantity || 0 }}.</p>
+        </div>
         <div class="space-y-1.5"><label class="metadata-label">ملاحظات</label><textarea rows="2" v-model="transferData.notes" class="filter-input-v2 h-auto py-2 italic" placeholder="سبب النقل..."></textarea></div>
 
         <div class="flex gap-3 pt-2">
@@ -428,7 +461,7 @@
 
 <script setup>
 import logger from '@/utils/services/logger'
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import BaseModal from '@/components/BaseModal.vue';
 import HistoryDetailsModal from '@/components/HistoryDetailsModal.vue';
 import { useRoute } from 'vue-router';
@@ -521,10 +554,40 @@ const showTransferModal = ref(false);
 const transferItem = ref(null);
 const isTransferring = ref(false);
 const transferData = ref({ toBranchId: '', quantity: 0, notes: '' });
+const transferAvailableSerials = ref([]);
+const transferAvailableBatches = ref([]);
+const transferSelectedSerials = ref([]);
+const transferSelectedLotKey = ref('');
+const transferDestinationStatus = ref('unknown');
+const transferQuantityExceedsAvailable = computed(() =>
+  Number(transferData.value.quantity || 0) > Number(transferItem.value?.quantity || 0)
+);
 
 const transferableBranches = computed(() =>
   (branches.value || []).filter(b => String(b.id) !== String(selectedBranch.value))
 );
+
+watch(() => transferData.value.toBranchId, async (toBranchId) => {
+  transferDestinationStatus.value = 'unknown';
+  if (!toBranchId || !transferItem.value) return;
+  try {
+    const rows = await productStore.fetchGLStatus({
+      branchId: Number(toBranchId),
+      force: true,
+    });
+    const productId = transferItem.value.productId || transferItem.value.id;
+    const mapping = (rows || []).find(row =>
+      String(row.productId) === String(productId)
+    );
+    const status = String(mapping?.activationStatus || mapping?.activation_status || '').toUpperCase();
+    transferDestinationStatus.value =
+      ['ACTIVE_IN_BRANCH', 'GL_POSTED', 'RECONCILED'].includes(status)
+        ? 'active'
+        : 'inactive';
+  } catch (_) {
+    transferDestinationStatus.value = 'unknown';
+  }
+});
 
 // Picker Computed
 const pickerItems = computed(() => {
@@ -687,7 +750,10 @@ const loadInventory = async (force = false) => {
         profitMarginPercent: parseFloat(p.profitMarginPercent) || 0,
         profitMarkupPercent: parseFloat(p.profitMarkupPercent) || 0,
         totalInventoryValue: parseFloat(p.totalInventoryValue) || 0,
-        productType: p.productType || 'stock'
+        productType: p.productType || p.configuration?.productType || 'stock',
+        hasSerialNumber: Boolean(p.hasSerialNumber ?? p.configuration?.hasSerialNumber),
+        hasBatchNumber: Boolean(p.hasBatchNumber ?? p.configuration?.hasBatchNumber),
+        hasExpiryDate: Boolean(p.hasExpiryDate ?? p.configuration?.hasExpiryDate)
       }));
       
       inventory.value = [...products.value];
@@ -767,13 +833,29 @@ const reverseOpeningBalance = async (item) => {
 };
 
 // Transfer Handlers (moved from BranchInventory)
-const openTransferModal = (item) => {
+const openTransferModal = async (item) => {
   if (!selectedBranch.value) {
     showToast('يرجى اختيار فرع مصدر قبل نقل المخزون', 'warning');
     return;
   }
   transferItem.value = item;
   transferData.value = { toBranchId: '', quantity: 0, notes: '' };
+  transferSelectedSerials.value = [];
+  transferSelectedLotKey.value = '';
+  transferAvailableSerials.value = [];
+  transferAvailableBatches.value = [];
+  transferDestinationStatus.value = 'unknown';
+  if (item.hasSerialNumber || item.hasBatchNumber || item.hasExpiryDate) {
+    const result = await inventoryStore.fetchBatches({
+      productId: item.productId || item.id,
+      branchId: selectedBranch.value,
+      force: true,
+    });
+    if (result.status === 'success') {
+      transferAvailableSerials.value = result.data?.serials || [];
+      transferAvailableBatches.value = result.data?.batches || [];
+    }
+  }
   showTransferModal.value = true;
 };
 
@@ -782,21 +864,55 @@ const submitTransfer = async () => {
     showToast('يرجى اختيار فرع المصدر أولاً', 'warning');
     return;
   }
-  if (!transferData.value.toBranchId || !transferData.value.quantity) {
-    showToast('يرجى اختيار الفرع وإدخال الكمية', 'warning');
+  if (!transferData.value.toBranchId) {
+    showToast('يرجى اختيار الفرع المستلم', 'warning');
+    return;
+  }
+  if (!transferItem.value?.hasSerialNumber && !transferData.value.quantity) {
+    showToast('يرجى إدخال الكمية', 'warning');
+    return;
+  }
+  if (transferItem.value?.hasSerialNumber && transferSelectedSerials.value.length === 0) {
+    showToast('يرجى تحديد سيريال واحد على الأقل.', 'warning');
     return;
   }
   if (transferData.value.quantity > (transferItem.value?.quantity || 0)) {
     showToast('الكمية المطلوبة تتجاوز الكمية المتاحة في المخزون.', 'warning');
     return;
   }
+  if (transferDestinationStatus.value === 'inactive') {
+    showToast('المنتج غير مفعّل في الفرع المستلم. فعّله واربط حساباته قبل نقل المخزون.', 'error');
+    return;
+  }
+  if (!transferItem.value?.hasSerialNumber && (transferItem.value?.hasBatchNumber || transferItem.value?.hasExpiryDate)) {
+    if (!transferSelectedLotKey.value) {
+      showToast('اختر الدفعة أو تاريخ الصلاحية المراد نقله.', 'warning');
+      return;
+    }
+    const selectedLot = transferAvailableBatches.value.find(lot =>
+      `${lot.batchNumber || lot.batch_number || ''}|${lot.expiryDate || lot.expiry_date || ''}` === transferSelectedLotKey.value
+    );
+    if (!selectedLot || Number(transferData.value.quantity || 0) > Number(selectedLot.quantity || 0)) {
+      showToast('الكمية المطلوبة أكبر من المتاح في الدفعة المحددة.', 'warning');
+      return;
+    }
+  }
   isTransferring.value = true;
   try {
+    const selectedLot = transferAvailableBatches.value.find(lot =>
+      `${lot.batchNumber || lot.batch_number || ''}|${lot.expiryDate || lot.expiry_date || ''}` === transferSelectedLotKey.value
+    );
+    const transferQuantity = transferItem.value?.hasSerialNumber
+      ? transferSelectedSerials.value.length
+      : Number(transferData.value.quantity);
     const result = await inventoryStore.transferStock({
       productId: transferItem.value.productId || transferItem.value.id,
       fromBranchId: selectedBranch.value,
       toBranchId: transferData.value.toBranchId,
-      quantity: transferData.value.quantity,
+      quantity: transferQuantity,
+      serials: transferItem.value?.hasSerialNumber ? transferSelectedSerials.value : undefined,
+      batchNumber: selectedLot?.batchNumber || selectedLot?.batch_number || null,
+      expiryDate: selectedLot?.expiryDate || selectedLot?.expiry_date || null,
       notes: transferData.value.notes,
     });
     if (result.status !== 'success') throw new Error(result.message || 'فشل نقل المخزون');

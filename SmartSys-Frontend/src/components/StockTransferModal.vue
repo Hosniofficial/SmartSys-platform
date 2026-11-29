@@ -238,9 +238,9 @@ const handleSubmit = async () => {
   serverErrors.value = {};
 
   const payload = {
-    productId: props.product.id,
-    fromBranch: props.sourcebranchId,
-    toBranch: destinationbranchId.value,
+    product_id: props.product.id,
+    from_branch: props.sourcebranchId,
+    to_branch: destinationbranchId.value,
     quantity: transferQuantity,
     serials: props.product.hasSerialNumber ? selectedSerials.value : undefined,
     batchNumber: selectedBatch.value?.batchNumber || selectedBatch.value?.batch_number || null,
