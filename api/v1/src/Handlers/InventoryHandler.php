@@ -842,7 +842,7 @@ class InventoryHandler extends BaseHandler
                       WHERE it.tenant_id = ps.tenant_id
                         AND it.product_id = ps.product_id
                         AND it.branch_to = ps.branch_id
-                        AND it.serial = ps.serial_number
+                        AND BINARY it.serial = BINARY ps.serial_number
                         AND it.movement_type IN (
                             'in', 'transfer_in', 'opening_balance', 'initial_stock',
                             'opening_balance_manual', 'opening_balance_bulk'
