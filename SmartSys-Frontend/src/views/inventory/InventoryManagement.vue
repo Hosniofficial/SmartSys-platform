@@ -146,7 +146,7 @@
                   <td class="px-4 py-4 text-center text-xs font-bold text-blue-600 font-mono tracking-tighter">{{ formatCurrency(getPrice(item) * (item.quantity || 0)) }}</td>
 
                   <td class="px-4 py-4 text-center">
-                    <span :class="['px-2 py-0.5 rounded text-[9px] font-bold border', getStatusClass(item)]">
+                    <span :class="['px-2 py-0.5 rounded text-[9px] font-bold border whitespace-nowrap', getStatusClass(item)]">
                       {{ getStatusText(item) }}
                     </span>
                   </td>
@@ -169,7 +169,7 @@
 
                     <td class="px-4 py-4 text-center">
                       <button v-if="item.glStatus === 'draft'" @click="openActivateModal(item)" class="h-7 px-3 text-[10px] font-bold bg-blue-600 text-white rounded hover:bg-blue-700 transition-all">تفعيل</button>
-                      <button v-else-if="item.glStatus === 'active'" @click="openOpeningBalanceModal(item)" class="h-7 px-3 text-[10px] font-bold bg-amber-500 text-white rounded hover:bg-amber-600 transition-all">ترحيل الرصيد الافتتاحي</button>
+                      <button v-else-if="item.glStatus === 'active'" @click="openOpeningBalanceModal(item)" class="h-7 px-3 text-[10px] font-bold bg-amber-500 text-white rounded hover:bg-amber-600 transition-all whitespace-nowrap">ترحيل الرصيد الافتتاحي</button>
                       <i v-else-if="item.glStatus === 'posted'" class="fas fa-check-double text-emerald-500 text-xs"></i>
                     </td>
                   </template>
@@ -234,9 +234,9 @@
       </template>
 
       <form @submit.prevent="submitTransfer" class="space-y-6">
-        <div class="p-4 bg-slate-900 rounded-xl text-white flex justify-between items-center shadow-inner">
-          <div><p class="text-[9px] font-bold text-slate-400 uppercase mb-1">المتوفر حالياً</p><p class="text-xl font-bold font-mono">{{ transferItem?.quantity || 0 }}</p></div>
-          <div class="text-left"><p class="text-[9px] font-bold text-slate-400 uppercase mb-1">من مستودع</p><p class="text-xs font-bold text-blue-400">{{ currentBranchName }}</p></div>
+        <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 flex justify-between items-center gap-4">
+          <div><p class="text-[9px] font-bold text-slate-500 uppercase mb-1 whitespace-nowrap">المتوفر حالياً</p><p class="text-xl font-bold font-mono">{{ transferItem?.quantity || 0 }}</p></div>
+          <div class="text-left min-w-0"><p class="text-[9px] font-bold text-slate-500 uppercase mb-1 whitespace-nowrap">من مستودع</p><p class="text-xs font-bold text-blue-600 truncate">{{ currentBranchName }}</p></div>
         </div>
         <div class="space-y-1.5"><label class="metadata-label">الفرع المستلم</label><select v-model="transferData.toBranchId" class="filter-input-v2 h-10" required><option value="">اختر الفرع...</option><option v-for="b in transferableBranches" :key="b.id" :value="b.id">{{ b.name }}</option></select></div>
         <div class="space-y-1.5"><label class="metadata-label">الكمية المنقولة</label><input type="number" min="1" :max="transferItem?.quantity || 0" v-model.number="transferData.quantity" class="h-14 w-full bg-white border-2 border-slate-100 rounded-xl px-4 text-2xl font-bold text-center text-emerald-600 outline-none focus:border-emerald-500 transition-all" placeholder="0" required /></div>
@@ -272,14 +272,13 @@
       </div>
 
       <div v-else-if="productDetails" class="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div class="bg-slate-900 p-8 rounded-2xl text-white shadow-xl relative overflow-hidden">
-          <div class="absolute top-0 left-0 w-32 h-32 bg-white/5 rounded-full -translate-x-12 -translate-y-12"></div>
-          <p class="text-[9px] font-bold text-blue-400 uppercase tracking-widest mb-3">البيانات الأساسية</p>
+        <div class="bg-white p-8 rounded-2xl border border-slate-200 text-slate-900 shadow-sm relative overflow-hidden">
+          <p class="text-[9px] font-bold text-blue-600 uppercase tracking-widest mb-3">البيانات الأساسية</p>
           <h4 class="text-2xl font-bold mb-1">{{ productDetails.name }}</h4>
           <p class="text-xs font-bold text-slate-500 font-mono mb-6">{{ productDetails.barcode || '—' }}</p>
-          <div class="grid grid-cols-2 gap-4 border-t border-white/10 pt-6">
-            <div><p class="text-[9px] font-bold text-slate-400 uppercase">الرصيد الحالي</p><p class="text-lg font-bold font-mono">{{ productDetails.quantity }} {{ productDetails.unitName }}</p></div>
-            <div><p class="text-[9px] font-bold text-slate-400 uppercase">القيمة التقديرية</p><p class="text-lg font-bold font-mono text-emerald-400">{{ formatCurrency(getPrice(productDetails) * (productDetails.quantity || 0)) }}</p></div>
+          <div class="grid grid-cols-2 gap-4 border-t border-slate-100 pt-6">
+            <div><p class="text-[9px] font-bold text-slate-500 uppercase">الرصيد الحالي</p><p class="text-lg font-bold font-mono">{{ productDetails.quantity }} {{ productDetails.unitName }}</p></div>
+            <div><p class="text-[9px] font-bold text-slate-500 uppercase">القيمة التقديرية</p><p class="text-lg font-bold font-mono text-emerald-600">{{ formatCurrency(getPrice(productDetails) * (productDetails.quantity || 0)) }}</p></div>
           </div>
         </div>
 
@@ -976,31 +975,37 @@ const getQuantityClass = item => {
   }[status] || 'bg-slate-50 text-slate-600';
 };
 
-const getMovementTypeText = (type) => ({
-  out:             'بيع',
-  in:              'وارد',
-  initialStock:   'إدخال مخزون أولي',
-  sale:            'بيع',
-  sales:           'بيع',
-  purchase:        'مشتريات',
-  openingBalance:        'رصيد افتتاحي',
-  openingBalanceManual: 'رصيد افتتاحي يدوي',
-  openingBalanceBulk:   'رصيد افتتاحي دفعي',
-  adjustment:      'تسوية مخزون',
-  adjustmentIn:   'تسوية وارد',
-  adjustmentOut:  'تسوية صادر',
-  add:             'إضافة وارد',
-  subtract:        'خصم / سحب',
-  set:             'تعيين يدوي',
-  transferIn:     'تحويل وارد',
-  transferOut:    'تحويل صادر',
-  transfer:        'تحويل بين فروع',
-  return:          'مرتجع',
-  returnIn:       'مرتجع وارد',
-  returnOut:      'مرتجع صادر',
-  writeOff:       'إتلاف / شطب',
-  correction:      'تصحيح',
-}[type] || type || '—');
+const getMovementTypeText = (type) => {
+  const normalizedType = typeof type === 'string'
+    ? type.replace(/_([a-z0-9])/g, (_, character) => character.toUpperCase())
+    : type;
+
+  return ({
+    out:             'بيع',
+    in:              'وارد',
+    initialStock:   'إدخال مخزون أولي',
+    sale:            'بيع',
+    sales:           'بيع',
+    purchase:        'مشتريات',
+    openingBalance:        'رصيد افتتاحي',
+    openingBalanceManual: 'رصيد افتتاحي يدوي',
+    openingBalanceBulk:   'رصيد افتتاحي دفعي',
+    adjustment:      'تسوية مخزون',
+    adjustmentIn:   'تسوية وارد',
+    adjustmentOut:  'تسوية صادر',
+    add:             'إضافة وارد',
+    subtract:        'خصم / سحب',
+    set:             'تعيين يدوي',
+    transferIn:     'تحويل وارد',
+    transferOut:    'تحويل صادر',
+    transfer:        'تحويل بين فروع',
+    return:          'مرتجع',
+    returnIn:       'مرتجع وارد',
+    returnOut:      'مرتجع صادر',
+    writeOff:       'إتلاف / شطب',
+    correction:      'تصحيح',
+  }[normalizedType] || type || '—');
+};
 
 const NOTES_AR = {
   'Initial stock on product creation': 'رصيد افتتاحي عند إنشاء المنتج',
@@ -1044,7 +1049,16 @@ const translateMovementNote = (note, movementType = '') => {
 
 const formatCurrency = formatCurrencyLocale;
 
-const formatDate = date => { if (!date) return '—'; return new Date(date).toLocaleDateString('ar-SA'); };
+const formatDate = date => {
+  if (!date) return '—';
+  return new Intl.DateTimeFormat('ar-EG', {
+    calendar: 'gregory',
+    numberingSystem: 'arab',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(new Date(date));
+};
 
 // Lifecycle
 const handleOpeningBalancePosted = async (event) => {

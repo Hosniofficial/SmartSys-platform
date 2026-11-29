@@ -32,25 +32,25 @@
 
       <form @submit.prevent="handleSubmit" class="flex-1 min-h-0 p-6 space-y-5 overflow-y-auto custom-scroll">
         
-        <div v-if="product" class="bg-slate-900 text-white p-4 rounded-xl shadow-sm space-y-3 relative overflow-hidden">
+        <div v-if="product" class="bg-slate-50 border border-slate-200 text-slate-900 p-4 rounded-xl shadow-sm space-y-3 relative overflow-hidden">
           <div class="flex items-center gap-3">
-            <div class="w-9 h-9 bg-white/10 rounded-lg flex items-center justify-center text-blue-400 text-xs shrink-0">
+            <div class="w-9 h-9 bg-white border border-slate-200 rounded-lg flex items-center justify-center text-blue-600 text-xs shrink-0">
               <i class="fas fa-box"></i>
             </div>
             <div class="space-y-0.5 overflow-hidden">
-              <p class="text-[9px] font-bold text-blue-400 uppercase tracking-widest">المنتج المستهدف</p>
+              <p class="text-[9px] font-bold text-blue-600 uppercase tracking-widest">المنتج المستهدف</p>
               <h4 class="text-xs font-bold truncate">{{ product.name || product.productName }}</h4>
-              <div class="flex items-center gap-2 text-[10px] font-mono text-slate-400">
+              <div class="flex items-center gap-2 text-[10px] font-mono text-slate-500">
                 <span v-if="product.barcode">BAR: {{ product.barcode }}</span>
-                <span v-if="product.barcode" class="text-slate-700">|</span>
+                <span v-if="product.barcode" class="text-slate-300">|</span>
                 <span>CODE: {{ product.productCode || product.code }}</span>
               </div>
             </div>
           </div>
 
-          <div class="pt-2.5 border-t border-slate-800 flex justify-between items-center text-xs">
-            <span class="text-slate-400 text-[11px] font-medium">الرصيد الحالي بالمستودع:</span>
-            <span class="px-2 py-0.5 bg-white/10 rounded font-mono font-bold text-blue-400 text-xs">
+          <div class="pt-2.5 border-t border-slate-200 flex justify-between items-center text-xs">
+            <span class="text-slate-500 text-[11px] font-medium">الرصيد الحالي بالمستودع:</span>
+            <span class="px-2 py-0.5 bg-white border border-slate-200 rounded font-mono font-bold text-blue-600 text-xs">
               {{ product.quantity || 0 }} {{ product.unit || 'قطعة' }}
             </span>
           </div>
