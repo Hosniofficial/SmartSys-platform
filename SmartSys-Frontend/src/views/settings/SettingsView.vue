@@ -143,12 +143,12 @@
                         <span class="text-[9px] font-bold uppercase tracking-widest">بدون شعار</span>
                       </div>
                       <div class="absolute inset-0 bg-slate-900/80 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                        <button @click="$refs.logoInput.click()" class="w-8 h-8 rounded-md bg-blue-600 text-white flex items-center justify-center hover:bg-blue-500"><i class="fas fa-pen text-xs"></i></button>
-                        <button v-if="logoPreview" @click="removeLogo" class="w-8 h-8 rounded-md bg-rose-600 text-white flex items-center justify-center hover:bg-rose-500"><i class="fas fa-trash text-xs"></i></button>
+                        <button type="button" @click="logoInput?.click()" class="w-8 h-8 rounded-md bg-blue-600 text-white flex items-center justify-center hover:bg-blue-500"><i class="fas fa-pen text-xs"></i></button>
+                        <button v-if="logoPreview" type="button" @click="removeLogo" class="w-8 h-8 rounded-md bg-rose-600 text-white flex items-center justify-center hover:bg-rose-500"><i class="fas fa-trash text-xs"></i></button>
                       </div>
                    </div>
-                   <input type="file" ref="logoInput" @change="handleLogoUpload" class="hidden" accept="image/*" />
-                   <p class="text-[9px] text-slate-400 mt-4 text-center leading-relaxed italic">JPG, PNG بحد أقصى 2MB<br>يفضل أبعاد متساوية (Square)</p>
+                   <input type="file" ref="logoInput" @change="handleLogoUpload" class="hidden" accept="image/jpeg,image/png,image/webp" />
+                   <p class="text-[9px] text-slate-400 mt-4 text-center leading-relaxed italic">JPG, PNG, WEBP بحد أقصى 2MB<br>يفضل أبعاد متساوية (Square)</p>
                 </div>
               </div>
 
@@ -269,56 +269,64 @@
                 </div>
               </div>
 
-              <div class="grid grid-cols-1 gap-8 border-t border-slate-100 pt-6 lg:grid-cols-2">
-                <div class="space-y-4">
-                  <div>
-                    <h3 class="metadata-label text-slate-900"><i class="fas fa-history ml-2 text-indigo-500"></i> سياسة الوردية</h3>
-                    <p class="mt-1 text-[10px] leading-5 text-slate-400">حدد عدد مرات فتح الجلسة وتصنيفها خلال اليوم.</p>
+              <div class="grid grid-cols-1 gap-5 border-t border-slate-100 pt-8 xl:grid-cols-2">
+                <section class="rounded-2xl border border-indigo-100 bg-indigo-50/30 p-5 sm:p-6">
+                  <div class="mb-5 flex items-start gap-3">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-indigo-600 shadow-sm ring-1 ring-indigo-100"><i class="fas fa-history"></i></span>
+                    <div>
+                      <h3 class="text-sm font-bold text-slate-900">سياسة الوردية</h3>
+                      <p class="mt-1 text-[10px] leading-5 text-slate-500">حدد عدد مرات فتح الجلسة وتصنيفها خلال اليوم.</p>
+                    </div>
                   </div>
-                  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div class="space-y-1.5">
-                      <label class="text-[10px] font-bold text-slate-500">عدد الجلسات المسموح يومياً</label>
-                      <select v-model="posSession.mode" class="filter-input-v2 h-10">
+                  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div class="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
+                      <label class="block text-[11px] font-bold text-slate-700">عدد الجلسات المسموح يومياً</label>
+                      <select v-model="posSession.mode" class="filter-input-v2 h-10 w-full bg-white">
                         <option value="">بدون حد</option>
                         <option value="one_per_day">جلسة واحدة</option>
                         <option value="two_per_day">جلستان</option>
                       </select>
-                      <p class="text-[9px] leading-4 text-slate-400">يمكن للمدير تجاوز الحد إذا فُعّل الخيار المقابل.</p>
+                      <p class="flex items-start gap-1.5 text-[10px] leading-5 text-slate-500"><i class="fas fa-circle-info mt-1 shrink-0 text-indigo-400"></i><span>يمكن للمدير تجاوز الحد إذا فُعّل الخيار المقابل.</span></p>
                     </div>
-                    <div class="space-y-1.5">
-                      <label class="text-[10px] font-bold text-slate-500">تصنيف الجلسة تلقائياً</label>
-                      <select v-model="posSession.sessionTypeMode" class="filter-input-v2 h-10">
+                    <div class="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
+                      <label class="block text-[11px] font-bold text-slate-700">تصنيف الجلسة تلقائياً</label>
+                      <select v-model="posSession.sessionTypeMode" class="filter-input-v2 h-10 w-full bg-white">
                         <option value="">يدوي</option>
                         <option value="daily">يومية</option>
                         <option value="morning">صباحية / مسائية</option>
                       </select>
-                      <p class="text-[9px] leading-4 text-slate-400">في الوضع اليدوي يختار المستخدم النوع، وفي غيره يحدده النظام.</p>
+                      <p class="flex items-start gap-1.5 text-[10px] leading-5 text-slate-500"><i class="fas fa-circle-info mt-1 shrink-0 text-indigo-400"></i><span>في الوضع اليدوي يختار المستخدم النوع، وفي غيره يحدده النظام.</span></p>
                     </div>
                   </div>
-                </div>
+                </section>
 
-                <div class="space-y-4">
-                  <div>
-                    <h3 class="metadata-label text-slate-900"><i class="fas fa-toggle-on ml-2 text-blue-500"></i> الاعتماد والاستثناءات</h3>
-                    <p class="mt-1 text-[10px] leading-5 text-slate-400">تحكم في اعتماد الفواتير ومن يستطيع تجاوز سياسة الجلسات.</p>
+                <section class="rounded-2xl border border-blue-100 bg-blue-50/30 p-5 sm:p-6">
+                  <div class="mb-5 flex items-start gap-3">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-blue-600 shadow-sm ring-1 ring-blue-100"><i class="fas fa-shield-halved"></i></span>
+                    <div>
+                      <h3 class="text-sm font-bold text-slate-900">الاعتماد والاستثناءات</h3>
+                      <p class="mt-1 text-[10px] leading-5 text-slate-500">تحكم في اعتماد الفواتير ومن يستطيع تجاوز سياسة الجلسات.</p>
+                    </div>
                   </div>
                   <div class="space-y-3">
-                    <label class="setting-toggle-row rounded-lg border border-slate-100 bg-slate-50 px-4 py-3">
-                      <div class="flex flex-col">
-                        <span class="text-xs font-bold text-slate-800">الموافقة المسبقة على الفواتير</span>
-                        <span class="mt-1 text-[10px] text-slate-400">تتطلب مراجعة إدارية قبل ترحيل الفاتورة.</span>
-                      </div>
-                      <input type="checkbox" v-model="posSession.requireApproval" class="ios-toggle" />
+                    <label class="setting-toggle-row min-h-[72px] gap-4 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+                      <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600"><i class="fas fa-file-circle-check text-sm"></i></span>
+                      <span class="flex-1">
+                        <span class="block text-xs font-bold text-slate-800">الموافقة المسبقة على الفواتير</span>
+                        <span class="mt-1 block text-[10px] leading-4 text-slate-500">تتطلب مراجعة إدارية قبل ترحيل الفاتورة.</span>
+                      </span>
+                      <input type="checkbox" v-model="posSession.requireApproval" class="ios-toggle shrink-0" />
                     </label>
-                    <label class="setting-toggle-row rounded-lg border border-indigo-100 bg-indigo-50/50 px-4 py-3">
-                      <div class="flex flex-col">
-                        <span class="text-xs font-bold text-slate-800">تجاوز حد الجلسات للمدير</span>
-                        <span class="mt-1 text-[10px] text-slate-400">يسمح للمدير بفتح جلسة إضافية عند الحاجة.</span>
-                      </div>
-                      <input type="checkbox" v-model="posSession.allowManagerOverride" class="ios-toggle" />
+                    <label class="setting-toggle-row min-h-[72px] gap-4 rounded-xl border border-indigo-100 bg-white px-4 py-3 shadow-sm">
+                      <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600"><i class="fas fa-user-shield text-sm"></i></span>
+                      <span class="flex-1">
+                        <span class="block text-xs font-bold text-slate-800">تجاوز حد الجلسات للمدير</span>
+                        <span class="mt-1 block text-[10px] leading-4 text-slate-500">يسمح للمدير بفتح جلسة إضافية عند الحاجة.</span>
+                      </span>
+                      <input type="checkbox" v-model="posSession.allowManagerOverride" class="ios-toggle shrink-0" />
                     </label>
                   </div>
-                </div>
+                </section>
               </div>
 
               <div v-if="posSession.sessionTypeMode === 'morning'" class="rounded-xl border border-violet-100 bg-violet-50/60 p-5">
@@ -513,14 +521,14 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-1 xl:grid-cols-12 gap-10">
-              <div class="xl:col-span-7 space-y-8">
-                <div class="bg-white border border-slate-200 rounded-xl p-8 space-y-8 shadow-sm">
-                  <div class="space-y-2">
-                    <label class="metadata-label">نطاق إعدادات الطباعة</label>
+            <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+              <div class="space-y-6 xl:col-span-7">
+                <div class="space-y-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+                  <div class="rounded-xl border border-amber-100 bg-amber-50/60 p-4">
+                    <label class="mb-2 block text-[11px] font-bold text-slate-800">نطاق إعدادات الطباعة</label>
                     <select
                       :value="printSettingsBranchId"
-                      class="filter-input-v2 h-10 w-full font-bold"
+                      class="filter-input-v2 h-10 w-full bg-white font-bold"
                       :disabled="branchesLoading || isLoading"
                       @change="handlePrintBranchChange($event.target.value)"
                     >
@@ -529,54 +537,81 @@
                         {{ branch.name }}
                       </option>
                     </select>
-                    <p class="text-[10px] text-slate-400">
+                    <p class="mt-2 text-[10px] leading-5 text-slate-500">
                       {{ printSettingsBranchId ? 'تخصيصات الطباعة هنا تطبق على هذا الفرع فقط، ويمكنك استعادة الإعدادات العامة في أي وقت.' : 'تُطبَّق هذه الإعدادات على جميع الفروع افتراضيًا. ويمكنك اختيار فرع وحفظ إعدادات طباعة خاصة به.' }}
                     </p>
                     <button
                       v-if="printSettingsBranchId && branchPrintOverrides.length"
                       type="button"
-                      class="text-[10px] font-bold text-rose-600 hover:text-rose-700"
+                      class="mt-2 text-[10px] font-bold text-rose-600 hover:text-rose-700"
                       :disabled="isSaving"
                       @click="resetBranchPrinterSettings"
                     >
                       استعادة إعدادات المنشأة لهذا الفرع
                     </button>
                   </div>
-                  <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <div class="space-y-1.5"><label class="metadata-label">قالب الفاتورة</label><select v-model="printTemplate" class="filter-input-v2 h-10 font-bold"><option value="thermal-compact">حراري مختصر (80mm)</option><option value="thermal-detailed">حراري تفصيلي (80mm)</option><option value="a4-simple">A4 بسيط</option><option value="a4-professional">A4 احترافي</option></select></div>
+
+                  <div class="space-y-2">
+                    <label class="block text-[11px] font-bold text-slate-700">قالب الفاتورة</label>
+                    <select v-model="printTemplate" class="filter-input-v2 h-11 w-full bg-white font-bold">
+                      <option value="thermal-compact">حراري مختصر (80mm)</option>
+                      <option value="thermal-detailed">حراري تفصيلي (80mm)</option>
+                      <option value="a4-simple">A4 بسيط</option>
+                      <option value="a4-professional">A4 احترافي</option>
+                    </select>
                   </div>
 
-                  <!-- ✅ RESTORED: إظهار الترويسة/التذييل -->
-                  <div class="pt-4 border-t border-slate-50 grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <label class="setting-toggle-row bg-slate-50 rounded-lg border border-slate-100 px-3 h-10">
-                      <span class="text-[11px] font-bold text-slate-700">إظهار ترويسة المتجر</span>
-                      <input type="checkbox" v-model="printers.printHeader" class="ios-toggle" />
+                  <div class="grid grid-cols-1 gap-3 border-t border-slate-100 pt-5 sm:grid-cols-2">
+                    <label class="setting-toggle-row min-h-[64px] gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                      <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-amber-600 shadow-sm"><i class="fas fa-heading text-xs"></i></span>
+                      <span class="flex-1 text-[11px] font-bold text-slate-700">إظهار ترويسة المتجر</span>
+                      <input type="checkbox" v-model="printers.printHeader" class="ios-toggle shrink-0" />
                     </label>
-                    <label class="setting-toggle-row bg-slate-50 rounded-lg border border-slate-100 px-3 h-10">
-                      <span class="text-[11px] font-bold text-slate-700">إظهار تذييل الفاتورة</span>
-                      <input type="checkbox" v-model="printers.printFooter" class="ios-toggle" />
+                    <label class="setting-toggle-row min-h-[64px] gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                      <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-amber-600 shadow-sm"><i class="fas fa-align-left text-xs"></i></span>
+                      <span class="flex-1 text-[11px] font-bold text-slate-700">إظهار تذييل الفاتورة</span>
+                      <input type="checkbox" v-model="printers.printFooter" class="ios-toggle shrink-0" />
                     </label>
                   </div>
 
-                  <div class="space-y-4 pt-4 border-t border-slate-50">
-                    <div class="space-y-1.5"><label class="metadata-label">نص ترحيبي</label><input v-model="printTexts.headerText" class="filter-input-v2 h-9 text-xs" /></div>
-                    <div class="space-y-1.5"><label class="metadata-label">الشروط والأحكام</label><textarea v-model="printTexts.termsText" rows="3" class="filter-input-v2 h-auto py-3 text-xs"></textarea></div>
+                  <div class="space-y-4 border-t border-slate-100 pt-5">
+                    <div class="space-y-2">
+                      <label class="block text-[11px] font-bold text-slate-700">نص ترحيبي</label>
+                      <input v-model="printTexts.headerText" class="filter-input-v2 h-10 text-xs" />
+                    </div>
+                    <div class="space-y-2">
+                      <label class="block text-[11px] font-bold text-slate-700">الشروط والأحكام</label>
+                      <textarea v-model="printTexts.termsText" rows="4" class="filter-input-v2 h-auto py-3 text-xs"></textarea>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <div class="xl:col-span-5">
-                <div class="bg-slate-900 rounded-xl p-8 shadow-2xl relative overflow-hidden border border-white/5">
-                   <div class="flex items-center justify-between mb-6">
-                      <span class="text-[9px] font-bold text-white/30 uppercase tracking-[0.3em]">معاينة حية للمخرجات</span>
-                      <div class="flex gap-1.5 p-1 bg-white/5 rounded-lg border border-white/5">
-                        <button v-for="pt in previewTypes" :key="pt.id" @click="previewType = pt.id" :class="[previewType === pt.id ? 'bg-white text-slate-900 shadow-sm' : 'text-white/40 hover:bg-white/5']" class="px-3 py-1 rounded-md text-[9px] font-bold transition-all">{{ pt.label }}</button>
-                      </div>
-                   </div>
-                   <div class="bg-white rounded-lg overflow-hidden shadow-inner border border-black/20" style="height: 480px">
-                     <iframe :srcdoc="previewHtml" sandbox="allow-same-origin" class="w-full h-full border-none pointer-events-none"></iframe>
-                   </div>
-                   <button @click="testPrint" class="w-full mt-6 h-10 rounded-lg bg-white/10 text-white text-[10px] font-bold uppercase tracking-widest hover:bg-white/20 transition-all border border-white/10">طباعة تجريبية</button>
+              <div class="xl:sticky xl:top-24 xl:col-span-5">
+                <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                  <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 class="text-xs font-bold text-slate-800">معاينة حية للمخرجات</h3>
+                      <p class="mt-1 text-[10px] text-slate-500">شاهد شكل المستند قبل الطباعة.</p>
+                    </div>
+                    <div class="flex gap-1 rounded-lg bg-slate-100 p-1">
+                      <button
+                        v-for="pt in previewTypes"
+                        :key="pt.id"
+                        type="button"
+                        @click="previewType = pt.id"
+                        :class="[previewType === pt.id ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:text-slate-800']"
+                        class="rounded-md px-3 py-2 text-[10px] font-bold transition-all"
+                      >{{ pt.label }}</button>
+                    </div>
+                  </div>
+                  <div class="h-[440px] overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-inner sm:h-[520px]">
+                    <iframe :srcdoc="previewHtml" sandbox="allow-same-origin" title="معاينة مستند الطباعة" class="pointer-events-none h-full w-full border-none"></iframe>
+                  </div>
+                  <button @click="testPrint" class="mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 text-[11px] font-bold text-white shadow-sm transition-colors hover:bg-blue-700">
+                    <i class="fas fa-print"></i>
+                    طباعة تجريبية
+                  </button>
                 </div>
               </div>
             </div>
@@ -590,7 +625,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
 import { useAuthStore } from '@/stores/auth/authStore';
 import { useBranchStore } from '@/stores/branch/branchStore';
@@ -631,6 +666,7 @@ const errorMessage = ref('')
 const successMessage = ref('')
 const logoPreview = ref(null)
 const logoFile = ref(null)
+const logoInput = ref(null)
 const activeTab = ref(route.query.tab === 'users-settings' ? 'general-settings' : route.query.tab || 'general-settings')
 const errors = ref({})
 const searchTerm = ref('')
@@ -827,6 +863,7 @@ async function setActiveTab(tabId) {
     )
     if (!ok) return
     resetSectionToSnapshot(currentKey)
+    if (currentKey === 'general') resetLogoDraft()
   }
   activeTab.value = tabId
 }
@@ -870,6 +907,7 @@ async function discardActiveTab() {
   )
   if (!ok) return
   resetSectionToSnapshot(key)
+  if (key === 'general') resetLogoDraft()
 }
 
 function goToFirstDirtySection() {
@@ -901,33 +939,50 @@ const handleLogoUpload = (event) => {
   const file = event.target.files[0]
   if (!file) return
 
-  const validTypes = ['image/jpeg', 'image/png', 'image/gif']
+  const validTypes = ['image/jpeg', 'image/png', 'image/webp']
   if (!validTypes.includes(file.type)) {
-    showError('نوع الملف غير مدعوم. يرجى اختيار صورة بصيغة JPG أو PNG أو GIF')
+    event.target.value = ''
+    showError('نوع الملف غير مدعوم. يرجى اختيار صورة بصيغة JPG أو PNG أو WEBP')
     return
   }
   if (file.size > 2 * 1024 * 1024) {
+    event.target.value = ''
     showError('حجم الملف كبير جداً. الحد الأقصى المسموح به هو 2 ميجابايت')
     return
   }
+  if (logoPreview.value?.startsWith('blob:')) URL.revokeObjectURL(logoPreview.value)
   logoFile.value = file
-  logoPreview.value = URL.createObjectURL(file)
+  const previewUrl = URL.createObjectURL(file)
+  logoPreview.value = previewUrl
+  general.value.logo = `pending-upload:${file.name}:${file.size}:${file.lastModified}`
 }
 
 const removeLogo = () => {
   logoFile.value = null
+  if (logoPreview.value?.startsWith('blob:')) URL.revokeObjectURL(logoPreview.value)
   logoPreview.value = null
   general.value.logo = null
-  const fileInput = document.querySelector('input[type="file"]')
-  if (fileInput) fileInput.value = ''
+  if (logoInput.value) logoInput.value.value = ''
   // Clear from localStorage immediately
   try {
     localStorage.removeItem('pos_company_logo')
   } catch (e) { /* ignore */ }
 }
 
+const resetLogoDraft = () => {
+  logoFile.value = null
+  if (logoPreview.value?.startsWith('blob:')) URL.revokeObjectURL(logoPreview.value)
+  logoPreview.value = getImageUrl(general.value.logo)
+  if (logoInput.value) logoInput.value.value = ''
+}
+
+onUnmounted(() => {
+  if (logoPreview.value?.startsWith('blob:')) URL.revokeObjectURL(logoPreview.value)
+})
+
 // Reset Form
 const resetForm = () => {
+  if (logoPreview.value?.startsWith('blob:')) URL.revokeObjectURL(logoPreview.value)
   general.value = {
     businessName: general.value.businessName,
     email: '', phone: '', address: '',
@@ -936,6 +991,7 @@ const resetForm = () => {
   }
   logoFile.value = null
   logoPreview.value = null
+  if (logoInput.value) logoInput.value.value = ''
   errors.value = {}
 }
 

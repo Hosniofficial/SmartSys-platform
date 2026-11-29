@@ -161,7 +161,9 @@ export const useSettingsStore = defineStore('settings', () => {
       }
 
       // لو الـ API رجّع مسار اللوجو مباشرة
-      const logoPath = response?.data?.data?.logoPath ?? response?.data?.data?.['company.logo'];
+      const logoPath = response?.data?.data?.logoPath
+        ?? response?.data?.data?.logo_path
+        ?? response?.data?.data?.['company.logo'];
       if (logoPath) {
         settings.value['company.logo'] = logoPath;
       }
