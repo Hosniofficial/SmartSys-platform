@@ -349,6 +349,8 @@ const PLATFORM_PATHS_WITHOUT_TENANT = new Set([
   '/admin/operations',
   '/profile',
 ])
+const NOTIFICATION_POLL_INTERVAL_MS = 5 * 60 * 1000
+const NOTIFICATION_POLL_EXCLUDED_PATHS = new Set(['/setup', '/upgrade'])
 
 const router = useRouter()
 const route = useRoute()
@@ -624,6 +626,18 @@ function toggleNotifications() {
   if (!canLoadNotifications.value) return
   showNotifications.value = !showNotifications.value
   showProfileMenu.value = false
+  if (showNotifications.value) void loadNotifications()
+}
+
+function canPollNotifications() {
+  return (
+    document.visibilityState === 'visible' &&
+    !NOTIFICATION_POLL_EXCLUDED_PATHS.has(route.path)
+  )
+}
+
+function handleNotificationVisibilityChange() {
+  if (canPollNotifications()) void loadNotifications()
 }
 
 const formatRelativeTime = (date) => {
@@ -652,6 +666,7 @@ onMounted(() => {
 
   document.addEventListener('click', handleDocumentClick)
   document.addEventListener('keydown', handleEscKey)
+  document.addEventListener('visibilitychange', handleNotificationVisibilityChange)
   window.addEventListener('platform-tenant-state-changed', refreshPlatformTenantOptions)
 
   if (isGlobalSuperAdmin.value) void loadPlatformTenants()
@@ -661,12 +676,20 @@ onMounted(() => {
     Notification.requestPermission()
   }
 
-  if (route.path !== '/setup' && route.path !== '/upgrade') {
-    loadNotifications()
-    const notificationIntervalId = setInterval(() => {
-      if (route.path !== '/setup' && route.path !== '/upgrade') loadNotifications()
-    }, 60000)
-    onUnmounted(() => clearInterval(notificationIntervalId))
+  if (canPollNotifications()) void loadNotifications()
+  const notificationIntervalId = setInterval(() => {
+    if (canPollNotifications()) void loadNotifications()
+  }, NOTIFICATION_POLL_INTERVAL_MS)
+  onUnmounted(() => clearInterval(notificationIntervalId))
+})
+
+watch(() => route.path, (path, previousPath) => {
+  if (
+    NOTIFICATION_POLL_EXCLUDED_PATHS.has(previousPath) &&
+    !NOTIFICATION_POLL_EXCLUDED_PATHS.has(path) &&
+    canPollNotifications()
+  ) {
+    void loadNotifications()
   }
 })
 
@@ -700,6 +723,7 @@ watch(isGlobalSuperAdmin, (isSuperAdmin) => {
 onUnmounted(() => {
   document.removeEventListener('click', handleDocumentClick)
   document.removeEventListener('keydown', handleEscKey)
+  document.removeEventListener('visibilitychange', handleNotificationVisibilityChange)
   window.removeEventListener('platform-tenant-state-changed', refreshPlatformTenantOptions)
 })
 
