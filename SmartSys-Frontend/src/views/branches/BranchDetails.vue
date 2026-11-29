@@ -674,7 +674,7 @@
         </div>
         <div v-if="selectedBranchProduct?.hasSerialNumber" class="space-y-1.5">
           <label class="metadata-label">الأرقام التسلسلية (رقم لكل وحدة)</label>
-          <textarea v-model="branchObSerialNumbersText" rows="3" class="form-input-v3 h-auto min-h-20 resize-y font-mono" placeholder="رقم تسلسلي لكل سطر"></textarea>
+          <textarea v-model="branchObSerialNumbersText" rows="3" class="form-input-v3 h-auto min-h-20 resize-y font-mono" placeholder="سيريال لكل وحدة؛ اضغط Enter للسطر التالي"></textarea>
         </div>
 
         <div class="p-4 bg-emerald-50 rounded-xl border border-emerald-100 flex justify-between items-center">
@@ -850,7 +850,7 @@ const handleBranchOpeningBalanceSubmit = async () => {
     showToast('يرجى ملء جميع الحقول', 'error');
     return;
   }
-  const serials = branchObSerialNumbersText.value.split(/[\r\n,;]+/).map(value => value.trim()).filter(Boolean);
+  const serials = branchObSerialNumbersText.value.split(/\r?\n/).map(value => value.trim()).filter(Boolean);
   if (selectedBranchProduct.value.hasBatchNumber && !branchObBatchNumber.value.trim()) {
     showToast('يرجى إدخال رقم الدفعة', 'error');
     return;

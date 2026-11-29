@@ -166,7 +166,7 @@
                  v-model="form.serialNumber"
                  rows="3"
                  class="form-input-v3 min-h-20 font-mono resize-y"
-                 placeholder="أدخل رقمًا تسلسليًا لكل وحدة، رقم في كل سطر"
+                 placeholder="اكتب سيريالًا لكل وحدة ثم اضغط Enter لإضافة السطر التالي"
                ></textarea>
                <input v-else type="text" v-model="form.serialNumber" class="form-input-v3 h-9 font-mono" placeholder="SN-000" />
              </div>
@@ -393,7 +393,7 @@ const handleSubmit = async () => {
     if (payload.expiryDate) { payload.defaultExpiryDate = payload.expiryDate; delete payload.expiryDate; }
     if (payload.batchNumber) { payload.defaultBatchNumber = payload.batchNumber; delete payload.batchNumber; }
     const initialSerials = form.value.hasSerialNumber && !isEditMode.value && enableOpeningBalance.value
-      ? form.value.serialNumber.split(/[\r\n,;]+/).map(value => value.trim()).filter(Boolean)
+      ? form.value.serialNumber.split(/\r?\n/).map(value => value.trim()).filter(Boolean)
       : [];
     if (payload.serialNumber) {
       payload.defaultSerialNumber = initialSerials[0] || payload.serialNumber.trim();

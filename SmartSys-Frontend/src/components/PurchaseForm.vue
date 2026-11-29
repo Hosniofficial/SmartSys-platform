@@ -117,7 +117,7 @@
 
                       <input v-if="item.hasExpiryDate" type="date" v-model="item.expiryDate" class="h-7 border border-slate-100 rounded text-[9px] px-2" />
 
-                      <textarea v-if="item.hasSerialNumber" v-model="item.serialNumbersText" :rows="Math.min(Math.max(Number(item.quantity) || 1, 2), 5)" placeholder="رقم تسلسلي لكل وحدة (سطر لكل رقم)" class="min-h-12 border border-slate-100 rounded text-[9px] px-2 py-1 resize-y font-mono"></textarea>
+                      <textarea v-if="item.hasSerialNumber" v-model="item.serialNumbersText" :rows="Math.min(Math.max(Number(item.quantity) || 1, 2), 5)" placeholder="سيريال لكل وحدة؛ اضغط Enter للسطر التالي" class="min-h-12 border border-slate-100 rounded text-[9px] px-2 py-1 resize-y font-mono"></textarea>
 
                       <span v-if="!item.hasBatchNumber && !item.hasExpiryDate && !item.hasSerialNumber" class="text-slate-300 text-[9px] uppercase italic">لا يتطلب تتبع</span>
 
@@ -428,7 +428,7 @@ const validatePurchaseForm = () => {
     if (item.hasExpiryDate && !item.expiryDate) { showToast(`المنتج رقم ${i + 1} يتطلب تاريخ الصلاحية`, 'error'); return false; }
 
     if (item.hasSerialNumber) {
-      const serials = String(item.serialNumbersText || '').split(/[\r\n,;]+/).map(value => value.trim()).filter(Boolean);
+      const serials = String(item.serialNumbersText || '').split(/\r?\n/).map(value => value.trim()).filter(Boolean);
       if (!Number.isInteger(Number(item.quantity)) || serials.length !== Number(item.quantity)) {
         showToast(`أدخل رقمًا تسلسليًا مستقلًا لكل وحدة في المنتج رقم ${i + 1}`, 'error');
         return false;
@@ -521,9 +521,9 @@ const handleSave = () => {
 
       expiryDate: it.expiryDate || null,
 
-      serial: it.serialNumbersText?.split(/[\r\n,;]+/).map(value => value.trim()).find(Boolean) || null,
+      serial: it.serialNumbersText?.split(/\r?\n/).map(value => value.trim()).find(Boolean) || null,
 
-      serialNumbers: it.serialNumbersText?.split(/[\r\n,;]+/).map(value => value.trim()).filter(Boolean) || [],
+      serialNumbers: it.serialNumbersText?.split(/\r?\n/).map(value => value.trim()).filter(Boolean) || [],
 
       warehouseId: localForm.value.branchId
 
