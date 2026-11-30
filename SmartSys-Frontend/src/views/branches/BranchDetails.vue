@@ -3,13 +3,10 @@
 
     <PageLoadingBar :active="isLoading || isGLLoading || isTransfersLoading || isStockTransfersLoading" />
 
-    <div class="max-w-[1600px] mx-auto p-4 lg:p-8 space-y-6 animate-fadeIn">
+    <div class="max-w-[1600px] mx-auto p-6 lg:p-10 space-y-8 animate-fadeIn">
 
-      <div v-if="isLoading" class="space-y-6">
+      <div v-if="isLoading" class="space-y-8">
         <div class="bg-white border border-slate-200 rounded-xl p-8 h-28 animate-pulse"></div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div v-for="i in 3" :key="i" class="h-20 bg-white border border-slate-200 rounded-xl animate-pulse"></div>
-        </div>
         <div class="h-96 bg-white border border-slate-200 rounded-xl animate-pulse"></div>
       </div>
 
@@ -21,13 +18,13 @@
         <p class="text-xs text-slate-500 mt-1 font-medium leading-relaxed">{{ error }}</p>
         <button
           @click="fetchBranch"
-          class="mt-5 h-9 px-6 bg-slate-900 text-white rounded-md text-xs font-bold shadow-sm hover:bg-black active:scale-95 transition-all"
+          class="mt-5 h-9 px-6 bg-blue-600 text-white rounded-md text-xs font-bold shadow-sm hover:bg-blue-700 active:scale-95 transition-all"
         >
           إعادة المحاولة
         </button>
       </div>
 
-      <div v-else-if="branch" class="space-y-6">
+      <div v-else-if="branch" class="space-y-8">
 
         <PageHeader
           :breadcrumb="breadcrumb"
@@ -64,37 +61,25 @@
           </template>
         </PageHeader>
 
-        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div v-for="kpi in branchMetrics" :key="kpi.label" class="bg-white border border-slate-200 p-4 rounded-xl flex items-center justify-between group hover:border-slate-300 transition-all shadow-sm">
-            <div>
-              <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">{{ kpi.label }}</p>
-              <p class="text-lg font-bold text-slate-900 font-mono tracking-tighter">{{ kpi.value }}</p>
-            </div>
-            <div :class="[kpi.bg, kpi.color]" class="w-9 h-9 rounded-lg flex items-center justify-center text-sm opacity-80 group-hover:opacity-100 transition-opacity shadow-inner">
-              <i :class="['fas', kpi.icon]"></i>
-            </div>
-          </div>
-        </section>
-
-        <section class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <nav class="flex items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200/50 overflow-x-auto custom-scroll" aria-label="أقسام تفاصيل الفرع">
+        <section class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <nav class="flex flex-wrap items-center gap-1.5 custom-scroll" aria-label="أقسام تفاصيل الفرع">
             <button
               v-for="tab in tabs"
               :key="tab.id"
               @click="activeTab = tab.id"
               :class="[
                 activeTab === tab.id
-                  ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200'
-                  : 'bg-transparent text-slate-500 hover:text-slate-700'
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'bg-slate-50 text-slate-500 hover:bg-slate-100'
               ]"
-              class="h-8 px-4 rounded-md text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap"
+              class="h-9 px-4 rounded-md text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap"
             >
               <i :class="`fas fa-${tab.icon} text-[11px]`"></i>
               <span>{{ tab.name }}</span>
             </button>
           </nav>
 
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-2 px-2 text-xs">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
             <span class="flex items-center gap-1.5 text-slate-500 font-medium">
               <i class="fas fa-map-marker-alt text-slate-400 text-xs"></i>
               {{ branch.location || 'موقع غير محدد' }}
@@ -110,17 +95,17 @@
           </div>
         </section>
 
-        <div class="space-y-6">
+        <div class="space-y-8">
 
           <transition name="fade">
-            <div v-if="activeTab === 'inventory'" class="space-y-4 animate-fadeIn">
+            <div v-if="activeTab === 'inventory'" class="space-y-6 animate-fadeIn">
 
-              <section class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <section class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                 <div>
                   <h3 class="text-sm font-bold text-slate-900">إدارة مخزون الفرع</h3>
-                  <p class="text-[11px] text-slate-500 mt-1">اختر عرض المنتجات أو متابعة حالتها المحاسبية.</p>
+                  <p class="text-[10px] font-bold text-slate-400 mt-1">اختر عرض المنتجات أو متابعة حالتها المحاسبية.</p>
                 </div>
-                <div class="flex items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200/50" role="tablist" aria-label="عروض مخزون الفرع">
+                <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="عروض مخزون الفرع">
                   <button
                     v-for="view in inventoryViews"
                     :key="view.id"
@@ -128,8 +113,8 @@
                     role="tab"
                     :aria-selected="inventoryView === view.id"
                     @click="inventoryView = view.id"
-                    :class="inventoryView === view.id ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-700'"
-                    class="h-9 px-4 rounded-md text-xs font-bold transition-all whitespace-nowrap"
+                    :class="inventoryView === view.id ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'"
+                    class="h-9 px-3 rounded-md text-[11px] font-bold transition-all whitespace-nowrap"
                   >
                     <i :class="`fas fa-${view.icon} ml-1.5 text-[10px]`"></i>{{ view.label }}
                   </button>
@@ -169,6 +154,7 @@
                         <span v-if="status === 'DRAFT'">مسودة</span>
                         <span v-else-if="status === 'ACTIVE_IN_BRANCH'">مفعّل</span>
                         <span v-else>مرصود ✓</span>
+                        <span class="mr-1 rounded bg-black/10 px-1.5 py-0.5 font-mono text-[9px]">{{ getGLStatusCount(status) }}</span>
                       </button>
                     </div>
 
@@ -298,26 +284,26 @@
             </div>
           </transition>
 
-          <div v-if="activeTab === 'transfers'" class="space-y-4 animate-fadeIn">
-            <section class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-              <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div v-if="activeTab === 'transfers'" class="space-y-6 animate-fadeIn">
+            <section class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-6">
+              <div class="flex flex-col sm:flex-row sm:items-center gap-4">
                 <div class="flex items-center gap-3">
                   <div class="w-9 h-9 bg-blue-50 text-blue-600 rounded-lg flex items-center justify-center text-sm">
                     <i class="fas fa-exchange-alt"></i>
                   </div>
                   <div>
-                    <h3 class="text-xs font-bold text-slate-900">النقل بين الفروع</h3>
-                    <p class="text-[10px] text-slate-400 mt-0.5">سجل العمليات والمرجع المحاسبي</p>
+                    <h3 class="text-sm font-bold text-slate-900">النقل بين الفروع</h3>
+                    <p class="text-[10px] font-bold text-slate-400 mt-1">سجل العمليات والمرجع المحاسبي</p>
                   </div>
                 </div>
-                <div class="flex items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200/50">
+                <div class="flex flex-wrap items-center gap-1.5">
                   <button
                     v-for="view in transferViews"
                     :key="view.id"
                     type="button"
                     @click="transferView = view.id"
-                    :class="transferView === view.id ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-700'"
-                    class="h-8 px-3 rounded-md text-[10px] font-bold transition-all whitespace-nowrap"
+                    :class="transferView === view.id ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'"
+                    class="h-9 px-3 rounded-md text-[11px] font-bold transition-all whitespace-nowrap"
                   >
                     {{ view.label }}
                     <span class="mr-1 font-mono text-[9px] opacity-70">{{ view.id === 'operations' ? transfers.length : stockTransfers.length }}</span>
@@ -825,31 +811,8 @@ const stockTransferDetails = ref(null);
 const filteredGLProducts = computed(() => {
   return glProducts.value.filter(p => p.activationStatus === glStatusFilter.value);
 });
-const branchMetrics = computed(() => [
-  {
-    label: 'إجمالي المنتجات',
-    value: glProducts.value.length,
-    icon: 'fa-boxes',
-    color: 'text-blue-600',
-    bg: 'bg-blue-50'
-  },
-  {
-    label: 'مفعّلة ومرصودة',
-    value: glProducts.value.filter(product =>
-      ['RECONCILED', 'ACTIVE_IN_BRANCH'].includes(product.activationStatus)
-    ).length,
-    icon: 'fa-check-double',
-    color: 'text-emerald-600',
-    bg: 'bg-emerald-50'
-  },
-  {
-    label: 'بانتظار التفعيل',
-    value: glProducts.value.filter(product => product.activationStatus === 'DRAFT').length,
-    icon: 'fa-hourglass-half',
-    color: 'text-amber-600',
-    bg: 'bg-amber-50'
-  }
-]);
+const getGLStatusCount = (status) =>
+  glProducts.value.filter(product => product.activationStatus === status).length;
 
 // GL Integration Methods (محفوظة كاملاً)
 const loadBranchProductGLStatuses = async () => {

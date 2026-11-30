@@ -28,10 +28,10 @@
       </div>
     </div>
 
-    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 p-4 sm:p-5 border-b border-slate-100">
-      <div class="kpi-card group border-l-4 border-l-blue-500">
+    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 p-5 border-b border-slate-200">
+      <div class="kpi-card group">
         <div class="flex items-center gap-4">
-          <div class="kpi-icon bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-all"><i class="fas fa-boxes"></i></div>
+          <div class="kpi-icon bg-blue-50 text-blue-600"><i class="fas fa-boxes"></i></div>
           <div>
             <p class="kpi-label">إجمالي الأصناف</p>
             <p class="kpi-value text-slate-800">{{ stats.totalProducts || 0 }}</p>
@@ -39,9 +39,9 @@
         </div>
       </div>
 
-      <div class="kpi-card group border-l-4 border-l-emerald-500">
+      <div class="kpi-card group">
         <div class="flex items-center gap-4">
-          <div class="kpi-icon bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition-all"><i class="fas fa-check-circle"></i></div>
+          <div class="kpi-icon bg-emerald-50 text-emerald-600"><i class="fas fa-check-circle"></i></div>
           <div>
             <p class="kpi-label">الأصناف المتوفرة</p>
             <p class="kpi-value text-emerald-600">{{ (stats.totalProducts || 0) - (stats.lowStock || 0) }}</p>
@@ -49,9 +49,9 @@
         </div>
       </div>
 
-      <div class="kpi-card group border-l-4 border-l-amber-500">
+      <div class="kpi-card group">
         <div class="flex items-center gap-4">
-          <div class="kpi-icon bg-amber-50 text-amber-600 group-hover:bg-amber-600 group-hover:text-white transition-all"><i class="fas fa-triangle-exclamation"></i></div>
+          <div class="kpi-icon bg-amber-50 text-amber-600"><i class="fas fa-triangle-exclamation"></i></div>
           <div>
             <p class="kpi-label">مخزون منخفض</p>
             <p class="kpi-value text-amber-600">{{ stats.lowStock || 0 }}</p>
@@ -59,9 +59,9 @@
         </div>
       </div>
 
-      <div class="kpi-card group border-l-4 border-l-indigo-500">
+      <div class="kpi-card group">
         <div class="flex items-center gap-4">
-          <div class="kpi-icon bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition-all"><i class="fas fa-money-bill-wave"></i></div>
+          <div class="kpi-icon bg-indigo-50 text-indigo-600"><i class="fas fa-money-bill-wave"></i></div>
           <div>
             <p class="kpi-label">قيمة المخزون</p>
             <p class="kpi-value text-indigo-600 font-mono text-base">{{ formatCurrency(stats.totalValue || 0) }}</p>
@@ -73,24 +73,24 @@
     <div class="overflow-x-auto min-h-[320px] relative">
       <table class="w-full text-right text-sm">
         <thead>
-          <tr class="bg-slate-50/30 text-slate-500 font-black border-b border-slate-50 uppercase tracking-tighter">
-            <th class="px-5 py-3.5">المنتج والترميز</th>
-            <th class="px-4 py-3.5 text-center">الرصيد المتاح</th>
-            <th class="px-4 py-3.5 text-center">الحد الأدنى</th>
-            <th class="px-4 py-3.5 text-center">حالة التوفر</th>
-            <th class="px-5 py-3.5 text-center">إجراءات التحكم</th>
+          <tr class="bg-slate-50/50 text-slate-400 font-bold border-b border-slate-200 uppercase tracking-widest text-[10px]">
+            <th class="px-6 py-4">المنتج والترميز</th>
+            <th class="px-4 py-4 text-center">الرصيد المتاح</th>
+            <th class="px-4 py-4 text-center">الحد الأدنى</th>
+            <th class="px-4 py-4 text-center">حالة التوفر</th>
+            <th class="px-6 py-4 text-center">إجراءات التحكم</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-slate-50 font-bold text-slate-700">
-          <tr v-for="item in paginatedInventory" :key="item.id" class="hover:bg-blue-50/30 transition-all group">
+        <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+          <tr v-for="item in paginatedInventory" :key="item.id" class="hover:bg-blue-50/20 transition-all group">
             <td class="px-6 py-4">
-              <div class="flex items-center gap-4">
-                <div class="w-11 h-11 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-300 border border-slate-100 group-hover:bg-white group-hover:border-blue-200 transition-all">
-                  <i class="fas fa-box text-sm"></i>
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 bg-slate-50 rounded-lg flex items-center justify-center text-slate-400 border border-slate-100 group-hover:text-blue-600 transition-colors">
+                  <i class="fas fa-box text-xs"></i>
                 </div>
                 <div class="flex flex-col">
-                  <span class="font-black text-slate-800 leading-none group-hover:text-blue-600 transition-colors">{{ item.name }}</span>
-                  <div class="flex gap-3 mt-1.5 text-[9px] font-black text-slate-400 uppercase font-mono tracking-widest">
+                  <span class="text-xs font-bold text-slate-900 group-hover:text-blue-600 transition-colors">{{ item.name }}</span>
+                  <div class="flex gap-3 mt-1 text-[9px] font-bold text-slate-400 uppercase font-mono tracking-widest">
                     <span>SKU: {{ item.productCode || '--' }}</span>
                     <span>BAR: {{ item.barcode || '--' }}</span>
                   </div>
@@ -98,11 +98,11 @@
               </div>
             </td>
             <td class="px-4 py-4 text-center">
-              <span class="text-base font-black text-slate-900 font-mono">{{ item.quantity }}</span>
-              <p class="text-[9px] text-slate-300 uppercase mt-0.5">{{ item.unit || 'قطعة' }}</p>
+              <span class="text-sm font-bold text-slate-900 font-mono">{{ item.quantity }}</span>
+              <p class="text-[9px] text-slate-400 uppercase mt-0.5">{{ item.unit || 'قطعة' }}</p>
             </td>
             <td class="px-4 py-4 text-center">
-              <span v-if="item.minQuantity" class="text-xs font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-lg">{{ item.minQuantity }}</span>
+              <span v-if="item.minQuantity" class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">{{ item.minQuantity }}</span>
               <span v-else class="text-slate-200">—</span>
             </td>
             <td class="px-4 py-4 text-center">
@@ -110,7 +110,7 @@
                 {{ getStockStatus(item) }}
               </span>
             </td>
-            <td class="px-8 py-4 text-center">
+            <td class="px-6 py-4 text-center">
               <div class="flex items-center justify-center gap-1.5">
                 <!-- تعديل في صفحة المنتجات — محفوظ كما هو -->
                 <router-link
@@ -148,12 +148,12 @@
 
           <tr v-if="!isLoading && filteredInventory.length === 0">
             <td colspan="5" class="py-24 text-center">
-              <div class="flex flex-col items-center opacity-20 text-slate-400">
-                <i class="fas fa-box-open text-6xl mb-4"></i>
-                <p class="font-black text-sm uppercase tracking-widest">الفرع فارغ حالياً</p>
+              <div class="flex flex-col items-center text-slate-300">
+                <i class="fas fa-box-open text-3xl mb-4 opacity-30"></i>
+                <p class="text-xs font-bold uppercase tracking-widest">الفرع فارغ حالياً</p>
                 <router-link
                   :to="{ path: '/inventory', query: { branchId, action: 'adjust' } }"
-                  class="mt-4 text-blue-600 font-black text-xs hover:underline"
+                  class="mt-4 text-blue-600 font-bold text-xs hover:underline"
                 >
                   إضافة منتجات الآن
                 </router-link>
@@ -165,7 +165,7 @@
             <td colspan="5" class="py-24 text-center">
                <div class="flex flex-col items-center gap-4">
                   <BaseSpinner size="md" color="#2563eb" />
-                  <p class="text-xs font-black text-slate-400 uppercase tracking-widest animate-pulse">جاري جلب بيانات المخزون...</p>
+                  <p class="text-xs font-bold text-slate-400 uppercase tracking-widest animate-pulse">جاري جلب بيانات المخزون...</p>
                </div>
             </td>
           </tr>
@@ -173,9 +173,9 @@
       </table>
     </div>
 
-    <div class="px-8 py-6 bg-slate-50/50 border-t border-slate-50 flex flex-col md:flex-row items-center justify-between gap-6">
-      <div class="text-[11px] font-black text-slate-400 uppercase tracking-widest">
-        عرض <span class="text-slate-800">{{ (currentPage - 1) * itemsPerPage + 1 }}</span> - <span class="text-slate-800">{{ Math.min(currentPage * itemsPerPage, filteredInventory.length) }}</span> من إجمالي <span class="text-slate-800">{{ filteredInventory.length }}</span> منتج
+    <div class="px-6 py-4 bg-slate-50/50 border-t border-slate-200 flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+        عرض <span class="text-slate-900">{{ (currentPage - 1) * itemsPerPage + 1 }}</span> - <span class="text-slate-900">{{ Math.min(currentPage * itemsPerPage, filteredInventory.length) }}</span> من إجمالي <span class="text-slate-900">{{ filteredInventory.length }}</span> منتج
       </div>
       
       <div v-if="totalPages > 1" class="flex items-center gap-1">
@@ -184,8 +184,8 @@
         </button>
         <div class="flex items-center gap-1 mx-2">
           <button v-for="page in totalPages" :key="page" @click="currentPage = page" 
-            :class="[currentPage === page ? 'bg-blue-600 text-white shadow-lg shadow-blue-100' : 'bg-white text-slate-400 hover:bg-slate-50']"
-            class="w-9 h-9 rounded-xl text-xs font-black transition-all">
+            :class="[currentPage === page ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-400 hover:bg-slate-50']"
+            class="w-8 h-8 rounded-md text-xs font-bold transition-all">
             {{ page }}
           </button>
         </div>
@@ -293,18 +293,18 @@ onMounted(async () => { await fetchSettings(); });
 </script>
 
 <style scoped>
-.kpi-card { @apply bg-white p-4 rounded-lg shadow-sm border border-slate-200 transition-all duration-200; }
+.kpi-card { @apply bg-white p-5 rounded-xl border border-slate-200 shadow-sm transition-all duration-200 hover:border-slate-300; }
 .kpi-icon { @apply w-10 h-10 rounded-lg flex items-center justify-center text-base; }
-.kpi-label { @apply text-[10px] font-bold text-slate-500 mb-1; }
+.kpi-label { @apply text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1; }
 .kpi-value { @apply text-xl font-bold leading-none; }
 .form-input-modern { @apply w-full bg-white border border-slate-200 rounded-md px-3 outline-none transition-all duration-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-50 font-medium; }
-.status-badge { @apply px-2.5 py-1 rounded-full text-[10px] font-bold; }
+.status-badge { @apply px-2 py-0.5 rounded text-[9px] font-bold border; }
 
-.status-emerald { @apply bg-emerald-100 text-emerald-700; }
-.status-amber { @apply bg-amber-100 text-amber-700; }
-.status-red { @apply bg-rose-100 text-rose-700; }
+.status-emerald { @apply bg-emerald-50 text-emerald-600 border-emerald-100; }
+.status-amber { @apply bg-amber-50 text-amber-600 border-amber-100; }
+.status-red { @apply bg-rose-50 text-rose-600 border-rose-100; }
 
-.action-btn { @apply w-8 h-8 rounded-md flex items-center justify-center text-slate-400 transition-all active:scale-90; }
+.action-btn { @apply w-8 h-8 rounded-lg border border-slate-200 shadow-sm flex items-center justify-center text-slate-400 transition-all active:scale-90; }
 .pagination-btn { @apply w-8 h-8 rounded-md bg-white border border-slate-200 flex items-center justify-center hover:bg-slate-50 transition-all disabled:opacity-30 disabled:cursor-not-allowed shadow-sm; }
 
 div::-webkit-scrollbar { width: 5px; }
