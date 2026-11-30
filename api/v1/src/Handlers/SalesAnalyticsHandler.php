@@ -89,7 +89,7 @@ class SalesAnalyticsHandler extends BaseHandler
 
             $whereSales  = [
                 's.tenant_id = ?',
-                "LOWER(COALESCE(s.status, '')) NOT IN (" . SaleWorkflowPolicy::NON_REPORTABLE_STATUSES_SQL . ')',
+                "LOWER(COALESCE(s.status, '')) NOT IN (" . SaleWorkflowPolicy::NON_REPORTABLE_STATUSES_EXCEPT_RETURNED_SQL . ')',
                 SaleWorkflowPolicy::REPORT_DATE_SQL . ' >= ? AND ' . SaleWorkflowPolicy::REPORT_DATE_SQL . ' < ?',
             ];
             $salesParams = [$tenantId, $dayStart, $dayEndExclusive];
@@ -135,7 +135,7 @@ class SalesAnalyticsHandler extends BaseHandler
                 $costing    = new CostingService($this->db);
                 $whereIds   = [
                     's.tenant_id = ?',
-                    "LOWER(COALESCE(s.status, '')) NOT IN (" . SaleWorkflowPolicy::NON_REPORTABLE_STATUSES_SQL . ')',
+                    "LOWER(COALESCE(s.status, '')) NOT IN (" . SaleWorkflowPolicy::NON_REPORTABLE_STATUSES_EXCEPT_RETURNED_SQL . ')',
                     SaleWorkflowPolicy::REPORT_DATE_SQL . ' >= ? AND ' . SaleWorkflowPolicy::REPORT_DATE_SQL . ' < ?',
                 ];
                 $idParams   = [$tenantId, $dayStart, $dayEndExclusive];
@@ -233,7 +233,7 @@ class SalesAnalyticsHandler extends BaseHandler
                          FROM sales s 
                          JOIN sales_items si ON si.sale_id = s.id AND si.tenant_id = s.tenant_id
                          LEFT JOIN branches b ON b.id = s.branch_id AND b.tenant_id = s.tenant_id
-                         WHERE s.tenant_id = ? AND LOWER(COALESCE(s.status, '')) NOT IN (" . SaleWorkflowPolicy::NON_REPORTABLE_STATUSES_SQL . ") AND " . SaleWorkflowPolicy::REPORT_DATE_SQL . " >= ? AND " . SaleWorkflowPolicy::REPORT_DATE_SQL . " < ? {$branchClause}
+                         WHERE s.tenant_id = ? AND LOWER(COALESCE(s.status, '')) NOT IN (" . SaleWorkflowPolicy::NON_REPORTABLE_STATUSES_EXCEPT_RETURNED_SQL . ") AND " . SaleWorkflowPolicy::REPORT_DATE_SQL . " >= ? AND " . SaleWorkflowPolicy::REPORT_DATE_SQL . " < ? {$branchClause}
                          GROUP BY s.branch_id, b.name";
             $stmt = $this->db->prepare($sqlByPos);
             $stmt->execute([$tenantId, $dayStart, $dayEndExclusive]);
@@ -255,7 +255,7 @@ class SalesAnalyticsHandler extends BaseHandler
                              WHERE pmt.tenant_id = ?
                              AND pmt.is_draft = 0 
                              AND pmt.status = 'completed'
-                             AND LOWER(COALESCE(s.status, '')) NOT IN (" . SaleWorkflowPolicy::NON_REPORTABLE_STATUSES_SQL . ")
+                             AND LOWER(COALESCE(s.status, '')) NOT IN (" . SaleWorkflowPolicy::NON_REPORTABLE_STATUSES_EXCEPT_RETURNED_SQL . ")
                              AND " . SaleWorkflowPolicy::REPORT_DATE_SQL . " >= ? AND " . SaleWorkflowPolicy::REPORT_DATE_SQL . " < ? {$branchClause}
                              GROUP BY pm.id, pm.name, pm.kind";
             $stmt = $this->db->prepare($sqlByPayment);
@@ -274,7 +274,7 @@ class SalesAnalyticsHandler extends BaseHandler
                           FROM sales s
                           LEFT JOIN branches b ON b.id = s.branch_id AND b.tenant_id = s.tenant_id
                           LEFT JOIN payment_methods pm ON pm.id = s.payment_method_id AND pm.tenant_id = s.tenant_id
-                          WHERE s.tenant_id = ? AND LOWER(COALESCE(s.status, '')) NOT IN (" . SaleWorkflowPolicy::NON_REPORTABLE_STATUSES_SQL . ") AND " . SaleWorkflowPolicy::REPORT_DATE_SQL . " >= ? AND " . SaleWorkflowPolicy::REPORT_DATE_SQL . " < ? {$branchClause}
+                          WHERE s.tenant_id = ? AND LOWER(COALESCE(s.status, '')) NOT IN (" . SaleWorkflowPolicy::NON_REPORTABLE_STATUSES_EXCEPT_RETURNED_SQL . ") AND " . SaleWorkflowPolicy::REPORT_DATE_SQL . " >= ? AND " . SaleWorkflowPolicy::REPORT_DATE_SQL . " < ? {$branchClause}
                           ORDER BY " . SaleWorkflowPolicy::REPORT_DATE_SQL . " DESC
                           LIMIT 20";
             $stmt = $this->db->prepare($sqlRecent);
@@ -553,7 +553,7 @@ class SalesAnalyticsHandler extends BaseHandler
             }
 
             $whereSales   = [
-                "LOWER(COALESCE(s.status, '')) NOT IN (" . SaleWorkflowPolicy::NON_REPORTABLE_STATUSES_SQL . ')',
+                "LOWER(COALESCE(s.status, '')) NOT IN (" . SaleWorkflowPolicy::NON_REPORTABLE_STATUSES_EXCEPT_RETURNED_SQL . ')',
             ];
             $whereReturns = [
                 "r.return_type = 'sale'",
@@ -732,7 +732,7 @@ class SalesAnalyticsHandler extends BaseHandler
             try {
                 $posWhere = [
                     's.tenant_id = ?',
-                    "LOWER(COALESCE(s.status, '')) NOT IN (" . SaleWorkflowPolicy::NON_REPORTABLE_STATUSES_SQL . ')',
+                    "LOWER(COALESCE(s.status, '')) NOT IN (" . SaleWorkflowPolicy::NON_REPORTABLE_STATUSES_EXCEPT_RETURNED_SQL . ')',
                 ];
                 $posParams = [$tenantId];
                 if ($hasStartDate) {

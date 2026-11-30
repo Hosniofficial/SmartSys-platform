@@ -46,6 +46,44 @@ final class SalesAnalyticsReturnScopeTest extends TestCase
         self::assertEquals(500, $data['grossProfit']);
     }
 
+    public function testFullyReturnedSaleIsIncludedInGrossTotalsBeforeReturnIsDeducted(): void
+    {
+        $db = $this->databaseWithPurchaseReturnAndSale();
+        $db->exec("UPDATE sales SET status = 'returned' WHERE id = 7");
+        $db->exec("INSERT INTO returns (
+            id, tenant_id, return_type, created_at, return_date, total_amount,
+            tax_amount, grand_total, sale_id, status
+        ) VALUES (2, 3, 'sale', '2026-09-28 16:00:00', '2026-09-28', 1500, 0, 1500, 7, 'approved')");
+        $db->exec('INSERT INTO return_items VALUES (2, 2, 3, 6, 7, 7, 1, 1500)');
+        $db->exec("INSERT INTO inventory_transactions (
+            tenant_id, product_id, unit_id, quantity, total_cost, movement_type, reference_type, reference_id
+        ) VALUES (3, 6, 7, 1, 1000, 'in', 'return', 2)");
+
+        $data = $this->analyze($db);
+
+        self::assertEquals(1500, $data['totalSalesAmount']);
+        self::assertEquals(1500, $data['totalReturnsAmount']);
+        self::assertEquals(0, $data['netGrandTotal']);
+        self::assertEquals(1000, $data['cogsTotal']);
+        self::assertEquals(1000, $data['returnsCogs']);
+        self::assertEquals(0, $data['netCogs']);
+        self::assertEquals(0, $data['grossProfit']);
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('GET', '/api/v1/reports/sales/daily-summary')
+            ->withAttribute('tenant_id', 3)
+            ->withQueryParams(['date' => '2026-09-28', 'branch_id' => 4]);
+        $response = (new SalesAnalyticsHandler($db))->dailySalesSummary($request, new Response());
+        $decoded = json_decode((string) $response->getBody(), true);
+
+        self::assertSame(200, $response->getStatusCode(), (string) $response->getBody());
+        self::assertSame('success', $decoded['status'] ?? null);
+        self::assertEquals(1500, $decoded['data']['totalSalesAmount']);
+        self::assertEquals(1500, $decoded['data']['totalReturnsAmount']);
+        self::assertEquals(0, $decoded['data']['netCogs']);
+        self::assertEquals(0, $decoded['data']['grossProfit']);
+    }
+
     public function testReturnOfBelowCostSaleReversesOriginalCostAndRemovesTheLoss(): void
     {
         $db = $this->databaseWithPurchaseReturnAndSale();
