@@ -35,7 +35,7 @@
                   <p class="text-xs font-bold text-slate-900">#{{ inv.invoiceNumber || inv.id }} <span class="text-[10px] font-normal text-slate-500">(ID: {{ inv.id }})</span></p>
                   <p class="text-[10px] text-slate-400 truncate">{{ inv.customerName || inv.supplierName }}</p>
                 </div>
-                <div class="text-left"><p class="text-xs font-bold text-rose-600">{{ formatPrice(inv.totalAmount) }}</p></div>
+                <div class="text-left"><p class="text-xs font-bold text-rose-600">{{ formatPrice(getReturnInvoiceTotal(inv)) }}</p></div>
               </div>
 			  
               <div v-if="invoiceSearchResults.length > 20" class="px-4 py-2 text-center bg-slate-50 border-t border-slate-100">
@@ -359,6 +359,7 @@ import BaseSpinner from '@/components/ui/BaseSpinner.vue';
 import { getLocalDateISO } from '@/utils';
 import { useReturnStore } from '@/stores/return/returnStore';
 import { formatPriceEnUSMinimumTwoDecimals } from '@/utils/formatters/numbers';
+import { getReturnInvoiceTotal, getReturnUnitPrice } from '@/utils/returnPricing';
 
 const props = defineProps({
   type: { type: String, required: true }, // 'sales' or 'purchases'
@@ -803,9 +804,6 @@ async function selectInvoice(invoice) {
           : 0;
         if (s) returnedRemainingByGroup[groupKey] = Math.max(0, Number(returnedRemainingByGroup[groupKey] || 0) - prev);
         const remaining = Math.max(0, quantity - prev);
-        const sourceAmount = props.type === 'sales'
-          ? Number(item.netTotal || 0)
-          : Math.max(0, Number(item.subtotal || 0) - Number(item.taxAmount || 0));
         const sourceTax = item.taxAmount !== null && item.taxAmount !== undefined
           ? Number(item.taxAmount)
           : null;
@@ -816,7 +814,7 @@ async function selectInvoice(invoice) {
           serialNumbers: (item.serialNumbers || item.serial_numbers || []).map(String),
           selectedReturnSerials: [],
           itemId: itemId,           // حفظ item_id
-          returnUnitPrice: quantity > 0 ? sourceAmount / quantity : 0,
+          returnUnitPrice: getReturnUnitPrice(props.type, item),
           returnTaxUnitAmount: sourceTax !== null && quantity > 0 ? sourceTax / quantity : null,
           prevReturned: prev,
           remainingQty: remaining,
