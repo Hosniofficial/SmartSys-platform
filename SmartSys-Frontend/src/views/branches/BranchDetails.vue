@@ -113,21 +113,43 @@
         <div class="space-y-6">
 
           <transition name="fade">
-            <div v-if="activeTab === 'inventory'" class="space-y-8 animate-fadeIn">
+            <div v-if="activeTab === 'inventory'" class="space-y-4 animate-fadeIn">
+
+              <section class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">إدارة مخزون الفرع</h3>
+                  <p class="text-[11px] text-slate-500 mt-1">اختر عرض المنتجات أو متابعة حالتها المحاسبية.</p>
+                </div>
+                <div class="flex items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200/50" role="tablist" aria-label="عروض مخزون الفرع">
+                  <button
+                    v-for="view in inventoryViews"
+                    :key="view.id"
+                    type="button"
+                    role="tab"
+                    :aria-selected="inventoryView === view.id"
+                    @click="inventoryView = view.id"
+                    :class="inventoryView === view.id ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-700'"
+                    class="h-9 px-4 rounded-md text-xs font-bold transition-all whitespace-nowrap"
+                  >
+                    <i :class="`fas fa-${view.icon} ml-1.5 text-[10px]`"></i>{{ view.label }}
+                  </button>
+                </div>
+              </section>
 
               <BranchInventory
+                v-show="inventoryView === 'stock'"
                 :branch-id="branchId"
                 @inventory-updated="handleInventoryUpdated"
               />
 
-              <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm relative">
+              <div v-if="inventoryView === 'accounting'" class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm relative">
 
                 <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/50">
                   <div class="flex items-center gap-3">
                     <div class="w-2.5 h-2.5 rounded-full bg-emerald-500"></div>
                     <div>
-                      <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">حالات المنتجات بالفرع (GL Status Matrix)</h3>
-                      <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">متابعة التفعيل وشجرة الحسابات المحاسبية</p>
+                      <h3 class="text-xs font-bold text-slate-900">حالة المنتجات المحاسبية</h3>
+                      <p class="text-[10px] text-slate-500 mt-0.5">متابعة تفعيل المنتجات وربطها بحسابات الفرع</p>
                     </div>
                   </div>
 
@@ -158,8 +180,8 @@
                       :isLoading="isGLLoading"
                       variant="secondary"
                       class="w-8 h-8 rounded-lg border border-slate-200 bg-white p-0 text-slate-400 shadow-sm hover:text-emerald-600 hover:border-emerald-200"
-                      title="تحديث حالات GL"
-                      aria-label="تحديث حالات GL"
+                      title="تحديث الحالات المحاسبية"
+                      aria-label="تحديث الحالات المحاسبية"
                       @click="loadBranchProductGLStatuses"
                     />
                   </div>
@@ -235,9 +257,9 @@
                             class="px-2 py-0.5 rounded text-[9px] font-bold border font-mono"
                           >
                             {{
-                              product.activationStatus === 'DRAFT' ? 'DRAFT' :
-                              product.activationStatus === 'ACTIVE_IN_BRANCH' ? 'ACTIVE' :
-                              'RECONCILED'
+                              product.activationStatus === 'DRAFT' ? 'مسودة' :
+                              product.activationStatus === 'ACTIVE_IN_BRANCH' ? 'مفعّل' :
+                              'مرصود'
                             }}
                           </span>
                         </td>
@@ -493,20 +515,19 @@
 
       <div v-else-if="stockTransferDetails" class="space-y-6">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <div class="bg-slate-900 p-8 rounded-2xl text-white shadow-xl relative overflow-hidden">
-            <div class="absolute top-0 left-0 w-32 h-32 bg-white/5 rounded-full -translate-x-12 -translate-y-12"></div>
-            <p class="text-[9px] font-bold text-blue-400 uppercase tracking-widest mb-3">بيانات الصنف المنقول</p>
-            <h4 class="text-2xl font-bold mb-1">{{ stockTransferDetails.productName }}</h4>
-            <p class="text-xs font-bold text-slate-500 font-mono mb-6">{{ stockTransferDetails.barcode || '—' }}</p>
+          <div class="bg-indigo-50 border border-indigo-100 p-6 rounded-xl text-slate-900 relative overflow-hidden">
+            <p class="text-[10px] font-bold text-indigo-600 mb-2">بيانات الصنف المنقول</p>
+            <h4 class="text-lg font-bold mb-1">{{ stockTransferDetails.productName }}</h4>
+            <p class="text-xs font-bold text-slate-500 font-mono mb-5">{{ stockTransferDetails.barcode || '—' }}</p>
 
-            <div class="grid grid-cols-2 gap-4 border-t border-white/10 pt-6">
+            <div class="grid grid-cols-2 gap-4 border-t border-indigo-100 pt-4">
               <div>
-                <p class="text-[9px] font-bold text-slate-400 uppercase">الكمية المنقولة</p>
-                <p class="text-lg font-bold font-mono text-emerald-400">{{ stockTransferDetails.quantity }}</p>
+                <p class="text-[9px] font-bold text-slate-500">الكمية المنقولة</p>
+                <p class="text-lg font-bold font-mono text-emerald-700">{{ stockTransferDetails.quantity }}</p>
               </div>
               <div>
-                <p class="text-[9px] font-bold text-slate-400 uppercase">رقم المرجع</p>
-                <p class="text-lg font-bold font-mono text-blue-400">#{{ stockTransferDetails.id }}</p>
+                <p class="text-[9px] font-bold text-slate-500">رقم المرجع</p>
+                <p class="text-lg font-bold font-mono text-indigo-700">#{{ stockTransferDetails.id }}</p>
               </div>
             </div>
           </div>
@@ -532,9 +553,9 @@
         </div>
 
         <div class="space-y-3 mt-6">
-          <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] px-1">سجل الحركات المخزنية المرتبطة (Traceability)</h4>
-          <div class="border border-slate-100 rounded-xl overflow-hidden shadow-sm">
-            <table class="w-full text-right text-xs">
+          <h4 class="text-xs font-bold text-slate-700 px-1">سجل الحركات المخزنية المرتبطة</h4>
+          <div class="border border-slate-200 rounded-xl overflow-x-auto">
+            <table class="w-full min-w-[900px] text-right text-xs">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-100 text-slate-400 font-bold uppercase">
                   <th class="px-4 py-3">الوقت</th>
@@ -550,7 +571,7 @@
               <tbody class="divide-y divide-slate-50">
                 <tr v-for="it in stockTransferDetails.inventoryTransactions" :key="it.id" class="hover:bg-slate-50 transition-colors font-medium">
                   <td class="px-4 py-3 text-slate-400 font-mono">{{ new Date(it.createdAt || it.movementDate).toLocaleTimeString('en-US') }}</td>
-                  <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-bold text-slate-600 font-mono">{{ it.movementType }}</span></td>
+                  <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-bold text-slate-600">{{ getTransferMovementTypeLabel(it.movementType) }}</span></td>
                   <td class="px-4 py-3 text-slate-600">{{ stockTransferDetails.fromBranchName || '-' }} ← {{ stockTransferDetails.toBranchName || '-' }}</td>
                   <td class="px-4 py-3 text-center font-bold font-mono text-indigo-600">{{ it.quantity }}</td>
                   <td class="px-4 py-3 font-mono text-slate-600">{{ it.serial || '—' }}</td>
@@ -622,15 +643,15 @@
       </template>
 
       <form @submit.prevent="handleBranchOpeningBalanceSubmit" class="space-y-6">
-        <div class="p-4 bg-slate-900 rounded-xl text-white flex justify-between items-center shadow-inner">
+        <div class="p-4 bg-emerald-50 border border-emerald-100 rounded-xl text-slate-900 flex justify-between items-center">
           <div>
-            <p class="text-[9px] font-bold text-slate-400 uppercase mb-1">الصنف</p>
+            <p class="text-[9px] font-bold text-slate-500 mb-1">الصنف</p>
             <p class="text-sm font-bold">{{ selectedBranchProduct?.productName }}</p>
-            <span class="text-[10px] font-mono text-slate-400">{{ selectedBranchProduct?.barcode }}</span>
+            <span class="text-[10px] font-mono text-slate-500">{{ selectedBranchProduct?.barcode }}</span>
           </div>
           <div class="text-left">
-            <p class="text-[9px] font-bold text-slate-400 uppercase mb-1">الفرع</p>
-            <p class="text-xs font-bold text-emerald-400">{{ branch.name }}</p>
+            <p class="text-[9px] font-bold text-slate-500 mb-1">الفرع</p>
+            <p class="text-xs font-bold text-emerald-700">{{ branch.name }}</p>
           </div>
         </div>
 
@@ -736,6 +757,7 @@ const branch = ref(null);
 const isLoading = ref(true);
 const error = ref(null);
 const activeTab = ref('inventory');
+const inventoryView = ref('stock');
 const transferView = ref('operations');
 const branchId = parseInt(route.params.id);
 const showBranchEditModal = ref(false);
@@ -753,10 +775,20 @@ const tabs = [
   { id: 'inventory', name: 'المخزون', icon: 'boxes' },
   { id: 'transfers', name: 'النقل', icon: 'exchange-alt' }
 ];
+const inventoryViews = [
+  { id: 'stock', label: 'المنتجات والكميات', icon: 'boxes-stacked' },
+  { id: 'accounting', label: 'الحالة المحاسبية', icon: 'scale-balanced' }
+];
 const transferViews = [
   { id: 'operations', label: 'عمليات النقل' },
   { id: 'audit', label: 'السجل المحاسبي' }
 ];
+const getTransferMovementTypeLabel = (type) => ({
+  transferIn: 'تحويل وارد',
+  transfer_in: 'تحويل وارد',
+  transferOut: 'تحويل صادر',
+  transfer_out: 'تحويل صادر'
+}[type] || type || '—');
 
 // GL Products Data & Modals (محفوظ كاملاً)
 const glProducts = ref([]);

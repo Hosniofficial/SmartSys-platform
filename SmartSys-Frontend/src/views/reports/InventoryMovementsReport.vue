@@ -150,23 +150,23 @@
         </div>
 
         <div class="overflow-x-auto">
-          <table class="w-full text-right border-collapse">
+          <table class="w-full min-w-[1050px] text-right border-collapse">
             <thead>
               <tr class="bg-slate-50/50 border-b border-slate-200 text-slate-400 font-bold uppercase text-[10px] tracking-widest">
-                <th @click="handleSort('date')" class="px-6 py-4 cursor-pointer hover:text-blue-600 transition-colors flex items-center gap-2">
-                  تاريخ الحركة
-                  <i v-if="sortKey === 'date'" class="fas" :class="sortOrder === 'asc' ? 'fa-sort-up' : 'fa-sort-down'" style="font-size: 8px;"></i>
+                <th @click="handleSort('date')" class="px-4 py-4 text-right cursor-pointer hover:text-blue-600 transition-colors whitespace-nowrap">
+                  <span class="inline-flex items-center gap-2">
+                    تاريخ الحركة
+                    <i v-if="sortKey === 'date'" class="fas" :class="sortOrder === 'asc' ? 'fa-sort-up' : 'fa-sort-down'" style="font-size: 8px;"></i>
+                  </span>
                 </th>
-                <th class="px-4 py-4">المستند المرجعي</th>
-                <th @click="handleSort('product')" class="px-4 py-4 cursor-pointer hover:text-blue-600 transition-colors flex items-center gap-2">
-                  الصنف
-                  <i v-if="sortKey === 'product'" class="fas" :class="sortOrder === 'asc' ? 'fa-sort-up' : 'fa-sort-down'" style="font-size: 8px;"></i>
+                <th class="px-4 py-4">المرجع والنوع</th>
+                <th @click="handleSort('product')" class="px-4 py-4 text-right cursor-pointer hover:text-blue-600 transition-colors">
+                  <span class="inline-flex items-center gap-2">
+                    الصنف والتتبع
+                    <i v-if="sortKey === 'product'" class="fas" :class="sortOrder === 'asc' ? 'fa-sort-up' : 'fa-sort-down'" style="font-size: 8px;"></i>
+                  </span>
                 </th>
-                <th class="px-4 py-4">السيريال / الدفعة والصلاحية</th>
-                <th class="px-4 py-4">مسار التحويل</th>
-                <th class="px-4 py-4 text-center">النوع</th>
-                <th class="px-4 py-4 text-center">وارد (+)</th>
-                <th class="px-4 py-4 text-center">منصرف (-)</th>
+                <th class="px-4 py-4 text-center">الحركة والمسار</th>
                 <th class="px-4 py-4 text-center" title="الرصيد المتراكم بعد تسجيل هذه الحركة">الرصيد بعد الحركة</th>
                 <th class="px-4 py-4 text-left">القيمة</th>
                 <th class="px-6 py-4">البيان</th>
@@ -175,38 +175,56 @@
             <tbody class="divide-y divide-slate-100 font-medium text-xs">
               <template v-if="isLoading">
                 <tr v-for="n in 6" :key="n" class="animate-pulse">
-                  <td v-for="m in 11" :key="m" class="px-6 py-4"><div class="h-3 bg-slate-100 rounded w-full"></div></td>
+                  <td v-for="m in 7" :key="m" class="px-6 py-4"><div class="h-3 bg-slate-100 rounded w-full"></div></td>
                 </tr>
               </template>
               <tr v-else-if="!movements.length">
-                <td colspan="11" class="py-24 text-center text-slate-300">
+                <td colspan="7" class="py-24 text-center text-slate-300">
                    <i class="fas fa-boxes-stacked text-3xl mb-4 opacity-20"></i>
                    <p class="text-xs font-bold uppercase tracking-widest">لا توجد حركات مسجلة للفترة</p>
                 </td>
               </tr>
               <tr v-for="m in paginatedMovements" :key="m.id" class="hover:bg-blue-50/20 transition-all group border-r-2 border-r-transparent hover:border-r-blue-500">
-                <td class="px-6 py-4 text-[10px] font-mono font-bold text-slate-400 group-hover:text-slate-900 transition-colors whitespace-nowrap">{{ formatDate(m.date, { hour: '2-digit', minute: '2-digit' }) }}</td>
-                <td class="px-4 py-4">
-                  <router-link v-if="getReferenceRoute(m)" :to="getReferenceRoute(m)" class="text-blue-600 font-bold hover:underline decoration-blue-200">
-                    {{ getReferenceLabel(m.reference) }}
-                  </router-link>
-                  <span v-else class="text-slate-400 font-mono text-[10px]">{{ getReferenceLabel(m.reference) }}</span>
-                </td>
-                <td class="px-4 py-4 text-slate-700 font-bold truncate max-w-[150px]">{{ m.product }}</td>
-                <td class="px-4 py-4 text-[10px] text-slate-500 whitespace-nowrap">{{ getMovementTrackingLabel(m) }}</td>
-                <td class="px-4 py-4 text-[10px] font-bold text-slate-500 whitespace-nowrap">
-                  {{ getMovementRouteLabel(m) }}
-                </td>
-                <td class="px-4 py-4 text-center">
-                  <span :class="[getMovementTypeClass(m.type)]" class="px-2 py-0.5 rounded text-[9px] font-bold border">
+                <td class="px-4 py-4 text-[10px] font-mono font-bold text-slate-500 group-hover:text-slate-900 transition-colors whitespace-nowrap">{{ formatDate(m.date, { hour: '2-digit', minute: '2-digit' }) }}</td>
+                <td class="px-4 py-4 min-w-[150px]">
+                  <div class="font-bold text-slate-700 text-[11px]">
+                    <router-link v-if="getReferenceRoute(m)" :to="getReferenceRoute(m)" class="text-blue-600 hover:underline decoration-blue-200">
+                      {{ getReferenceLabel(m.reference) }}
+                    </router-link>
+                    <span v-else>{{ getReferenceLabel(m.reference) }}</span>
+                  </div>
+                  <span :class="getMovementTypeClass(m.type)" class="inline-flex mt-1 px-2 py-0.5 rounded text-[9px] font-bold border">
                     {{ getMovementTypeLabel(m.type) }}
                   </span>
                 </td>
-                <td class="px-4 py-4 text-center font-mono font-bold text-emerald-600">{{ m.in > 0 ? formatNumber(m.in) : '—' }}</td>
-                <td class="px-4 py-4 text-center font-mono font-bold text-rose-600">{{ m.out > 0 ? formatNumber(m.out) : '—' }}</td>
-                <td class="px-4 py-4 text-center font-mono font-bold text-slate-900 bg-slate-50/50 group-hover:bg-white transition-all text-sm border-x border-slate-100">{{ formatNumber(m.balance) }}</td>
-                <td class="px-4 py-4 text-left font-mono font-bold text-indigo-500">{{ formatCurrency(movementValue(m)) }}</td>
-                <td class="px-6 py-4 text-[11px] text-slate-400 italic truncate max-w-[180px]" :title="m.notes">{{ m.notes || '—' }}</td>
+                <td class="px-4 py-4 min-w-[180px]">
+                  <div class="text-slate-800 font-bold text-xs max-w-[240px] truncate" :title="m.product">{{ m.product }}</div>
+                  <div class="mt-1 text-[10px] text-slate-500 max-w-[280px] truncate" :title="getMovementTrackingLabel(m)">
+                    {{ getMovementTrackingLabel(m) }}
+                  </div>
+                  <div
+                    v-if="hasSingleSerialForMultipleUnits(m)"
+                    class="mt-1 inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[9px] font-bold text-amber-700"
+                    :title="`الحركة مسجلة بكمية ${formatNumber(movementQuantity(m))} مع سيريال واحد فقط`"
+                  >
+                    <i class="fas fa-triangle-exclamation text-[8px]"></i>
+                    سيريال واحد / {{ formatNumber(movementQuantity(m)) }} وحدات
+                  </div>
+                </td>
+                <td class="px-4 py-4 text-center min-w-[150px]">
+                  <span v-if="m.in > 0" class="inline-flex px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-100 text-emerald-700 font-mono font-bold text-xs">
+                    +{{ formatNumber(m.in) }}
+                  </span>
+                  <span v-else-if="m.out > 0" class="inline-flex px-2.5 py-1 rounded-md bg-rose-50 border border-rose-100 text-rose-700 font-mono font-bold text-xs">
+                    −{{ formatNumber(m.out) }}
+                  </span>
+                  <div v-if="getMovementRouteLabel(m) !== '—'" class="mt-1 mx-auto max-w-[190px] truncate text-[9px] font-bold text-slate-500" :title="getMovementRouteLabel(m)">
+                    {{ getMovementRouteLabel(m) }}
+                  </div>
+                </td>
+                <td class="px-4 py-4 text-center font-mono font-bold text-slate-900 bg-slate-50/50 group-hover:bg-white transition-all text-sm border-x border-slate-100 whitespace-nowrap">{{ formatNumber(m.balance) }}</td>
+                <td class="px-4 py-4 text-left font-mono font-bold text-indigo-600 whitespace-nowrap">{{ formatCurrency(movementValue(m)) }}</td>
+                <td class="px-6 py-4 text-[11px] text-slate-500 truncate max-w-[200px]" :title="m.notes">{{ m.notes || '—' }}</td>
               </tr>
             </tbody>
           </table>
@@ -412,6 +430,8 @@ const formatCurrency = formatCurrencyLocale;
 const formatNumber = formatNumberEnUS;
 const formatDate = (v, o = {}) => formatDateUsingNativeLocale(v, 'en-US', o);
 const movementValue = (mv) => (Number(mv.in || 0) - Number(mv.out || 0)) * Number(mv.cost || 0);
+const movementQuantity = (movement) => Number(movement.in || 0) + Number(movement.out || 0);
+const hasSingleSerialForMultipleUnits = (movement) => Boolean(movement.serial) && movementQuantity(movement) > 1;
 const getMovementTypeClass = (t) => ({
   purchase: 'text-emerald-600 border-emerald-100 bg-emerald-50',
   sale: 'text-blue-600 border-blue-100 bg-blue-50',
@@ -423,6 +443,7 @@ const getMovementTypeClass = (t) => ({
   initial_stock: 'text-indigo-600 border-indigo-100 bg-indigo-50',
   return: 'text-amber-600 border-amber-100 bg-amber-50',
   adjustment: 'text-purple-600 border-purple-100 bg-purple-50',
+  inventory_adjustment: 'text-purple-600 border-purple-100 bg-purple-50',
   transferIn: 'text-cyan-700 border-cyan-100 bg-cyan-50',
   transfer_in: 'text-cyan-700 border-cyan-100 bg-cyan-50',
   transferOut: 'text-violet-700 border-violet-100 bg-violet-50',
@@ -433,7 +454,8 @@ const getMovementTypeLabel = (t) => ({
   sale: 'مبيعات',
   saleCancel: 'إلغاء بيع',
   return: 'مرتجع',
-  adjustment: 'تسوية',
+  adjustment: 'تسوية مخزون',
+  inventory_adjustment: 'تسوية مخزون',
   initialStock: 'إدخال مخزون أولي',
   openingBalance: 'رصيد افتتاحي',
   openingBalanceManual: 'رصيد افتتاحي يدوي',
@@ -467,7 +489,9 @@ const getReferenceLabel = (reference) => {
     opening_balance_manual: 'رصيد افتتاحي يدوي',
     opening_balance_bulk: 'رصيد افتتاحي دفعي',
     opening_balance_reversal: 'عكس رصيد افتتاحي',
-    initial_stock: 'إدخال مخزون أولي'
+    initial_stock: 'إدخال مخزون أولي',
+    adjustment: 'تسوية مخزون',
+    inventory_adjustment: 'تسوية مخزون'
   };
   const label = labels[kind] || 'مستند';
   return idParts.length ? `${label} #${idParts.join('#')}` : label;
