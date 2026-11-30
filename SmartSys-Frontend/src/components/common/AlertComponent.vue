@@ -9,11 +9,14 @@
       ></div>
       
       <div 
+        ref="dialogRef"
         class="relative bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full overflow-hidden transform transition-all duration-200 font-sans antialiased text-slate-900"
         :class="modalScale"
         dir="rtl"
         role="dialog"
         aria-modal="true"
+        :aria-label="title || 'تنبيه'"
+        tabindex="-1"
       >
         <div class="p-6">
           <div class="flex items-start gap-4">
@@ -86,6 +89,8 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+
+const dialogRef = ref(null)
 
 const props = defineProps({
   isVisible: {
@@ -194,6 +199,7 @@ watch(() => props.isVisible, (newValue) => {
     animationState.value = 'enter'
     setTimeout(() => {
       animationState.value = 'active'
+      dialogRef.value?.focus()
     }, 30)
   } else {
     animationState.value = 'exit'

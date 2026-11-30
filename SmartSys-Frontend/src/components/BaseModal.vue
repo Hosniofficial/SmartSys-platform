@@ -26,7 +26,14 @@
         :style="overlayStyle"
         @click.self="closeOnClickOutside && $emit('close')"
       >
-        <div :class="contentClass">
+        <div
+          ref="dialogRef"
+          :class="contentClass"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="ariaLabel"
+          tabindex="-1"
+        >
           <div v-if="$slots.header || showCloseButton" :class="headerClass">
             <slot name="header"></slot>
             <button 
@@ -53,7 +60,7 @@
 </template>
 
 <script setup>
-import { computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, nextTick, watch, onMounted, onBeforeUnmount } from 'vue'
 
 // ✅ تعطيل الـ automatic attribute inheritance لأن المكون يستخدم Teleport
 defineOptions({
@@ -97,10 +104,17 @@ const props = defineProps({
     type: String,
     default: 'start',
     validator: (value) => ['start', 'center', 'end'].includes(value)
+  },
+  ariaLabel: {
+    type: String,
+    default: 'نافذة منبثقة'
   }
 })
 
 const emit = defineEmits(['close'])
+const dialogRef = ref(null)
+let previousBodyOverflow = ''
+let previousFocusedElement = null
 
 // حساب classes ديناميكياً
 const overlayClass = computed(() => [
@@ -154,22 +168,53 @@ const handleEscape = (e) => {
   }
 }
 
+const handleFocusTrap = (event) => {
+  if (!props.show || event.key !== 'Tab' || !dialogRef.value) return
+
+  const focusable = dialogRef.value.querySelectorAll(
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  )
+  if (!focusable.length) {
+    event.preventDefault()
+    dialogRef.value.focus()
+    return
+  }
+
+  const first = focusable[0]
+  const last = focusable[focusable.length - 1]
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault()
+    first.focus()
+  }
+}
+
 // منع التمرير في الخلفية عند فتح Modal
 watch(() => props.show, (newVal) => {
   if (newVal) {
+    previousFocusedElement = document.activeElement
+    previousBodyOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
+    nextTick(() => dialogRef.value?.focus())
   } else {
-    document.body.style.overflow = ''
+    document.body.style.overflow = previousBodyOverflow
+    if (previousFocusedElement instanceof HTMLElement) {
+      previousFocusedElement.focus()
+    }
   }
 })
 
 onMounted(() => {
   document.addEventListener('keydown', handleEscape)
+  document.addEventListener('keydown', handleFocusTrap)
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', handleEscape)
-  document.body.style.overflow = ''
+  document.removeEventListener('keydown', handleFocusTrap)
+  document.body.style.overflow = previousBodyOverflow
 })
 </script>
 

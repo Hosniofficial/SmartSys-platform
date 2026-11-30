@@ -21,6 +21,30 @@ final class BranchAccountCoverageTest extends TestCase
         );
     }
 
+    public function testSharedModalAndAlertComponentsExposeDialogAccessibility(): void
+    {
+        $baseModal = file_get_contents(dirname(__DIR__, 2) . '/SmartSys-Frontend/src/components/BaseModal.vue');
+        $alert = file_get_contents(dirname(__DIR__, 2) . '/SmartSys-Frontend/src/components/common/AlertComponent.vue');
+        self::assertNotFalse($baseModal);
+        self::assertNotFalse($alert);
+        self::assertStringContainsString('role="dialog"', $baseModal);
+        self::assertStringContainsString('aria-modal="true"', $baseModal);
+        self::assertStringContainsString('handleFocusTrap', $baseModal);
+        self::assertStringContainsString('previousBodyOverflow', $baseModal);
+        self::assertStringContainsString('role="dialog"', $alert);
+        self::assertStringContainsString('aria-modal="true"', $alert);
+        self::assertStringContainsString('dialogRef.value?.focus()', $alert);
+    }
+
+    public function testGlobalToastBridgeIsMountedFromApp(): void
+    {
+        $app = file_get_contents(dirname(__DIR__, 2) . '/SmartSys-Frontend/src/App.vue');
+        self::assertNotFalse($app);
+        self::assertStringContainsString('window.showToast =', $app);
+        self::assertStringContainsString('uiStore.addToast', $app);
+        self::assertStringContainsString('delete window.showToast', $app);
+    }
+
     public function testAccountingCoverageUiShowsActiveAndInactiveSeparately(): void
     {
         $source = file_get_contents(dirname(__DIR__, 2) . '/SmartSys-Frontend/src/views/reports/AccountingReports.vue');

@@ -41,7 +41,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import Layout from './components/layout/Layout.vue'
 import GlobalLoader from './components/ui/GlobalLoader.vue'
@@ -49,9 +49,23 @@ import GlobalToasts from './components/ui/GlobalToasts.vue'
 import AlertService from './services/AlertService'
 import { alertState } from './services/AlertService'
 import AlertComponent from './components/common/AlertComponent.vue'
+import { useUiStore } from './stores/ui/uiStore'
 
 const router = useRouter()
 const route = useRoute()
+const uiStore = useUiStore()
+
+onMounted(() => {
+  window.showToast = (message, type = 'success', duration = 2000) => {
+    uiStore.addToast(message, type, duration)
+  }
+})
+
+onBeforeUnmount(() => {
+  if (typeof window !== 'undefined') {
+    delete window.showToast
+  }
+})
 
 const showLayout = computed(() => {
   const publicRoutes = [
