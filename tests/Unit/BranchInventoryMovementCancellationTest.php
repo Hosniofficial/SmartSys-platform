@@ -25,15 +25,16 @@ final class BranchInventoryMovementCancellationTest extends TestCase
             id INTEGER PRIMARY KEY, tenant_id INTEGER, product_id INTEGER,
             branch_from INTEGER, branch_to INTEGER, quantity REAL,
             unit_cost REAL, total_cost REAL, movement_type TEXT, movement_date TEXT,
-            reference_type TEXT, reference_id INTEGER, notes TEXT
+            reference_type TEXT, reference_id INTEGER, notes TEXT,
+            serial TEXT, batch_number TEXT, expiry_date TEXT
         )');
         $db->exec("INSERT INTO products VALUES (7, 4, 'منتج 2', 1000)");
         $db->exec("INSERT INTO branches VALUES (4, 'فرع الاختبار')");
         $db->exec('INSERT INTO branch_products VALUES (4, 4, 7, 10, 10000)');
         $db->exec("INSERT INTO inventory_transactions VALUES
-            (1, 4, 7, NULL, 4, 10, 1000, 10000, 'initial_stock', '2026-09-30 10:00:00', 'initial_stock', 0, NULL),
-            (2, 4, 7, 4, NULL, 1, 1000, 1000, 'out', '2026-10-01 11:00:00', 'sale', 11, NULL),
-            (3, 4, 7, NULL, 4, 1, 1000, 1000, 'sale_cancel', '2026-10-01 11:01:00', 'sale', 11, NULL)");
+            (1, 4, 7, NULL, 4, 10, 1000, 10000, 'initial_stock', '2026-09-30 10:00:00', 'initial_stock', 0, NULL, NULL, NULL, NULL),
+            (2, 4, 7, 4, NULL, 1, 1000, 1000, 'out', '2026-10-01 11:00:00', 'sale', 11, NULL, NULL, NULL, NULL),
+            (3, 4, 7, NULL, 4, 1, 1000, 1000, 'sale_cancel', '2026-10-01 11:01:00', 'sale', 11, NULL, NULL, NULL, NULL)");
 
         $request = (new ServerRequestFactory())
             ->createServerRequest('GET', '/api/v1/branches/reports/inventory/movements')

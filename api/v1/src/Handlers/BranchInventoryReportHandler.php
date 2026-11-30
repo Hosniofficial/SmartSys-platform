@@ -36,6 +36,9 @@ class BranchInventoryReportHandler extends BaseHandler
         if ($ref === 'transfer' && in_array($movement, ['transfer_out', 'transfer_in'], true)) {
             return $movement;
         }
+        if ($ref === 'initial_stock' || $movement === 'initial_stock') {
+            return 'initialStock';
+        }
         if ($ref === 'opening_balance_reversal') {
             return $ref;
         }
@@ -146,7 +149,7 @@ class BranchInventoryReportHandler extends BaseHandler
             SELECT it.id,
                    it.movement_date AS date,
                    it.reference_type, it.reference_id, it.movement_type,
-                   it.quantity, it.notes,
+                   it.quantity, it.notes, it.serial, it.batch_number, it.expiry_date,
                    p.id AS product_id, p.name AS product,
                    branch_from.name AS branch_from_name,
                    branch_to.name AS branch_to_name,
@@ -231,6 +234,9 @@ class BranchInventoryReportHandler extends BaseHandler
                 'type'      => $this->normalizeMovementType((string) $r['reference_type'], (string) $r['movement_type']),
                 'from_branch' => $r['branch_from_name'],
                 'to_branch'   => $r['branch_to_name'],
+                'serial'      => $r['serial'],
+                'batch_number' => $r['batch_number'],
+                'expiry_date'  => $r['expiry_date'],
                 'in'        => $inQty,
                 'out'       => $outQty,
                 'balance'   => $productBalance,

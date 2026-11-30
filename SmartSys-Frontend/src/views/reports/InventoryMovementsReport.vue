@@ -162,11 +162,12 @@
                   الصنف
                   <i v-if="sortKey === 'product'" class="fas" :class="sortOrder === 'asc' ? 'fa-sort-up' : 'fa-sort-down'" style="font-size: 8px;"></i>
                 </th>
+                <th class="px-4 py-4">السيريال / الدفعة والصلاحية</th>
                 <th class="px-4 py-4">مسار التحويل</th>
                 <th class="px-4 py-4 text-center">النوع</th>
                 <th class="px-4 py-4 text-center">وارد (+)</th>
                 <th class="px-4 py-4 text-center">منصرف (-)</th>
-                <th class="px-4 py-4 text-center">الرصيد التراكمي للصنف</th>
+                <th class="px-4 py-4 text-center" title="الرصيد المتراكم بعد تسجيل هذه الحركة">الرصيد بعد الحركة</th>
                 <th class="px-4 py-4 text-left">القيمة</th>
                 <th class="px-6 py-4">البيان</th>
               </tr>
@@ -174,17 +175,17 @@
             <tbody class="divide-y divide-slate-100 font-medium text-xs">
               <template v-if="isLoading">
                 <tr v-for="n in 6" :key="n" class="animate-pulse">
-                  <td v-for="m in 10" :key="m" class="px-6 py-4"><div class="h-3 bg-slate-100 rounded w-full"></div></td>
+                  <td v-for="m in 11" :key="m" class="px-6 py-4"><div class="h-3 bg-slate-100 rounded w-full"></div></td>
                 </tr>
               </template>
               <tr v-else-if="!movements.length">
-                <td colspan="10" class="py-24 text-center text-slate-300">
+                <td colspan="11" class="py-24 text-center text-slate-300">
                    <i class="fas fa-boxes-stacked text-3xl mb-4 opacity-20"></i>
                    <p class="text-xs font-bold uppercase tracking-widest">لا توجد حركات مسجلة للفترة</p>
                 </td>
               </tr>
               <tr v-for="m in paginatedMovements" :key="m.id" class="hover:bg-blue-50/20 transition-all group border-r-2 border-r-transparent hover:border-r-blue-500">
-                <td class="px-6 py-4 text-[10px] font-mono font-bold text-slate-400 group-hover:text-slate-900 transition-colors">{{ formatDate(m.date) }}</td>
+                <td class="px-6 py-4 text-[10px] font-mono font-bold text-slate-400 group-hover:text-slate-900 transition-colors whitespace-nowrap">{{ formatDate(m.date, { hour: '2-digit', minute: '2-digit' }) }}</td>
                 <td class="px-4 py-4">
                   <router-link v-if="getReferenceRoute(m)" :to="getReferenceRoute(m)" class="text-blue-600 font-bold hover:underline decoration-blue-200">
                     {{ getReferenceLabel(m.reference) }}
@@ -192,6 +193,7 @@
                   <span v-else class="text-slate-400 font-mono text-[10px]">{{ getReferenceLabel(m.reference) }}</span>
                 </td>
                 <td class="px-4 py-4 text-slate-700 font-bold truncate max-w-[150px]">{{ m.product }}</td>
+                <td class="px-4 py-4 text-[10px] text-slate-500 whitespace-nowrap">{{ getMovementTrackingLabel(m) }}</td>
                 <td class="px-4 py-4 text-[10px] font-bold text-slate-500 whitespace-nowrap">
                   {{ getMovementRouteLabel(m) }}
                 </td>
@@ -314,6 +316,10 @@ const sortedMovements = computed(() => {
     if (sortKey.value === 'date') { vA = new Date(vA); vB = new Date(vB); }
     if (vA < vB) return sortOrder.value === 'asc' ? -1 : 1;
     if (vA > vB) return sortOrder.value === 'asc' ? 1 : -1;
+    if (sortKey.value === 'date') {
+      const idOrder = Number(a.id) - Number(b.id);
+      return sortOrder.value === 'asc' ? idOrder : -idOrder;
+    }
     return 0;
   });
 });
@@ -371,6 +377,7 @@ const exportCsv = () => {
     ['date', 'التاريخ'],
     ['reference', 'المرجع'],
     ['product', 'المنتج'],
+    ['tracking', 'السيريال / الدفعة والصلاحية'],
     ['route', 'مسار التحويل'],
     ['type', 'النوع'],
     ['in', 'وارد'],
@@ -383,7 +390,13 @@ const exportCsv = () => {
   const rows = [
     columns.map(([, label]) => escapeCsv(label)).join(','),
     ...sortedMovements.value.map((movement) => columns
-      .map(([key]) => escapeCsv(key === 'route' ? getMovementRouteLabel(movement) : formatMovementField(movement, key)))
+      .map(([key]) => escapeCsv(
+        key === 'route'
+          ? getMovementRouteLabel(movement)
+          : key === 'tracking'
+            ? getMovementTrackingLabel(movement)
+            : formatMovementField(movement, key)
+      ))
       .join(','))
   ];
   const blob = new Blob(['\uFEFF', rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
@@ -406,6 +419,8 @@ const getMovementTypeClass = (t) => ({
   sale_cancel: 'text-rose-600 border-rose-100 bg-rose-50',
   openingBalanceReversal: 'text-rose-600 border-rose-100 bg-rose-50',
   opening_balance_reversal: 'text-rose-600 border-rose-100 bg-rose-50',
+  initialStock: 'text-indigo-600 border-indigo-100 bg-indigo-50',
+  initial_stock: 'text-indigo-600 border-indigo-100 bg-indigo-50',
   return: 'text-amber-600 border-amber-100 bg-amber-50',
   adjustment: 'text-purple-600 border-purple-100 bg-purple-50',
   transferIn: 'text-cyan-700 border-cyan-100 bg-cyan-50',
@@ -431,6 +446,7 @@ const getMovementTypeLabel = (t) => ({
   opening_balance: 'رصيد افتتاحي',
   opening_balance_manual: 'رصيد افتتاحي يدوي',
   opening_balance_bulk: 'رصيد افتتاحي دفعي',
+  initial_stock: 'إدخال مخزون أولي',
   transfer_in: 'تحويل وارد',
   transfer_out: 'تحويل صادر'
 }[t] || 'حركة أخرى');
@@ -450,7 +466,8 @@ const getReferenceLabel = (reference) => {
     opening_balance: 'رصيد افتتاحي',
     opening_balance_manual: 'رصيد افتتاحي يدوي',
     opening_balance_bulk: 'رصيد افتتاحي دفعي',
-    opening_balance_reversal: 'عكس رصيد افتتاحي'
+    opening_balance_reversal: 'عكس رصيد افتتاحي',
+    initial_stock: 'إدخال مخزون أولي'
   };
   const label = labels[kind] || 'مستند';
   return idParts.length ? `${label} #${idParts.join('#')}` : label;
@@ -464,6 +481,11 @@ const getMovementRouteLabel = (movement) => {
   if (!['transferIn', 'transferOut', 'transfer_in', 'transfer_out'].includes(movement.type)) return '—';
   return `من ${movement.fromBranch || 'فرع المصدر'} إلى ${movement.toBranch || 'فرع الوجهة'}`;
 };
+const getMovementTrackingLabel = (movement) => [
+  movement.serial ? `سيريال: ${movement.serial}` : '',
+  movement.batchNumber ? `دفعة: ${movement.batchNumber}` : '',
+  movement.expiryDate ? `الصلاحية: ${movement.expiryDate}` : ''
+].filter(Boolean).join(' · ') || '—';
 const handleSort = (key) => { if (sortKey.value === key) sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'; else { sortKey.value = key; sortOrder.value = 'asc'; } };
 const setDateRange = (r) => { const end = new Date(); let start = new Date(); if (r === 'week') start.setDate(end.getDate() - 7); else start.setMonth(end.getMonth() - 1); endDate.value = getLocalDateISO(end); startDate.value = getLocalDateISO(start); };
 

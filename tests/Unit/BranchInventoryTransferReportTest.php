@@ -20,7 +20,8 @@ final class BranchInventoryTransferReportTest extends TestCase
         $db->exec('CREATE TABLE inventory_transactions (
             id INTEGER PRIMARY KEY, tenant_id INTEGER, movement_date TEXT, reference_type TEXT,
             reference_id INTEGER, movement_type TEXT, quantity REAL, notes TEXT, product_id INTEGER,
-            unit_cost REAL, branch_from INTEGER, branch_to INTEGER
+            unit_cost REAL, branch_from INTEGER, branch_to INTEGER,
+            serial TEXT, batch_number TEXT, expiry_date TEXT
         )');
         $db->exec('CREATE TABLE branch_products (
             tenant_id INTEGER, branch_id INTEGER, product_id INTEGER, quantity REAL, quantity_cost REAL
@@ -29,15 +30,20 @@ final class BranchInventoryTransferReportTest extends TestCase
         $db->exec("INSERT INTO branches VALUES (1, 'Source'), (2, 'Destination')");
         $db->exec("INSERT INTO branch_products VALUES (4, 1, 7, 7, 35), (4, 2, 7, 3, 15)");
         $db->exec("INSERT INTO inventory_transactions VALUES
-            (1, 4, '2026-11-01 09:00:00', 'opening_balance', 1, 'in', 10, 'Opening stock', 7, 5, NULL, 1),
-            (2, 4, '2026-11-02 09:00:00', 'transfer', 17, 'transfer_out', 3, 'Transfer out', 7, 5, 1, 2),
-            (3, 4, '2026-11-02 09:00:00', 'transfer', 17, 'transfer_in', 3, 'Transfer in', 7, 5, 1, 2)");
+            (1, 4, '2026-11-01 09:00:00', 'initial_stock', 1, 'initial_stock', 10, 'Opening stock', 7, 5, NULL, 1, NULL, 'OPEN-01', '2027-11-01'),
+            (2, 4, '2026-11-02 09:00:00', 'transfer', 17, 'transfer_out', 3, 'Transfer out', 7, 5, 1, 2, NULL, NULL, NULL),
+            (3, 4, '2026-11-02 09:00:00', 'transfer', 17, 'transfer_in', 3, 'Transfer in', 7, 5, 1, 2, NULL, NULL, NULL)");
 
         $handler = new BranchInventoryReportHandler($db);
         $source = $this->fetchReport($handler, ['branch_id' => 1]);
         $destination = $this->fetchReport($handler, ['branch_id' => 2]);
         $tenantTransfers = $this->fetchReport($handler, ['type' => 'transfer']);
         $tenantAll = $this->fetchReport($handler);
+        $openingStock = $this->fetchReport($handler, [
+            'start_date' => '2026-11-01',
+            'end_date' => '2026-11-01',
+            'branch_id' => 1,
+        ]);
 
         self::assertCount(1, $source['items']);
         self::assertSame('transfer_out', $source['items'][0]['type']);
@@ -55,6 +61,9 @@ final class BranchInventoryTransferReportTest extends TestCase
 
         self::assertCount(2, $tenantTransfers['items']);
         self::assertEquals(10.0, $tenantAll['finalBalance']);
+        self::assertSame('initialStock', $openingStock['items'][0]['type']);
+        self::assertSame('OPEN-01', $openingStock['items'][0]['batchNumber']);
+        self::assertSame('2027-11-01', $openingStock['items'][0]['expiryDate']);
     }
 
     private function fetchReport(BranchInventoryReportHandler $handler, array $filters = []): array

@@ -55,7 +55,8 @@ final class BranchInventoryMovementLocalizationTest extends TestCase
         $db->exec('CREATE TABLE inventory_transactions (
             id INTEGER PRIMARY KEY, tenant_id INTEGER, movement_date TEXT, reference_type TEXT,
             reference_id INTEGER, movement_type TEXT, quantity REAL, notes TEXT, product_id INTEGER,
-            unit_cost REAL, branch_from INTEGER, branch_to INTEGER
+            unit_cost REAL, branch_from INTEGER, branch_to INTEGER,
+            serial TEXT, batch_number TEXT, expiry_date TEXT
         )');
         $db->exec('CREATE TABLE branch_products (
             tenant_id INTEGER, branch_id INTEGER, product_id INTEGER, quantity REAL, quantity_cost REAL
@@ -64,15 +65,15 @@ final class BranchInventoryMovementLocalizationTest extends TestCase
         $db->exec("INSERT INTO branches VALUES (2, 'الفرع الرئيسي')");
         $db->exec("INSERT INTO branch_products VALUES (5, 2, 1, 4, 400)");
         $db->exec("INSERT INTO inventory_transactions VALUES
-            (1, 5, '2026-11-01 09:00:00', 'sale', 42, 'out', 1, NULL, 1, 100, 2, NULL),
-            (2, 5, '2026-11-01 10:00:00', 'purchase', 11, 'in', 2, '', 1, 100, NULL, 2),
-            (3, 5, '2026-11-01 11:00:00', 'return', 7, 'in', 1, 'Return stock movement', 1, 100, NULL, 2),
+            (1, 5, '2026-11-01 09:00:00', 'sale', 42, 'out', 1, NULL, 1, 100, 2, NULL, NULL, NULL, NULL),
+            (2, 5, '2026-11-01 10:00:00', 'purchase', 11, 'in', 2, '', 1, 100, NULL, 2, NULL, NULL, NULL),
+            (3, 5, '2026-11-01 11:00:00', 'return', 7, 'in', 1, 'Return stock movement', 1, 100, NULL, 2, NULL, NULL, NULL),
             (4, 5, '2026-11-01 12:00:00', 'opening_balance_bulk', 9, 'opening_balance_bulk', 3,
-             'Opening balance commit @ 2026-11-01 12:00:00', 1, 100, NULL, 2),
-            (5, 5, '2026-11-01 13:00:00', 'adjustment', 3, 'adjustment_in', 1, 'مراجعة يدوية', 1, 100, NULL, 2),
-            (6, 5, '2026-11-01 14:00:00', 'opening_balance_reversal', 2, 'adjustment_out', 1, NULL, 1, 100, 2, NULL),
-            (7, 5, '2026-11-01 15:00:00', 'purchase', 11, 'out', -2, NULL, 1, 100, 2, NULL),
-            (8, 5, '2026-11-01 16:00:00', 'sale', 42, 'sale_cancel', 1, NULL, 1, 100, NULL, 2)");
+             'Opening balance commit @ 2026-11-01 12:00:00', 1, 100, NULL, 2, NULL, NULL, NULL),
+            (5, 5, '2026-11-01 13:00:00', 'adjustment', 3, 'adjustment_in', 1, 'مراجعة يدوية', 1, 100, NULL, 2, NULL, NULL, NULL),
+            (6, 5, '2026-11-01 14:00:00', 'opening_balance_reversal', 2, 'adjustment_out', 1, NULL, 1, 100, 2, NULL, NULL, NULL, NULL),
+            (7, 5, '2026-11-01 15:00:00', 'purchase', 11, 'out', -2, NULL, 1, 100, 2, NULL, NULL, NULL, NULL),
+            (8, 5, '2026-11-01 16:00:00', 'sale', 42, 'sale_cancel', 1, NULL, 1, 100, NULL, 2, NULL, NULL, NULL)");
 
         $request = (new ServerRequestFactory())
             ->createServerRequest('GET', '/api/v1/branches/reports/inventory/movements')
