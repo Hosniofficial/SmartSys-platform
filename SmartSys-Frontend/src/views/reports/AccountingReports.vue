@@ -159,10 +159,14 @@
             </div>
 
             <div v-if="coverage" class="space-y-6">
-              <div class="grid grid-cols-2 gap-4">
+              <div class="grid grid-cols-3 gap-3">
                  <div class="p-4 bg-slate-50 border border-slate-100 rounded-lg text-center">
-                    <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">المواقع</p>
-                    <p class="text-xl font-bold text-slate-900">{{ coverage.totalBranches }}</p>
+                    <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">نشطة</p>
+                    <p class="text-xl font-bold text-slate-900">{{ coverage.activeCount ?? coverage.totalBranches }}</p>
+                 </div>
+                 <div class="p-4 bg-slate-50 border border-slate-100 rounded-lg text-center">
+                    <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">معطلة</p>
+                    <p class="text-xl font-bold text-slate-500">{{ coverage.inactiveCount ?? 0 }}</p>
                  </div>
                  <div :class="[coverage.missingCount > 0 ? 'bg-rose-50 border-rose-100 text-rose-600' : 'bg-emerald-50 border-emerald-100 text-emerald-600']" class="p-4 border rounded-lg text-center">
                     <p class="text-[9px] font-bold uppercase tracking-widest mb-1">غير مرتبطة</p>

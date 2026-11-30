@@ -318,11 +318,22 @@ class BranchInventoryReportHandler extends BaseHandler
             $branchId === null
                 ? $stmtAll->execute([$tenantId])
                 : $stmtAll->execute([$tenantId, $branchId]);
-            $all           = $stmtAll->fetchAll(PDO::FETCH_ASSOC) ?: [];
-            $totalBranches = count($all);
+            $all = $stmtAll->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            $activeBranches = array_values(array_filter(
+                $all,
+                fn ($branch) => (int) ($branch['active'] ?? 0) === 1
+            ));
+            $inactiveBranches = array_values(array_filter(
+                $all,
+                fn ($branch) => (int) ($branch['active'] ?? 0) !== 1
+            ));
+            $totalBranches = count($activeBranches);
 
-            $missingBranches = array_values(array_filter($all, fn ($b) => empty($b['account_id']) || (int)$b['account_id'] === 0));
-            $missingCount    = count($missingBranches);
+            $missingBranches = array_values(array_filter(
+                $activeBranches,
+                fn ($branch) => empty($branch['account_id']) || (int) $branch['account_id'] === 0
+            ));
+            $missingCount = count($missingBranches);
 
             return $this->successResponse($response, [
                 'missing_branches' => $missingBranches,
@@ -330,6 +341,10 @@ class BranchInventoryReportHandler extends BaseHandler
                 'branches_without_account' => $missingBranches,
                 'count'          => $missingCount,
                 'total_branches' => $totalBranches,
+                'active_branches' => $activeBranches,
+                'active_count' => count($activeBranches),
+                'inactive_branches' => $inactiveBranches,
+                'inactive_count' => count($inactiveBranches),
                 'coverage_pct'   => $totalBranches > 0
                     ? round((($totalBranches - $missingCount) / $totalBranches) * 100, 1)
                     : 100,
