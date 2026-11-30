@@ -689,13 +689,92 @@ class SalesAnalyticsHandler extends BaseHandler
             }
             $periodAvgInvoice = $periodOrders > 0 ? $periodRevenue / $periodOrders : 0.0;
 
-            $stmt = $this->db->prepare("SELECT p.id, p.name, p.product_code, COUNT(DISTINCT s.id) as order_count, SUM(si.quantity) as total_quantity, SUM(COALESCE(si.net_total, si.quantity * si.sale_price)) as total_revenue FROM sales s JOIN sales_items si ON si.sale_id = s.id AND si.tenant_id = s.tenant_id JOIN products p ON p.id = si.product_id AND p.tenant_id = si.tenant_id {$clauseSales} GROUP BY p.id, p.name, p.product_code ORDER BY total_quantity DESC LIMIT 10");
-            $stmt->execute($paramsSales);
-            $topProducts = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $rankingReturnWhere = [
+                "r.return_type = 'sale'",
+                "LOWER(COALESCE(r.status, '')) NOT IN ('canceled', 'cancelled', 'rejected')",
+                'r.tenant_id = ?',
+            ];
+            $rankingReturnParams = [$tenantId];
+            if ($hasStartDate) {
+                $rankingReturnWhere[] = 'r.created_at >= ?';
+                $rankingReturnParams[] = $from;
+            }
+            if ($hasEndDate) {
+                $rankingReturnWhere[] = 'r.created_at < ?';
+                $rankingReturnParams[] = $toExclusive;
+            }
+            if (!empty($posIds)) {
+                $rankingReturnWhere[] = 'r.branch_id IN (' . implode(',', array_fill(0, count($posIds), '?')) . ')';
+                array_push($rankingReturnParams, ...$posIds);
+            }
+            if (!empty($filters['product_id'])) {
+                $rankingReturnWhere[] = 'ri.product_id = ?';
+                $rankingReturnParams[] = $filters['product_id'];
+            }
+            if (!empty($filters['category_id'])) {
+                $rankingReturnWhere[] = 'p.category_id = ?';
+                $rankingReturnParams[] = $filters['category_id'];
+            }
+            if ($paymentKind) {
+                $rankingReturnWhere[] = "EXISTS (
+                    SELECT 1
+                    FROM sales rs
+                    WHERE rs.id = r.sale_id
+                      AND rs.tenant_id = r.tenant_id
+                      AND EXISTS (
+                          SELECT 1
+                          FROM payments pmt
+                          LEFT JOIN payment_methods pm ON pm.id = pmt.payment_method_id AND pm.tenant_id = rs.tenant_id
+                          WHERE pmt.sale_id = rs.id
+                            AND pmt.is_draft = 0
+                            AND pmt.status = 'completed'
+                            AND LOWER(pm.kind) = ?
+                      )
+                )";
+                $rankingReturnParams[] = $paymentKind;
+            }
 
-            $stmt = $this->db->prepare("SELECT c.id, c.name, COUNT(DISTINCT s.id) as order_count, SUM(si.quantity) as total_quantity, SUM(COALESCE(si.net_total, si.quantity * si.sale_price)) as total_revenue FROM sales s JOIN sales_items si ON si.sale_id = s.id AND si.tenant_id = s.tenant_id JOIN products p ON p.id = si.product_id AND p.tenant_id = si.tenant_id JOIN categories c ON c.id = p.category_id {$clauseSales} GROUP BY c.id, c.name ORDER BY total_quantity DESC");
+            $stmt = $this->db->prepare("SELECT p.id AS product_id, p.category_id, SUM(ri.quantity) AS returned_quantity, SUM(COALESCE(ri.subtotal, ri.quantity * ri.unit_price - COALESCE(ri.discount_amount, 0))) AS returned_revenue FROM returns r JOIN return_items ri ON ri.return_id = r.id AND ri.tenant_id = r.tenant_id JOIN products p ON p.id = ri.product_id AND p.tenant_id = ri.tenant_id WHERE " . implode(' AND ', $rankingReturnWhere) . " GROUP BY p.id, p.category_id");
+            $stmt->execute($rankingReturnParams);
+            $returnedByProduct = [];
+            $returnedByCategory = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+                $returnedByProduct[(int) $row['product_id']] = [
+                    'quantity' => (float) $row['returned_quantity'],
+                    'revenue' => (float) $row['returned_revenue'],
+                ];
+                if ($row['category_id'] !== null) {
+                    $categoryId = (int) $row['category_id'];
+                    if (!isset($returnedByCategory[$categoryId])) {
+                        $returnedByCategory[$categoryId] = ['quantity' => 0.0, 'revenue' => 0.0];
+                    }
+                    $returnedByCategory[$categoryId]['quantity'] += (float) $row['returned_quantity'];
+                    $returnedByCategory[$categoryId]['revenue'] += (float) $row['returned_revenue'];
+                }
+            }
+
+            $stmt = $this->db->prepare("SELECT p.id, p.name, p.product_code, COUNT(DISTINCT s.id) as order_count, SUM(si.quantity) as total_quantity, SUM(COALESCE(si.net_total, si.quantity * si.sale_price)) as total_revenue FROM sales s JOIN sales_items si ON si.sale_id = s.id AND si.tenant_id = s.tenant_id JOIN products p ON p.id = si.product_id AND p.tenant_id = si.tenant_id {$clauseSales} GROUP BY p.id, p.name, p.product_code");
             $stmt->execute($paramsSales);
-            $topCategories = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $topProducts = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            foreach ($topProducts as &$product) {
+                $returned = $returnedByProduct[(int) $product['id']] ?? ['quantity' => 0.0, 'revenue' => 0.0];
+                $product['total_quantity'] = (float) $product['total_quantity'] - $returned['quantity'];
+                $product['total_revenue'] = round((float) $product['total_revenue'] - $returned['revenue'], 2);
+            }
+            unset($product);
+            usort($topProducts, static fn (array $a, array $b): int => (float) $b['total_quantity'] <=> (float) $a['total_quantity']);
+            $topProducts = array_slice($topProducts, 0, 10);
+
+            $stmt = $this->db->prepare("SELECT c.id, c.name, COUNT(DISTINCT s.id) as order_count, SUM(si.quantity) as total_quantity, SUM(COALESCE(si.net_total, si.quantity * si.sale_price)) as total_revenue FROM sales s JOIN sales_items si ON si.sale_id = s.id AND si.tenant_id = s.tenant_id JOIN products p ON p.id = si.product_id AND p.tenant_id = si.tenant_id JOIN categories c ON c.id = p.category_id {$clauseSales} GROUP BY c.id, c.name");
+            $stmt->execute($paramsSales);
+            $topCategories = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            foreach ($topCategories as &$category) {
+                $returned = $returnedByCategory[(int) $category['id']] ?? ['quantity' => 0.0, 'revenue' => 0.0];
+                $category['total_quantity'] = (float) $category['total_quantity'] - $returned['quantity'];
+                $category['total_revenue'] = round((float) $category['total_revenue'] - $returned['revenue'], 2);
+            }
+            unset($category);
+            usort($topCategories, static fn (array $a, array $b): int => (float) $b['total_quantity'] <=> (float) $a['total_quantity']);
 
             $stmt = $this->db->prepare("SELECT COALESCE(SUM(COALESCE(s.net_total_amount, s.total_amount)),0) AS total_sales_amount, COALESCE(SUM(s.tax_amount),0) AS total_tax_amount, COALESCE(SUM(COALESCE(s.net_total_amount, s.total_amount) + s.tax_amount),0) AS grand_total FROM sales s {$clauseSales}");
             $stmt->execute($paramsSales);

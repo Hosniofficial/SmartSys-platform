@@ -35,15 +35,21 @@ final class SalesAnalyticsReturnScopeTest extends TestCase
             id, tenant_id, return_type, created_at, return_date, total_amount,
             tax_amount, grand_total, sale_id, status
         ) VALUES (2, 3, 'sale', '2026-09-28 16:00:00', '2026-09-28', 300, 0, 300, 7, 'approved')");
-        $db->exec('INSERT INTO return_items VALUES (2, 2, 3, 6, NULL, 7, 0.3, 1000)');
+        $db->exec('INSERT INTO return_items (
+            id, return_id, tenant_id, product_id, sale_id, unit_id, quantity, unit_price
+        ) VALUES (2, 2, 3, 6, NULL, 7, 0.3, 1000)');
 
-        $data = $this->analyze($db);
+        $data = $this->analyze($db, ['payment_kind' => 'cash']);
 
         self::assertEquals(300, $data['totalReturnsAmount']);
         self::assertEquals(1200, $data['netGrandTotal']);
         self::assertEquals(300, $data['returnsCogs']);
         self::assertEquals(700, $data['netCogs']);
         self::assertEquals(500, $data['grossProfit']);
+        self::assertEquals(0.7, $data['topProducts'][0]['totalQuantity']);
+        self::assertEquals(1200, $data['topProducts'][0]['totalRevenue']);
+        self::assertEquals(0.7, $data['topCategories'][0]['totalQuantity']);
+        self::assertEquals(1200, $data['topCategories'][0]['totalRevenue']);
     }
 
     public function testFullyReturnedSaleIsIncludedInGrossTotalsBeforeReturnIsDeducted(): void
@@ -54,7 +60,9 @@ final class SalesAnalyticsReturnScopeTest extends TestCase
             id, tenant_id, return_type, created_at, return_date, total_amount,
             tax_amount, grand_total, sale_id, status
         ) VALUES (2, 3, 'sale', '2026-09-28 16:00:00', '2026-09-28', 1500, 0, 1500, 7, 'approved')");
-        $db->exec('INSERT INTO return_items VALUES (2, 2, 3, 6, 7, 7, 1, 1500)');
+        $db->exec('INSERT INTO return_items (
+            id, return_id, tenant_id, product_id, sale_id, unit_id, quantity, unit_price
+        ) VALUES (2, 2, 3, 6, 7, 7, 1, 1500)');
         $db->exec("INSERT INTO inventory_transactions (
             tenant_id, product_id, unit_id, quantity, total_cost, movement_type, reference_type, reference_id
         ) VALUES (3, 6, 7, 1, 1000, 'in', 'return', 2)");
@@ -68,6 +76,10 @@ final class SalesAnalyticsReturnScopeTest extends TestCase
         self::assertEquals(1000, $data['returnsCogs']);
         self::assertEquals(0, $data['netCogs']);
         self::assertEquals(0, $data['grossProfit']);
+        self::assertEquals(0, $data['topProducts'][0]['totalQuantity']);
+        self::assertEquals(0, $data['topProducts'][0]['totalRevenue']);
+        self::assertEquals(0, $data['topCategories'][0]['totalQuantity']);
+        self::assertEquals(0, $data['topCategories'][0]['totalRevenue']);
 
         $request = (new ServerRequestFactory())
             ->createServerRequest('GET', '/api/v1/reports/sales/daily-summary')
@@ -93,7 +105,9 @@ final class SalesAnalyticsReturnScopeTest extends TestCase
             id, tenant_id, return_type, created_at, return_date, total_amount,
             tax_amount, grand_total, sale_id, status
         ) VALUES (2, 3, 'sale', '2026-09-28 16:00:00', '2026-09-28', 900, 0, 900, 7, 'approved')");
-        $db->exec('INSERT INTO return_items VALUES (2, 2, 3, 6, NULL, 7, 1, 900)');
+        $db->exec('INSERT INTO return_items (
+            id, return_id, tenant_id, product_id, sale_id, unit_id, quantity, unit_price
+        ) VALUES (2, 2, 3, 6, NULL, 7, 1, 900)');
         $db->exec("INSERT INTO inventory_transactions (
             tenant_id, product_id, unit_id, quantity, total_cost, movement_type, reference_type, reference_id
         ) VALUES (3, 6, 7, 1, 1000, 'in', 'return', 2)");
@@ -115,7 +129,9 @@ final class SalesAnalyticsReturnScopeTest extends TestCase
             id, tenant_id, return_type, created_at, return_date, total_amount,
             tax_amount, grand_total, sale_id, status
         ) VALUES (2, 3, 'sale', '2026-09-28 16:00:00', '2026-09-28', 300, 0, 300, 7, 'approved')");
-        $db->exec('INSERT INTO return_items VALUES (2, 2, 3, 6, 7, 7, 1, 300)');
+        $db->exec('INSERT INTO return_items (
+            id, return_id, tenant_id, product_id, sale_id, unit_id, quantity, unit_price
+        ) VALUES (2, 2, 3, 6, 7, 7, 1, 300)');
 
         $data = $this->analyze($db);
 
@@ -132,7 +148,9 @@ final class SalesAnalyticsReturnScopeTest extends TestCase
             id, tenant_id, return_type, created_at, return_date, total_amount,
             tax_amount, grand_total, sale_id, status
         ) VALUES (2, 3, 'sale', '2026-09-28 18:00:00', '2026-09-28', 900, 0, 900, 7, 'approved')");
-        $db->exec('INSERT INTO return_items VALUES (2, 2, 3, 6, 7, 7, 1, 900)');
+        $db->exec('INSERT INTO return_items (
+            id, return_id, tenant_id, product_id, sale_id, unit_id, quantity, unit_price
+        ) VALUES (2, 2, 3, 6, 7, 7, 1, 900)');
         $db->exec("INSERT INTO inventory_transactions (
             tenant_id, product_id, unit_id, quantity, total_cost, movement_type, reference_type, reference_id
         ) VALUES (3, 6, 7, 1, 1000, 'in', 'return', 2)");
@@ -297,16 +315,16 @@ final class SalesAnalyticsReturnScopeTest extends TestCase
         self::assertSame('2026-09-28 09:00:00', $approvedSale[0]['time'] ?? null);
     }
 
-    private function analyze(PDO $db): array
+    private function analyze(PDO $db, array $filters = []): array
     {
         $request = (new ServerRequestFactory())
             ->createServerRequest('GET', '/api/v1/analytics/sales')
             ->withAttribute('tenant_id', 3)
-            ->withQueryParams([
+            ->withQueryParams(array_merge([
                 'start_date' => '2026-09-21',
                 'end_date' => '2026-09-29',
                 'branch_id' => 4,
-            ]);
+            ], $filters));
 
         $response = (new SalesAnalyticsHandler($db))->analyzeSales($request, new Response());
         $decoded = json_decode((string) $response->getBody(), true);
@@ -356,7 +374,8 @@ final class SalesAnalyticsReturnScopeTest extends TestCase
         )');
         $db->exec('CREATE TABLE return_items (
             id INTEGER PRIMARY KEY, return_id INTEGER, tenant_id INTEGER, product_id INTEGER,
-            sale_id INTEGER NULL, unit_id INTEGER, quantity REAL, unit_price REAL
+            sale_id INTEGER NULL, unit_id INTEGER, quantity REAL, unit_price REAL,
+            subtotal REAL, discount_amount REAL
         )');
         $db->exec('CREATE TABLE inventory_transactions (
             id INTEGER PRIMARY KEY, tenant_id INTEGER, product_id INTEGER, unit_id INTEGER,
@@ -381,7 +400,9 @@ final class SalesAnalyticsReturnScopeTest extends TestCase
             id, tenant_id, return_type, created_at, return_date, total_amount,
             tax_amount, grand_total, sale_id, status
         ) VALUES (1, 3, 'purchase', '2026-09-27 12:00:00', '2026-09-27', 10000, 0, 10000, NULL, 'approved')");
-        $db->exec('INSERT INTO return_items VALUES (1, 1, 3, 6, NULL, 7, 10, 1000)');
+        $db->exec('INSERT INTO return_items (
+            id, return_id, tenant_id, product_id, sale_id, unit_id, quantity, unit_price
+        ) VALUES (1, 1, 3, 6, NULL, 7, 10, 1000)');
         $db->exec("INSERT INTO sales VALUES (
             7, 3, '2026-09-28 15:44:50', '2026-09-28', 4, NULL, 1500, 0, 5, 'paid'
         )");
