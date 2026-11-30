@@ -21,7 +21,19 @@ html {
   --app-brand: #2563eb;
   --app-brand-hover: #1d4ed8;
   --app-background: #f8fafc;
+  --app-surface-dark: #1e293b;
+  --app-surface-dark-muted: #334155;
 }
+
+/* Unified neutral surfaces: avoid excessive high-contrast "AI dashboard" panels. */
+.bg-slate-900 {
+  background-color: var(--app-surface-dark) !important;
+}
+
+.hover\:bg-black:hover {
+  background-color: var(--app-surface-dark-muted) !important;
+}
+
 
 html, body, #app {
   height: 100%;

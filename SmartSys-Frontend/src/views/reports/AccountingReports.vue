@@ -116,26 +116,24 @@
         </section>
 
         <aside class="lg:col-span-5 space-y-8">
-          <div class="bg-slate-900 rounded-xl p-8 text-white shadow-2xl relative overflow-hidden group border border-white/5">
-            <div class="absolute top-0 left-0 w-32 h-32 bg-blue-600/10 rounded-full -translate-x-12 -translate-y-12"></div>
+          <div class="bg-slate-900 rounded-xl p-6 text-white shadow-lg relative overflow-hidden border border-slate-700">
             
-            <h2 class="text-[10px] font-bold text-blue-400 uppercase tracking-[0.3em] mb-10 flex items-center gap-2 relative z-10">
-               <i class="fas fa-chart-line text-xs"></i> ملخص قائمة الدخل
+            <h2 class="text-sm font-bold text-white mb-6 flex items-center gap-2 relative z-10">
+               <i class="fas fa-chart-line text-sm text-blue-300"></i> ملخص قائمة الدخل
             </h2>
             
-            <div class="space-y-6 relative z-10">
+            <div class="space-y-4 relative z-10">
               <div class="flex justify-between items-center">
-                <span class="text-[11px] font-medium text-white/50 uppercase tracking-widest">إجمالي الإيرادات</span>
+                <span class="text-[12px] font-medium text-slate-300">إجمالي الإيرادات</span>
                 <span class="text-xl font-bold font-mono text-emerald-400">+{{ fmt(incomeStatement.revenues) }}</span>
               </div>
               <div class="flex justify-between items-center">
-                <span class="text-[11px] font-medium text-white/50 uppercase tracking-widest">إجمالي التكاليف (COGS)</span>
+                <span class="text-[12px] font-medium text-slate-300">إجمالي التكاليف</span>
                 <span class="text-xl font-bold font-mono text-rose-400">-{{ fmt(incomeStatement.expenses) }}</span>
               </div>
-              <div class="pt-6 border-t border-white/10 flex justify-between items-center">
+              <div class="pt-5 border-t border-slate-700 flex justify-between items-center">
                 <div class="flex flex-col">
-                  <span class="text-xs font-bold uppercase tracking-widest text-blue-400">صافي الأرباح</span>
-                  <span class="text-[8px] font-bold text-white/20 uppercase tracking-tighter mt-1 leading-none">Net Comprehensive Income</span>
+                  <span class="text-sm font-bold text-white">صافي الأرباح</span>
                 </div>
                 <span class="text-3xl font-bold font-mono tracking-tighter" :class="incomeStatement.netIncome >= 0 ? 'text-emerald-500' : 'text-rose-500'">{{ fmt(incomeStatement.netIncome) }}</span>
               </div>

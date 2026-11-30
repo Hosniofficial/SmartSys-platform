@@ -167,12 +167,12 @@
     <BaseModal :show="showFormModal" @close="showFormModal = false" maxWidth="lg">
       <template #header>
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 bg-slate-900 rounded-lg flex items-center justify-center text-white shadow-lg shadow-slate-200">
+          <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white shadow-sm">
             <i :class="[selectedBranch ? 'fas fa-edit' : 'fas fa-plus', 'text-xs']"></i>
           </div>
           <div>
             <h3 class="text-sm font-bold text-slate-900 uppercase tracking-tight">{{ selectedBranch ? 'تحديث بيانات الفرع / المستودع' : 'إضافة فرع / مستودع' }}</h3>
-            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-[0.2em] mt-0.5">إدارة وتعديل الفروع والمستودعات</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">إدارة وتعديل الفروع والمستودعات</p>
 			</div>
         </div>
       </template>

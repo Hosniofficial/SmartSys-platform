@@ -60,7 +60,7 @@
           </div>
 
           <div class="shrink-0 pb-1">
-            <label class="flex items-center gap-3 px-5 h-11 bg-slate-900 text-white rounded-xl cursor-pointer hover:bg-black transition-all shadow-lg shadow-slate-200 border border-white/5 group">
+            <label class="flex items-center gap-3 px-5 h-11 bg-slate-800 text-white rounded-lg cursor-pointer hover:bg-slate-700 transition-all shadow-sm border border-slate-700 group">
               <div class="flex flex-col text-right">
                 <span class="text-[10px] font-bold uppercase tracking-widest text-blue-400">وضع المقارنة</span>
                 <span class="text-[8px] font-medium text-white/40">بالفترة السابقة المقابلة</span>

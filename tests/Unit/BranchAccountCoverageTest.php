@@ -45,6 +45,20 @@ final class BranchAccountCoverageTest extends TestCase
         self::assertStringContainsString('delete window.showToast', $app);
     }
 
+    public function testDarkPanelsUseAConsistentCalmerVisualScale(): void
+    {
+        $style = file_get_contents(dirname(__DIR__, 2) . '/SmartSys-Frontend/src/style.css');
+        $accounting = file_get_contents(dirname(__DIR__, 2) . '/SmartSys-Frontend/src/views/reports/AccountingReports.vue');
+        $branch = file_get_contents(dirname(__DIR__, 2) . '/SmartSys-Frontend/src/views/branches/BranchManagement.vue');
+        self::assertNotFalse($style);
+        self::assertNotFalse($accounting);
+        self::assertNotFalse($branch);
+        self::assertStringContainsString('--app-surface-dark: #1e293b', $style);
+        self::assertStringContainsString('ملخص قائمة الدخل', $accounting);
+        self::assertStringContainsString('bg-slate-900 rounded-xl p-6', $accounting);
+        self::assertStringContainsString('bg-blue-600 rounded-lg', $branch);
+    }
+
     public function testAccountingCoverageUiShowsActiveAndInactiveSeparately(): void
     {
         $source = file_get_contents(dirname(__DIR__, 2) . '/SmartSys-Frontend/src/views/reports/AccountingReports.vue');
