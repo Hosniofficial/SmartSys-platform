@@ -129,7 +129,7 @@ final class SalesVoidReportExclusionTest extends TestCase
         self::assertEquals(4000, $zeroBalanceBody['data']['revenue']['cogs']);
     }
 
-    public function testProfitLossExcludesCanceledSalesFromRevenueAndCogs(): void
+    public function testProfitLossExcludesCanceledSalesAndNetsReturnedSalesOnce(): void
     {
         $db = new PDO('sqlite::memory:');
         $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -141,7 +141,7 @@ final class SalesVoidReportExclusionTest extends TestCase
         )');
         $db->exec('CREATE TABLE sales_items (
             id INTEGER PRIMARY KEY, sale_id INTEGER, tenant_id INTEGER, product_id INTEGER,
-            quantity REAL, conversion_factor REAL, purchase_price REAL
+            unit_id INTEGER, quantity REAL, conversion_factor REAL, purchase_price REAL
         )');
         $db->exec('CREATE TABLE products (
             id INTEGER PRIMARY KEY, tenant_id INTEGER, product_type TEXT, purchase_price REAL
@@ -162,6 +162,10 @@ final class SalesVoidReportExclusionTest extends TestCase
             id INTEGER PRIMARY KEY, return_id INTEGER, tenant_id INTEGER, product_id INTEGER,
             unit_id INTEGER, quantity REAL, unit_price REAL
         )');
+        $db->exec('CREATE TABLE inventory_transactions (
+            id INTEGER PRIMARY KEY, tenant_id INTEGER, product_id INTEGER, unit_id INTEGER,
+            quantity REAL, total_cost REAL, movement_type TEXT, reference_type TEXT, reference_id INTEGER
+        )');
         $db->exec('CREATE TABLE cash_vouchers (
             id INTEGER PRIMARY KEY, tenant_id INTEGER, account_id INTEGER,
             type TEXT, amount REAL, date TEXT, status TEXT
@@ -172,12 +176,22 @@ final class SalesVoidReportExclusionTest extends TestCase
         $db->exec('INSERT INTO purchase_items VALUES (1, 1, 5, 1, 10, 10)');
         $db->exec("INSERT INTO sales VALUES
             (10, 5, '2026-10-01 10:00:00', '2026-10-01', 'pending_payment', 100, 0),
-            (11, 5, '2026-10-01 11:00:00', '2026-10-01', 'canceled', 100, 0)");
+            (11, 5, '2026-10-01 11:00:00', '2026-10-01', 'canceled', 100, 0),
+            (12, 5, '2026-10-01 12:00:00', '2026-10-01', 'returned', 100, 0)");
         $db->exec('ALTER TABLE sales ADD COLUMN net_total_amount REAL NULL');
-            $db->exec('ALTER TABLE sales ADD COLUMN approved_at TEXT NULL');
+        $db->exec('ALTER TABLE sales ADD COLUMN approved_at TEXT NULL');
         $db->exec('INSERT INTO sales_items VALUES
-            (1, 10, 5, 1, 1, 1, 10),
-            (2, 11, 5, 1, 1, 1, 10)');
+            (1, 10, 5, 1, 1, 1, 1, 10),
+            (2, 11, 5, 1, 1, 1, 1, 10),
+            (3, 12, 5, 1, 1, 1, 1, 10)');
+        $db->exec("INSERT INTO returns (
+            id, tenant_id, return_type, created_at, return_date, status, sale_id,
+            total_amount, tax_amount
+        ) VALUES (20, 5, 'sale', '2026-10-01 13:00:00', '2026-10-01', 'approved', 12, 100, 0)");
+        $db->exec("INSERT INTO return_items VALUES (1, 20, 5, 1, 1, 1, 100)");
+        $db->exec("INSERT INTO inventory_transactions VALUES (
+            1, 5, 1, 1, 1, 10, 'in', 'return', 20
+        )");
 
         $request = (new ServerRequestFactory())
             ->createServerRequest('GET', '/api/v1/reports/profit-loss')

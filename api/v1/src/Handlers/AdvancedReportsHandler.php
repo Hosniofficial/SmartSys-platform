@@ -69,7 +69,7 @@ class AdvancedReportsHandler extends BaseHandler
                 WHERE s.tenant_id = :tenant_id
                   AND " . SaleWorkflowPolicy::REPORT_DATE_SQL . " >= :from
                   AND " . SaleWorkflowPolicy::REPORT_DATE_SQL . " <  :to_exclusive
-                  AND LOWER(COALESCE(s.status, '')) NOT IN (" . SaleWorkflowPolicy::NON_REPORTABLE_STATUSES_SQL . ")
+                  AND LOWER(COALESCE(s.status, '')) NOT IN (" . SaleWorkflowPolicy::NON_REPORTABLE_STATUSES_EXCEPT_RETURNED_SQL . ")
                   {$salesBranchClause}
             ";
 
@@ -210,7 +210,7 @@ class AdvancedReportsHandler extends BaseHandler
                     WHERE s.tenant_id = :tenant_id
                       AND " . SaleWorkflowPolicy::REPORT_DATE_SQL . " >= :from
                       AND " . SaleWorkflowPolicy::REPORT_DATE_SQL . " < :to_exclusive
-                      AND LOWER(COALESCE(s.status, '')) NOT IN (" . SaleWorkflowPolicy::NON_REPORTABLE_STATUSES_SQL . ")
+                      AND LOWER(COALESCE(s.status, '')) NOT IN (" . SaleWorkflowPolicy::NON_REPORTABLE_STATUSES_EXCEPT_RETURNED_SQL . ")
                       {$salesBranchClause}
                 ");
                 $stmt->execute([
