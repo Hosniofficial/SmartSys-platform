@@ -49,6 +49,7 @@
                 <option value="sale_cancel">إلغاء بيع (وارد)</option>
                 <option value="return">مرتجعات</option>
                 <option value="adjustment">تسويات</option>
+                <option value="transfer">تحويلات داخلية</option>
               </select>
             </div>
 
@@ -161,6 +162,7 @@
                   الصنف
                   <i v-if="sortKey === 'product'" class="fas" :class="sortOrder === 'asc' ? 'fa-sort-up' : 'fa-sort-down'" style="font-size: 8px;"></i>
                 </th>
+                <th class="px-4 py-4">مسار التحويل</th>
                 <th class="px-4 py-4 text-center">النوع</th>
                 <th class="px-4 py-4 text-center">وارد (+)</th>
                 <th class="px-4 py-4 text-center">منصرف (-)</th>
@@ -172,11 +174,11 @@
             <tbody class="divide-y divide-slate-100 font-medium text-xs">
               <template v-if="isLoading">
                 <tr v-for="n in 6" :key="n" class="animate-pulse">
-                  <td v-for="m in 9" :key="m" class="px-6 py-4"><div class="h-3 bg-slate-100 rounded w-full"></div></td>
+                  <td v-for="m in 10" :key="m" class="px-6 py-4"><div class="h-3 bg-slate-100 rounded w-full"></div></td>
                 </tr>
               </template>
               <tr v-else-if="!movements.length">
-                <td colspan="9" class="py-24 text-center text-slate-300">
+                <td colspan="10" class="py-24 text-center text-slate-300">
                    <i class="fas fa-boxes-stacked text-3xl mb-4 opacity-20"></i>
                    <p class="text-xs font-bold uppercase tracking-widest">لا توجد حركات مسجلة للفترة</p>
                 </td>
@@ -190,6 +192,9 @@
                   <span v-else class="text-slate-400 font-mono text-[10px]">{{ getReferenceLabel(m.reference) }}</span>
                 </td>
                 <td class="px-4 py-4 text-slate-700 font-bold truncate max-w-[150px]">{{ m.product }}</td>
+                <td class="px-4 py-4 text-[10px] font-bold text-slate-500 whitespace-nowrap">
+                  {{ getMovementRouteLabel(m) }}
+                </td>
                 <td class="px-4 py-4 text-center">
                   <span :class="[getMovementTypeClass(m.type)]" class="px-2 py-0.5 rounded text-[9px] font-bold border">
                     {{ getMovementTypeLabel(m.type) }}
@@ -366,6 +371,7 @@ const exportCsv = () => {
     ['date', 'التاريخ'],
     ['reference', 'المرجع'],
     ['product', 'المنتج'],
+    ['route', 'مسار التحويل'],
     ['type', 'النوع'],
     ['in', 'وارد'],
     ['out', 'صادر'],
@@ -377,7 +383,7 @@ const exportCsv = () => {
   const rows = [
     columns.map(([, label]) => escapeCsv(label)).join(','),
     ...sortedMovements.value.map((movement) => columns
-      .map(([key]) => escapeCsv(formatMovementField(movement, key)))
+      .map(([key]) => escapeCsv(key === 'route' ? getMovementRouteLabel(movement) : formatMovementField(movement, key)))
       .join(','))
   ];
   const blob = new Blob(['\uFEFF', rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
@@ -393,7 +399,20 @@ const formatCurrency = formatCurrencyLocale;
 const formatNumber = formatNumberEnUS;
 const formatDate = (v, o = {}) => formatDateUsingNativeLocale(v, 'en-US', o);
 const movementValue = (mv) => (Number(mv.in || 0) - Number(mv.out || 0)) * Number(mv.cost || 0);
-const getMovementTypeClass = (t) => ({ purchase: 'text-emerald-600 border-emerald-100 bg-emerald-50', sale: 'text-blue-600 border-blue-100 bg-blue-50', saleCancel: 'text-rose-600 border-rose-100 bg-rose-50', openingBalanceReversal: 'text-rose-600 border-rose-100 bg-rose-50', return: 'text-amber-600 border-amber-100 bg-amber-50', adjustment: 'text-purple-600 border-purple-100 bg-purple-50' }[t] || 'text-slate-400 bg-slate-50 border-slate-100');
+const getMovementTypeClass = (t) => ({
+  purchase: 'text-emerald-600 border-emerald-100 bg-emerald-50',
+  sale: 'text-blue-600 border-blue-100 bg-blue-50',
+  saleCancel: 'text-rose-600 border-rose-100 bg-rose-50',
+  sale_cancel: 'text-rose-600 border-rose-100 bg-rose-50',
+  openingBalanceReversal: 'text-rose-600 border-rose-100 bg-rose-50',
+  opening_balance_reversal: 'text-rose-600 border-rose-100 bg-rose-50',
+  return: 'text-amber-600 border-amber-100 bg-amber-50',
+  adjustment: 'text-purple-600 border-purple-100 bg-purple-50',
+  transferIn: 'text-cyan-700 border-cyan-100 bg-cyan-50',
+  transfer_in: 'text-cyan-700 border-cyan-100 bg-cyan-50',
+  transferOut: 'text-violet-700 border-violet-100 bg-violet-50',
+  transfer_out: 'text-violet-700 border-violet-100 bg-violet-50',
+}[t] || 'text-slate-400 bg-slate-50 border-slate-100');
 const getMovementTypeLabel = (t) => ({
   purchase: 'مشتريات',
   sale: 'مبيعات',
@@ -404,7 +423,16 @@ const getMovementTypeLabel = (t) => ({
   openingBalance: 'رصيد افتتاحي',
   openingBalanceManual: 'رصيد افتتاحي يدوي',
   openingBalanceBulk: 'رصيد افتتاحي دفعي',
-  openingBalanceReversal: 'عكس رصيد افتتاحي'
+  openingBalanceReversal: 'عكس رصيد افتتاحي',
+  transferIn: 'تحويل وارد',
+  transferOut: 'تحويل صادر',
+  sale_cancel: 'إلغاء بيع',
+  opening_balance_reversal: 'عكس رصيد افتتاحي',
+  opening_balance: 'رصيد افتتاحي',
+  opening_balance_manual: 'رصيد افتتاحي يدوي',
+  opening_balance_bulk: 'رصيد افتتاحي دفعي',
+  transfer_in: 'تحويل وارد',
+  transfer_out: 'تحويل صادر'
 }[t] || 'حركة أخرى');
 const getReferenceLabel = (reference) => {
   if (!reference) return '—';
@@ -417,7 +445,12 @@ const getReferenceLabel = (reference) => {
     openingBalance: 'رصيد افتتاحي',
     openingBalanceManual: 'رصيد افتتاحي يدوي',
     openingBalanceBulk: 'رصيد افتتاحي دفعي',
-    openingBalanceReversal: 'عكس رصيد افتتاحي'
+    openingBalanceReversal: 'عكس رصيد افتتاحي',
+    transfer: 'تحويل مخزون',
+    opening_balance: 'رصيد افتتاحي',
+    opening_balance_manual: 'رصيد افتتاحي يدوي',
+    opening_balance_bulk: 'رصيد افتتاحي دفعي',
+    opening_balance_reversal: 'عكس رصيد افتتاحي'
   };
   const label = labels[kind] || 'مستند';
   return idParts.length ? `${label} #${idParts.join('#')}` : label;
@@ -426,6 +459,10 @@ const formatMovementField = (movement, key) => {
   if (key === 'reference') return getReferenceLabel(movement.reference);
   if (key === 'type') return getMovementTypeLabel(movement.type);
   return movement[key];
+};
+const getMovementRouteLabel = (movement) => {
+  if (!['transferIn', 'transferOut', 'transfer_in', 'transfer_out'].includes(movement.type)) return '—';
+  return `من ${movement.fromBranch || 'فرع المصدر'} إلى ${movement.toBranch || 'فرع الوجهة'}`;
 };
 const handleSort = (key) => { if (sortKey.value === key) sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'; else { sortKey.value = key; sortOrder.value = 'asc'; } };
 const setDateRange = (r) => { const end = new Date(); let start = new Date(); if (r === 'week') start.setDate(end.getDate() - 7); else start.setMonth(end.getMonth() - 1); endDate.value = getLocalDateISO(end); startDate.value = getLocalDateISO(start); };

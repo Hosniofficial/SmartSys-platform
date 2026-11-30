@@ -557,6 +557,9 @@
                   <th class="px-4 py-3">النوع التقني</th>
                   <th class="px-4 py-3">المسار</th>
                   <th class="px-4 py-3 text-center">الكمية</th>
+                  <th class="px-4 py-3">السيريال</th>
+                  <th class="px-4 py-3">الدفعة / الصلاحية</th>
+                  <th class="px-4 py-3 text-left">تكلفة الوحدة</th>
                   <th class="px-4 py-3">الملاحظات</th>
                 </tr>
               </thead>
@@ -564,12 +567,20 @@
                 <tr v-for="it in stockTransferDetails.inventoryTransactions" :key="it.id" class="hover:bg-slate-50 transition-colors font-medium">
                   <td class="px-4 py-3 text-slate-400 font-mono">{{ new Date(it.createdAt || it.movementDate).toLocaleTimeString('en-US') }}</td>
                   <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-bold text-slate-600 font-mono">{{ it.movementType }}</span></td>
-                  <td class="px-4 py-3 text-slate-600">{{ it.branchFrom || '-' }} ← {{ it.branchTo || '-' }}</td>
+                  <td class="px-4 py-3 text-slate-600">{{ stockTransferDetails.fromBranchName || '-' }} ← {{ stockTransferDetails.toBranchName || '-' }}</td>
                   <td class="px-4 py-3 text-center font-bold font-mono text-indigo-600">{{ it.quantity }}</td>
+                  <td class="px-4 py-3 font-mono text-slate-600">{{ it.serial || '—' }}</td>
+                  <td class="px-4 py-3 text-slate-600">
+                    <span v-if="it.batchNumber">{{ it.batchNumber }}</span>
+                    <span v-if="it.batchNumber && it.expiryDate"> · </span>
+                    <span v-if="it.expiryDate">{{ it.expiryDate }}</span>
+                    <span v-if="!it.batchNumber && !it.expiryDate">—</span>
+                  </td>
+                  <td class="px-4 py-3 text-left font-mono text-slate-600">{{ it.unitCost ?? '—' }}</td>
                   <td class="px-4 py-3 text-slate-400 italic">{{ it.notes || '—' }}</td>
                 </tr>
                 <tr v-if="!(stockTransferDetails.inventoryTransactions || []).length">
-                  <td colspan="5" class="py-10 text-center text-slate-300 uppercase font-bold text-[10px]">لا توجد حركات تقنية مسجلة</td>
+                  <td colspan="8" class="py-10 text-center text-slate-300 uppercase font-bold text-[10px]">لا توجد حركات تقنية مسجلة</td>
                 </tr>
               </tbody>
             </table>

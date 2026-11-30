@@ -51,6 +51,7 @@ final class BranchInventoryMovementLocalizationTest extends TestCase
         $db->exec('CREATE TABLE products (
             id INTEGER PRIMARY KEY, tenant_id INTEGER, name TEXT, purchase_price REAL
         )');
+        $db->exec('CREATE TABLE branches (id INTEGER PRIMARY KEY, name TEXT)');
         $db->exec('CREATE TABLE inventory_transactions (
             id INTEGER PRIMARY KEY, tenant_id INTEGER, movement_date TEXT, reference_type TEXT,
             reference_id INTEGER, movement_type TEXT, quantity REAL, notes TEXT, product_id INTEGER,
@@ -60,6 +61,7 @@ final class BranchInventoryMovementLocalizationTest extends TestCase
             tenant_id INTEGER, branch_id INTEGER, product_id INTEGER, quantity REAL, quantity_cost REAL
         )');
         $db->exec("INSERT INTO products VALUES (1, 5, 'منتج اختبار', 100)");
+        $db->exec("INSERT INTO branches VALUES (2, 'الفرع الرئيسي')");
         $db->exec("INSERT INTO branch_products VALUES (5, 2, 1, 4, 400)");
         $db->exec("INSERT INTO inventory_transactions VALUES
             (1, 5, '2026-11-01 09:00:00', 'sale', 42, 'out', 1, NULL, 1, 100, 2, NULL),

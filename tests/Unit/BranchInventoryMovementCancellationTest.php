@@ -16,6 +16,7 @@ final class BranchInventoryMovementCancellationTest extends TestCase
         $db->exec('CREATE TABLE products (
             id INTEGER PRIMARY KEY, tenant_id INTEGER, name TEXT, purchase_price REAL
         )');
+        $db->exec('CREATE TABLE branches (id INTEGER PRIMARY KEY, name TEXT)');
         $db->exec('CREATE TABLE branch_products (
             tenant_id INTEGER, branch_id INTEGER, product_id INTEGER,
             quantity REAL, quantity_cost REAL
@@ -27,6 +28,7 @@ final class BranchInventoryMovementCancellationTest extends TestCase
             reference_type TEXT, reference_id INTEGER, notes TEXT
         )');
         $db->exec("INSERT INTO products VALUES (7, 4, 'منتج 2', 1000)");
+        $db->exec("INSERT INTO branches VALUES (4, 'فرع الاختبار')");
         $db->exec('INSERT INTO branch_products VALUES (4, 4, 7, 10, 10000)');
         $db->exec("INSERT INTO inventory_transactions VALUES
             (1, 4, 7, NULL, 4, 10, 1000, 10000, 'initial_stock', '2026-09-30 10:00:00', 'initial_stock', 0, NULL),

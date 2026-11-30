@@ -28,10 +28,14 @@ class BranchInventoryReportHandler extends BaseHandler
     /** Normalize movement labels for report and export output. */
     private function normalizeMovementType(string $referenceType, string $movementType): string
     {
-        if (strtolower($movementType) === 'sale_cancel') {
+        $movement = strtolower($movementType);
+        if ($movement === 'sale_cancel') {
             return 'sale_cancel';
         }
         $ref = strtolower($referenceType);
+        if ($ref === 'transfer' && in_array($movement, ['transfer_out', 'transfer_in'], true)) {
+            return $movement;
+        }
         if ($ref === 'opening_balance_reversal') {
             return $ref;
         }
@@ -111,15 +115,23 @@ class BranchInventoryReportHandler extends BaseHandler
             $params[] = $productId;
         }
         if ($branchId) {
-            $where[]  = '(it.branch_from = ? OR it.branch_to = ?)';
-            $params[] = $branchId;
-            $params[] = $branchId;
+            $where[] = "(
+                (it.movement_type = 'transfer_out' AND it.branch_from = ?)
+                OR (it.movement_type = 'transfer_in' AND it.branch_to = ?)
+                OR (
+                    it.movement_type NOT IN ('transfer_out', 'transfer_in')
+                    AND (it.branch_from = ? OR it.branch_to = ?)
+                )
+            )";
+            array_push($params, $branchId, $branchId, $branchId, $branchId);
         }
         if ($type && $type !== 'all') {
             if ($type === 'adjustment') {
                 $where[] = "(it.reference_type = 'adjustment' OR it.movement_type LIKE 'adjustment_%')";
             } elseif ($type === 'sale_cancel') {
                 $where[] = "it.movement_type = 'sale_cancel'";
+            } elseif ($type === 'transfer') {
+                $where[] = "it.reference_type = 'transfer'";
             } elseif (in_array($type, ['purchase', 'sale', 'return'], true)) {
                 $where[]  = $type === 'sale'
                     ? "it.reference_type = 'sale' AND it.movement_type <> 'sale_cancel'"
@@ -136,9 +148,13 @@ class BranchInventoryReportHandler extends BaseHandler
                    it.reference_type, it.reference_id, it.movement_type,
                    it.quantity, it.notes,
                    p.id AS product_id, p.name AS product,
+                   branch_from.name AS branch_from_name,
+                   branch_to.name AS branch_to_name,
                    COALESCE(it.unit_cost, p.purchase_price, 0) AS cost
             FROM inventory_transactions it
             JOIN products p ON p.id = it.product_id AND p.tenant_id = it.tenant_id
+            LEFT JOIN branches branch_from ON branch_from.id = it.branch_from
+            LEFT JOIN branches branch_to ON branch_to.id = it.branch_to
             WHERE " . implode(' AND ', $where) . "
             ORDER BY it.movement_date ASC, it.id ASC
         ";
@@ -154,9 +170,15 @@ class BranchInventoryReportHandler extends BaseHandler
             $openingParams[] = $productId;
         }
         if ($branchId) {
-            $openingWhere[] = '(it.branch_from = ? OR it.branch_to = ?)';
-            $openingParams[] = $branchId;
-            $openingParams[] = $branchId;
+            $openingWhere[] = "(
+                (it.movement_type = 'transfer_out' AND it.branch_from = ?)
+                OR (it.movement_type = 'transfer_in' AND it.branch_to = ?)
+                OR (
+                    it.movement_type NOT IN ('transfer_out', 'transfer_in')
+                    AND (it.branch_from = ? OR it.branch_to = ?)
+                )
+            )";
+            array_push($openingParams, $branchId, $branchId, $branchId, $branchId);
         }
 
         $obSql = "SELECT it.product_id,
@@ -207,6 +229,8 @@ class BranchInventoryReportHandler extends BaseHandler
                 'reference' => $ref,
                 'product'   => $r['product'],
                 'type'      => $this->normalizeMovementType((string) $r['reference_type'], (string) $r['movement_type']),
+                'from_branch' => $r['branch_from_name'],
+                'to_branch'   => $r['branch_to_name'],
                 'in'        => $inQty,
                 'out'       => $outQty,
                 'balance'   => $productBalance,

@@ -570,6 +570,7 @@ const transferSelectedSerials = ref([]);
 const transferSelectedLotKey = ref('');
 const transferDestinationStatus = ref('unknown');
 const isActivatingTransferDestination = ref(false);
+let transferDestinationStatusRequestId = 0;
 const transferQuantityExceedsAvailable = computed(() =>
   Number(transferData.value.quantity || 0) > Number(transferItem.value?.quantity || 0)
 );
@@ -578,42 +579,66 @@ const transferableBranches = computed(() =>
   (branches.value || []).filter(b => String(b.id) !== String(selectedBranch.value))
 );
 
-watch(() => transferData.value.toBranchId, async (toBranchId) => {
-  transferDestinationStatus.value = 'unknown';
-  if (!toBranchId || !transferItem.value) return;
-  try {
-    const rows = await productStore.fetchGLStatus({
-      branchId: Number(toBranchId),
-      force: true,
-    });
-    const productId = transferItem.value.productId || transferItem.value.id;
-    const mapping = (rows || []).find(row =>
-      String(row.productId) === String(productId)
-    );
-    const status = String(mapping?.activationStatus || mapping?.activation_status || '').toUpperCase();
-    transferDestinationStatus.value =
-      ['ACTIVE_IN_BRANCH', 'GL_POSTED', 'RECONCILED'].includes(status)
-        ? 'active'
-        : 'inactive';
-  } catch (_) {
+watch(
+  () => [
+    transferData.value.toBranchId,
+    transferItem.value?.productId || transferItem.value?.id,
+  ],
+  async ([toBranchId, productId]) => {
+    const requestId = ++transferDestinationStatusRequestId;
     transferDestinationStatus.value = 'unknown';
+    if (!toBranchId || !productId) return;
+    try {
+      const rows = await productStore.fetchGLStatus({
+        branchId: Number(toBranchId),
+        force: true,
+      });
+      if (
+        requestId !== transferDestinationStatusRequestId ||
+        String(transferData.value.toBranchId) !== String(toBranchId) ||
+        String(transferItem.value?.productId || transferItem.value?.id) !== String(productId)
+      ) return;
+      const mapping = (rows || []).find(row =>
+        String(row.productId) === String(productId)
+      );
+      const status = String(mapping?.activationStatus || mapping?.activation_status || '').toUpperCase();
+      transferDestinationStatus.value =
+        ['ACTIVE_IN_BRANCH', 'GL_POSTED', 'RECONCILED'].includes(status)
+          ? 'active'
+          : 'inactive';
+    } catch (_) {
+      if (
+        requestId === transferDestinationStatusRequestId &&
+        String(transferData.value.toBranchId) === String(toBranchId) &&
+        String(transferItem.value?.productId || transferItem.value?.id) === String(productId)
+      ) {
+        transferDestinationStatus.value = 'unknown';
+      }
+    }
   }
-});
+);
 
 const activateTransferDestination = async () => {
   if (!transferItem.value || !transferData.value.toBranchId) return;
+  const destinationBranchId = String(transferData.value.toBranchId);
+  const productId = transferItem.value.productId || transferItem.value.id;
   isActivatingTransferDestination.value = true;
   try {
-    const productId = transferItem.value.productId || transferItem.value.id;
     const result = await productStore.activateProductInBranch(
       productId,
-      Number(transferData.value.toBranchId)
+      Number(destinationBranchId)
     );
     if (result.status !== 'success') {
       throw new Error(result.message || 'تعذر تفعيل المنتج في الفرع المستلم.');
     }
-    transferDestinationStatus.value = 'active';
-    showToast('تم تفعيل المنتج وربط حساباته في الفرع المستلم.', 'success');
+    if (
+      String(transferData.value.toBranchId) === destinationBranchId &&
+      String(transferItem.value?.productId || transferItem.value?.id) === String(productId)
+    ) {
+      transferDestinationStatusRequestId += 1;
+      transferDestinationStatus.value = 'active';
+      showToast('تم تفعيل المنتج وربط حساباته في الفرع المستلم.', 'success');
+    }
   } catch (error) {
     showToast(error?.message || 'تعذر تفعيل المنتج في الفرع المستلم.', 'error');
   } finally {
