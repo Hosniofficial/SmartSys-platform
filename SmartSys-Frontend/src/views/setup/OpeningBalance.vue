@@ -106,35 +106,44 @@
               <tr v-for="(row, idx) in items" :key="idx" class="hover:bg-blue-50/20 group/row transition-all">
                 <td class="px-6 py-3">
                   <div class="relative dropdown-container">
-                    <input type="text" v-model="row.branchSearch" @input="filterbranchs(idx)" @focus="showbranchDropdown(idx)"
+                    <input :ref="el => setDropdownAnchor('branch', idx, el)" type="text" v-model="row.branchSearch" @input="filterbranchs(idx)" @focus="showbranchDropdown(idx)"
                            class="h-8 w-44 bg-white border border-slate-200 rounded-md px-3 text-[11px] font-bold outline-none focus:ring-4 focus:ring-blue-500/5 focus:border-blue-500" placeholder="بحث المخزن..." />
-                    <div v-if="row.showbranchList" class="absolute top-full right-0 mt-1 w-64 bg-white border border-slate-200 rounded-lg shadow-2xl z-20 overflow-hidden py-1">
-                      <div v-for="branch in filteredbranchs(idx)" :key="branch.id" @click="selectbranch(idx, branch)" class="px-4 py-2 hover:bg-slate-50 cursor-pointer flex justify-between items-center transition-colors">
-                        <span class="text-[11px] font-bold text-slate-700">{{ branch.name }}</span>
-                        <span class="text-[9px] font-mono text-slate-400">#{{ branch.id }}</span>
+                    <Teleport to="body">
+                      <div v-if="row.showbranchList" class="dropdown-menu fixed z-[1000] w-64 max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-2xl py-1" :style="dropdownMenuStyle">
+                        <div v-for="branch in row.filteredbranchs" :key="branch.id" @mousedown.prevent @click="selectbranch(idx, branch)" class="px-4 py-2 hover:bg-slate-50 cursor-pointer flex justify-between items-center transition-colors">
+                          <span class="text-[11px] font-bold text-slate-700">{{ branch.name }}</span>
+                          <span class="text-[9px] font-mono text-slate-400">#{{ branch.id }}</span>
+                        </div>
+                        <div v-if="!row.filteredbranchs.length" class="px-4 py-3 text-[11px] text-slate-400">لا توجد فروع مطابقة</div>
                       </div>
-                    </div>
+                    </Teleport>
                   </div>
                 </td>
                 <td class="px-4 py-3">
                   <div class="relative dropdown-container">
-                    <input type="text" v-model="row.productSearch" @input="filterProducts(idx)" @focus="showProductDropdown(idx)"
+                    <input :ref="el => setDropdownAnchor('product', idx, el)" type="text" v-model="row.productSearch" @input="filterProducts(idx)" @focus="showProductDropdown(idx)"
                            class="h-8 w-full bg-white border border-slate-200 rounded-md px-3 text-[11px] font-bold outline-none focus:ring-4 focus:ring-blue-500/5 focus:border-blue-500" placeholder="اسم المنتج أو الكود..." />
-                    <div v-if="row.showProductList" class="absolute top-full right-0 mt-1 w-80 bg-white border border-slate-200 rounded-lg shadow-2xl z-20 overflow-hidden py-1">
-                      <div v-for="product in filteredProducts(idx)" :key="product.id" @click="selectProduct(idx, product)" class="px-4 py-2 hover:bg-slate-50 cursor-pointer flex justify-between items-center border-b border-slate-50 last:border-0">
-                        <span class="text-[11px] font-bold text-slate-700 truncate max-w-[200px]">{{ product.name }}</span>
-                        <span class="text-[9px] font-mono text-slate-400">{{ product.barcode }}</span>
+                    <Teleport to="body">
+                      <div v-if="row.showProductList" class="dropdown-menu fixed z-[1000] w-80 max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-2xl py-1" :style="dropdownMenuStyle">
+                        <div v-for="product in row.filteredProducts" :key="product.id" @mousedown.prevent @click="selectProduct(idx, product)" class="px-4 py-2 hover:bg-slate-50 cursor-pointer flex justify-between items-center border-b border-slate-50 last:border-0">
+                          <span class="text-[11px] font-bold text-slate-700 truncate max-w-[200px]">{{ product.name }}</span>
+                          <span class="text-[9px] font-mono text-slate-400">{{ product.barcode }}</span>
+                        </div>
+                        <div v-if="!row.filteredProducts.length" class="px-4 py-3 text-[11px] text-slate-400">لا توجد منتجات مطابقة</div>
                       </div>
-                    </div>
+                    </Teleport>
                   </div>
                 </td>
                 <td class="px-4 py-3">
                   <div class="relative dropdown-container">
-                    <input type="text" v-model="row.unitSearch" @input="filterUnits(idx)" @focus="showUnitDropdown(idx)" :disabled="!row.productId"
+                    <input :ref="el => setDropdownAnchor('unit', idx, el)" type="text" v-model="row.unitSearch" @input="filterUnits(idx)" @focus="showUnitDropdown(idx)" :disabled="!row.productId"
                            class="h-8 w-24 bg-white border border-slate-200 rounded-md px-3 text-[11px] font-bold outline-none focus:ring-4 focus:ring-blue-500/5 focus:border-blue-500 disabled:opacity-30" placeholder="الوحدة" />
-                    <div v-if="row.showUnitList" class="absolute top-full right-0 mt-1 w-32 bg-white border border-slate-200 rounded-lg shadow-2xl z-20 overflow-hidden py-1">
-                      <div v-for="unit in filteredUnits(idx)" :key="unit.id" @click="selectUnit(idx, unit)" class="px-4 py-2 hover:bg-slate-50 cursor-pointer text-[11px] font-bold text-slate-700">{{ unit.name }}</div>
-                    </div>
+                    <Teleport to="body">
+                      <div v-if="row.showUnitList" class="dropdown-menu fixed z-[1000] w-32 max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-2xl py-1" :style="dropdownMenuStyle">
+                        <div v-for="unit in row.filteredUnits" :key="unit.id" @mousedown.prevent @click="selectUnit(idx, unit)" class="px-4 py-2 hover:bg-slate-50 cursor-pointer text-[11px] font-bold text-slate-700">{{ unit.name }}</div>
+                        <div v-if="!row.filteredUnits.length" class="px-4 py-3 text-[11px] text-slate-400">لا توجد وحدات مطابقة</div>
+                      </div>
+                    </Teleport>
                   </div>
                 </td>
                 <td class="px-4 py-3 text-center">
@@ -349,7 +358,7 @@
 <script setup>
 import { formatNumberEnUS } from '@/utils/formatters/numbers';
 import logger from '@/utils/services/logger'
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import { useSetupStore } from '@/stores/setup/setupStore'
 import { useProductStore } from '@/stores/product/productStore'
 import { useCatalogStore } from '@/stores/catalog/catalogStore'
@@ -383,6 +392,18 @@ const selectedFile = ref(null)
 const branches = computed(() => branchStore.branches)
 const products = ref([])
 const units = ref([])
+const dropdownAnchors = {
+  branch: new Map(),
+  product: new Map(),
+  unit: new Map()
+}
+const activeDropdown = ref(null)
+const dropdownPosition = ref({ top: 0, left: 0, width: 0 })
+const dropdownMenuStyle = computed(() => ({
+  top: `${dropdownPosition.value.top}px`,
+  left: `${dropdownPosition.value.left}px`,
+  width: `${dropdownPosition.value.width}px`
+}))
 
 // Auto-save
 const autoSaveKey = 'opening_balance_draft'
@@ -453,6 +474,71 @@ function closeAllDropdowns() {
     row.showProductList = false
     row.showUnitList = false
   })
+  activeDropdown.value = null
+}
+
+function setDropdownAnchor(type, idx, element) {
+  if (element) dropdownAnchors[type].set(idx, element)
+  else dropdownAnchors[type].delete(idx)
+}
+
+function positionActiveDropdown() {
+  const active = activeDropdown.value
+  if (!active) return
+
+  const anchor = dropdownAnchors[active.type].get(active.idx)
+  if (!anchor?.isConnected) {
+    closeAllDropdowns()
+    return
+  }
+
+  const row = items.value[active.idx]
+  if (!row) {
+    closeAllDropdowns()
+    return
+  }
+
+  const config = {
+    branch: { width: 256, list: row.filteredbranchs, rowHeight: 40 },
+    product: { width: 320, list: row.filteredProducts, rowHeight: 40 },
+    unit: { width: 128, list: row.filteredUnits, rowHeight: 36 }
+  }[active.type]
+  const rect = anchor.getBoundingClientRect()
+  if (
+    rect.bottom < 0
+    || rect.top > window.innerHeight
+    || rect.right < 0
+    || rect.left > window.innerWidth
+  ) {
+    closeAllDropdowns()
+    return
+  }
+
+  const width = Math.max(1, Math.min(config.width, window.innerWidth - 16))
+  const height = Math.min(
+    240,
+    Math.max(40, config.list.length * config.rowHeight + 8),
+    Math.max(1, window.innerHeight - 16)
+  )
+  const spaceBelow = window.innerHeight - rect.bottom - 8
+  const spaceAbove = rect.top - 8
+  const top = spaceBelow >= height
+    ? rect.bottom + 4
+    : spaceAbove >= height
+      ? rect.top - height - 4
+      : Math.max(8, window.innerHeight - height - 8)
+  const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8))
+
+  dropdownPosition.value = { top, left, width }
+}
+
+function activateDropdown(type, idx) {
+  activeDropdown.value = { type, idx }
+  nextTick(positionActiveDropdown)
+}
+
+function handleDropdownViewportChange() {
+  if (activeDropdown.value) positionActiveDropdown()
 }
 
 function filterbranchs(idx) {
@@ -463,6 +549,7 @@ function filterbranchs(idx) {
     w.name.toLowerCase().includes(q) || (w.code && w.code.toLowerCase().includes(q))
   )
   row.showbranchList = true
+  activateDropdown('branch', idx)
 }
 
 function filterProducts(idx) {
@@ -475,6 +562,7 @@ function filterProducts(idx) {
     (p.barcode && p.barcode.includes(q))
   )
   row.showProductList = true
+  activateDropdown('product', idx)
 }
 
 function filterUnits(idx) {
@@ -485,26 +573,19 @@ function filterUnits(idx) {
     u.name.toLowerCase().includes(q) || (u.code && u.code.toLowerCase().includes(q))
   )
   row.showUnitList = true
+  activateDropdown('unit', idx)
 }
 
 function showbranchDropdown(idx) {
-  closeAllDropdowns()
-  items.value[idx].showbranchList = true
   filterbranchs(idx)
 }
 
 function showProductDropdown(idx) {
-  closeAllDropdowns()
-  items.value[idx].showProductList = true
   filterProducts(idx)
 }
 
 function showUnitDropdown(idx) {
-  closeAllDropdowns()
-  if (items.value[idx].productId) {
-    items.value[idx].showUnitList = true
-    filterUnits(idx)
-  }
+  if (items.value[idx].productId) filterUnits(idx)
 }
 
 function selectbranch(idx, branch) {
@@ -512,7 +593,7 @@ function selectbranch(idx, branch) {
   row.branchCode = branch.code || branch.name
   row.branchId = branch.id
   row.branchSearch = branch.name
-  row.showbranchList = false
+  closeAllDropdowns()
   logChange('select_branch', { index: idx, branch: branch.name })
   autoSave()
 }
@@ -522,7 +603,7 @@ function selectProduct(idx, product) {
   row.productCodeOrBarcode = product.code || product.barcode
   row.productId = product.id
   row.productSearch = product.name
-  row.showProductList = false
+  closeAllDropdowns()
 
   if (product.purchasePrice && !row.cost) {
     row.cost = product.purchasePrice
@@ -546,7 +627,7 @@ function selectUnit(idx, unit) {
   row.unitCode = unit.code
   row.unitId = unit.id
   row.unitSearch = unit.name
-  row.showUnitList = false
+  closeAllDropdowns()
   logChange('select_unit', { index: idx, unit: unit.name })
   autoSave()
 }
@@ -1009,7 +1090,7 @@ async function commit() {
 // Click Outside Handler
 
 function handleClickOutside(event) {
-  if (!event.target.closest('.dropdown-container')) closeAllDropdowns()
+  if (!event.target.closest('.dropdown-container, .dropdown-menu')) closeAllDropdowns()
 }
 
 function formatNumber(n) {
@@ -1062,10 +1143,14 @@ onMounted(async () => {
   items.value.forEach((_, idx) => initializeRowFilters(idx))
 
   document.addEventListener('click', handleClickOutside)
+  window.addEventListener('scroll', handleDropdownViewportChange, true)
+  window.addEventListener('resize', handleDropdownViewportChange)
 })
 
 onUnmounted(() => {
   document.removeEventListener('click', handleClickOutside)
+  window.removeEventListener('scroll', handleDropdownViewportChange, true)
+  window.removeEventListener('resize', handleDropdownViewportChange)
 })
 </script>
 

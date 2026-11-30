@@ -3,12 +3,12 @@
 
     <PageLoadingBar :active="isLoading || isGLLoading || isTransfersLoading || isStockTransfersLoading" />
 
-    <div class="max-w-[1800px] mx-auto p-4 lg:p-8 space-y-8 animate-fadeIn">
+    <div class="max-w-[1600px] mx-auto p-4 lg:p-8 space-y-6 animate-fadeIn">
 
       <div v-if="isLoading" class="space-y-6">
         <div class="bg-white border border-slate-200 rounded-xl p-8 h-28 animate-pulse"></div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div v-for="i in 4" :key="i" class="h-24 bg-white border border-slate-200 rounded-xl animate-pulse"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div v-for="i in 3" :key="i" class="h-20 bg-white border border-slate-200 rounded-xl animate-pulse"></div>
         </div>
         <div class="h-96 bg-white border border-slate-200 rounded-xl animate-pulse"></div>
       </div>
@@ -27,7 +27,7 @@
         </button>
       </div>
 
-      <div v-else-if="branch" class="space-y-8">
+      <div v-else-if="branch" class="space-y-6">
 
         <PageHeader
           :breadcrumb="breadcrumb"
@@ -64,47 +64,41 @@
           </template>
         </PageHeader>
 
-        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div v-for="kpi in [
-            { label: 'إجمالي منتجات الفرع', val: glProducts.length, icon: 'fa-boxes', color: 'text-blue-600', bg: 'bg-blue-50' },
-            { label: 'منتجات مرصودة ومفعلة', val: glProducts.filter(p => p.activationStatus === 'RECONCILED' || p.activationStatus === 'ACTIVE_IN_BRANCH').length, icon: 'fa-check-double', color: 'text-emerald-600', bg: 'bg-emerald-50' },
-            { label: 'عمليات النقل المنفذة', val: transfers.length, icon: 'fa-exchange-alt', color: 'text-amber-600', bg: 'bg-amber-50' },
-            { label: 'سجلات النقل المرجعية', val: stockTransfers.length, icon: 'fa-history', color: 'text-indigo-600', bg: 'bg-indigo-50' }
-          ]" :key="kpi.label" class="bg-white border border-slate-200 p-5 rounded-xl flex items-center justify-between group hover:border-slate-300 transition-all shadow-sm">
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div v-for="kpi in branchMetrics" :key="kpi.label" class="bg-white border border-slate-200 p-4 rounded-xl flex items-center justify-between group hover:border-slate-300 transition-all shadow-sm">
             <div>
               <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">{{ kpi.label }}</p>
-              <p class="text-xl font-bold text-slate-900 font-mono tracking-tighter">{{ kpi.val }}</p>
+              <p class="text-lg font-bold text-slate-900 font-mono tracking-tighter">{{ kpi.value }}</p>
             </div>
-            <div :class="[kpi.bg, kpi.color]" class="w-10 h-10 rounded-lg flex items-center justify-center text-sm opacity-80 group-hover:opacity-100 transition-opacity shadow-inner">
+            <div :class="[kpi.bg, kpi.color]" class="w-9 h-9 rounded-lg flex items-center justify-center text-sm opacity-80 group-hover:opacity-100 transition-opacity shadow-inner">
               <i :class="['fas', kpi.icon]"></i>
             </div>
           </div>
         </section>
 
-        <div class="bg-white border border-slate-200 rounded-xl p-2.5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="flex items-center gap-1.5 overflow-x-auto custom-scroll pb-1 sm:pb-0">
+        <section class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <nav class="flex items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200/50 overflow-x-auto custom-scroll" aria-label="أقسام تفاصيل الفرع">
             <button
               v-for="tab in tabs"
               :key="tab.id"
               @click="activeTab = tab.id"
               :class="[
                 activeTab === tab.id
-                  ? 'bg-slate-900 text-white shadow-sm'
-                  : 'bg-transparent text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                  ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200'
+                  : 'bg-transparent text-slate-500 hover:text-slate-700'
               ]"
-              class="h-9 px-4 rounded-lg text-xs font-bold transition-all flex items-center gap-2 active:scale-95 whitespace-nowrap"
+              class="h-8 px-4 rounded-md text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap"
             >
               <i :class="`fas fa-${tab.icon} text-[11px]`"></i>
               <span>{{ tab.name }}</span>
             </button>
-          </div>
+          </nav>
 
-          <div class="flex items-center gap-3 px-2 text-xs">
-            <div class="flex items-center gap-1.5 text-slate-500 font-medium">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2 px-2 text-xs">
+            <span class="flex items-center gap-1.5 text-slate-500 font-medium">
               <i class="fas fa-map-marker-alt text-slate-400 text-xs"></i>
-              <span>{{ branch.location || 'موقع غير محدد' }}</span>
-            </div>
-            <span class="text-slate-200">|</span>
+              {{ branch.location || 'موقع غير محدد' }}
+            </span>
             <span
               :class="[isBranchActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200']"
               class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[9px] font-bold border"
@@ -114,9 +108,9 @@
             </span>
             <span class="font-mono text-slate-400 text-[10px] font-bold">#{{ branch.id }}</span>
           </div>
-        </div>
+        </section>
 
-        <div class="space-y-6 min-h-[500px]">
+        <div class="space-y-6">
 
           <transition name="fade">
             <div v-if="activeTab === 'inventory'" class="space-y-8 animate-fadeIn">
@@ -282,42 +276,57 @@
             </div>
           </transition>
 
-          <transition name="fade">
-            <div v-if="activeTab === 'transfers'" class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm relative animate-fadeIn">
-
-              <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50/50">
+          <div v-if="activeTab === 'transfers'" class="space-y-4 animate-fadeIn">
+            <section class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+              <div class="flex flex-col sm:flex-row sm:items-center gap-3">
                 <div class="flex items-center gap-3">
-                  <div class="w-9 h-9 bg-blue-50 text-blue-600 rounded-lg flex items-center justify-center text-sm shadow-inner">
+                  <div class="w-9 h-9 bg-blue-50 text-blue-600 rounded-lg flex items-center justify-center text-sm">
                     <i class="fas fa-exchange-alt"></i>
                   </div>
                   <div>
-                    <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">سجل عمليات نقل المنتجات</h3>
-                    <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">حركات الإرسال والاستلام بين المستودعات</p>
+                    <h3 class="text-xs font-bold text-slate-900">النقل بين الفروع</h3>
+                    <p class="text-[10px] text-slate-400 mt-0.5">سجل العمليات والمرجع المحاسبي</p>
                   </div>
                 </div>
-
-                <div class="flex items-center gap-2">
-                  <router-link
-                    :to="{ path: '/inventory', query: { branchId, action: 'transfer' } }"
-                    class="h-9 px-4 rounded-md bg-blue-600 text-white text-xs font-bold shadow-sm hover:bg-blue-700 transition-all active:scale-95 flex items-center gap-2"
+                <div class="flex items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200/50">
+                  <button
+                    v-for="view in transferViews"
+                    :key="view.id"
+                    type="button"
+                    @click="transferView = view.id"
+                    :class="transferView === view.id ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-700'"
+                    class="h-8 px-3 rounded-md text-[10px] font-bold transition-all whitespace-nowrap"
                   >
-                    <i class="fas fa-plus text-[10px]"></i>
-                    <span>نقل جديد</span>
-                  </router-link>
-                  <LoadingButton
-                    text=""
-                    loadingText=""
-                    :showTextDuringLoad="false"
-                    icon="fas fa-sync-alt"
-                    :isLoading="isTransfersLoading"
-                    variant="secondary"
-                    class="w-9 h-9 rounded-md border border-slate-200 bg-white p-0 text-slate-400 shadow-sm hover:text-blue-600 hover:border-blue-200"
-                    title="تحديث السجل"
-                    aria-label="تحديث سجل التحويلات"
-                    @click="fetchTransfers"
-                  />
+                    {{ view.label }}
+                    <span class="mr-1 font-mono text-[9px] opacity-70">{{ view.id === 'operations' ? transfers.length : stockTransfers.length }}</span>
+                  </button>
                 </div>
               </div>
+              <div class="flex items-center gap-2">
+                <router-link
+                  :to="{ path: '/inventory', query: { branchId, action: 'transfer' } }"
+                  class="h-9 px-4 rounded-md bg-blue-600 text-white text-xs font-bold shadow-sm hover:bg-blue-700 transition-all flex items-center gap-2"
+                >
+                  <i class="fas fa-plus text-[10px]"></i>
+                  <span>نقل جديد</span>
+                </router-link>
+                <LoadingButton
+                  text=""
+                  loadingText=""
+                  :showTextDuringLoad="false"
+                  icon="fas fa-sync-alt"
+                  :isLoading="transferView === 'operations' ? isTransfersLoading : isStockTransfersLoading"
+                  variant="secondary"
+                  class="w-9 h-9 rounded-md border border-slate-200 bg-white p-0 text-slate-400 shadow-sm hover:text-blue-600 hover:border-blue-200"
+                  title="تحديث السجل"
+                  aria-label="تحديث سجل التحويلات"
+                  @click="refreshActiveTransferList"
+                />
+              </div>
+            </section>
+
+          <transition name="fade">
+            <div v-if="transferView === 'operations'" class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm relative">
 
               <div class="overflow-x-auto">
                 <table class="w-full text-right border-collapse">
@@ -383,33 +392,7 @@
           </transition>
 
           <transition name="fade">
-            <div v-if="activeTab === 'stock_transfers'" class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm relative animate-fadeIn">
-
-              <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50/50">
-                <div class="flex items-center gap-3">
-                  <div class="w-9 h-9 bg-indigo-50 text-indigo-600 rounded-lg flex items-center justify-center text-sm shadow-inner">
-                    <i class="fas fa-history"></i>
-                  </div>
-                  <div>
-                    <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">السجل المرجعي للنقل (Stock Transfers Audit)</h3>
-                    <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">التتبع المحاسبي الكامل لقيود التحويل</p>
-                  </div>
-                </div>
-
-                <LoadingButton
-                  text=""
-                  loadingText=""
-                  :showTextDuringLoad="false"
-                  icon="fas fa-sync-alt"
-                  :isLoading="isStockTransfersLoading"
-                  variant="secondary"
-                  class="w-9 h-9 rounded-md border border-slate-200 bg-white p-0 text-slate-400 shadow-sm hover:text-indigo-600 hover:border-indigo-200"
-                  title="تحديث السجلات"
-                  aria-label="تحديث سجلات النقل"
-                  @click="fetchStockTransfers"
-                />
-              </div>
-
+            <div v-if="transferView === 'audit'" class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm relative">
               <div class="overflow-x-auto">
                 <table class="w-full text-right border-collapse">
                   <thead>
@@ -470,6 +453,7 @@
 
             </div>
           </transition>
+          </div>
 
         </div>
 
@@ -752,6 +736,7 @@ const branch = ref(null);
 const isLoading = ref(true);
 const error = ref(null);
 const activeTab = ref('inventory');
+const transferView = ref('operations');
 const branchId = parseInt(route.params.id);
 const showBranchEditModal = ref(false);
 const breadcrumb = computed(() => ({
@@ -765,9 +750,12 @@ const isBranchActive = computed(() =>
   || branch.value?.isActive === true
 );
 const tabs = [
-  { id: 'inventory', name: 'المخزون والربط المحاسبي', icon: 'boxes' },
-  { id: 'transfers', name: 'عمليات النقل', icon: 'exchange-alt' },
-  { id: 'stock_transfers', name: 'السجل المرجعي', icon: 'history' }
+  { id: 'inventory', name: 'المخزون', icon: 'boxes' },
+  { id: 'transfers', name: 'النقل', icon: 'exchange-alt' }
+];
+const transferViews = [
+  { id: 'operations', label: 'عمليات النقل' },
+  { id: 'audit', label: 'السجل المحاسبي' }
 ];
 
 // GL Products Data & Modals (محفوظ كاملاً)
@@ -805,6 +793,31 @@ const stockTransferDetails = ref(null);
 const filteredGLProducts = computed(() => {
   return glProducts.value.filter(p => p.activationStatus === glStatusFilter.value);
 });
+const branchMetrics = computed(() => [
+  {
+    label: 'إجمالي المنتجات',
+    value: glProducts.value.length,
+    icon: 'fa-boxes',
+    color: 'text-blue-600',
+    bg: 'bg-blue-50'
+  },
+  {
+    label: 'مفعّلة ومرصودة',
+    value: glProducts.value.filter(product =>
+      ['RECONCILED', 'ACTIVE_IN_BRANCH'].includes(product.activationStatus)
+    ).length,
+    icon: 'fa-check-double',
+    color: 'text-emerald-600',
+    bg: 'bg-emerald-50'
+  },
+  {
+    label: 'بانتظار التفعيل',
+    value: glProducts.value.filter(product => product.activationStatus === 'DRAFT').length,
+    icon: 'fa-hourglass-half',
+    color: 'text-amber-600',
+    bg: 'bg-amber-50'
+  }
+]);
 
 // GL Integration Methods (محفوظة كاملاً)
 const loadBranchProductGLStatuses = async () => {
@@ -945,6 +958,9 @@ const fetchStockTransfers = async () => {
   }
 };
 
+const refreshActiveTransferList = () =>
+  transferView.value === 'operations' ? fetchTransfers() : fetchStockTransfers();
+
 const openStockTransferDetails = async (id) => {
   if (!id) return;
   isStockTransferDetailsLoading.value = true;
@@ -988,15 +1004,14 @@ onMounted(async () => {
   const branchesData = await branchStore.fetchBranches();
   await Promise.all([
     fetchBranch(branchesData),
-    fetchTransfers(),
-    fetchStockTransfers(),
     loadBranchProductGLStatuses(),
   ]);
 });
 
-watch(activeTab, (tab) => {
-  if (tab === 'transfers') fetchTransfers();
-  if (tab === 'stock_transfers') fetchStockTransfers();
+watch([activeTab, transferView], ([tab, view]) => {
+  if (tab !== 'transfers') return;
+  if (view === 'operations') fetchTransfers();
+  if (view === 'audit') fetchStockTransfers();
 });
 </script>
 
