@@ -214,6 +214,8 @@
 
                 <div v-if="supplierPurchasesLoading" class="text-xs text-slate-400 font-bold py-2">جاري تحميل الفواتير...</div>
 
+                <p v-else-if="supplierPurchasesError" class="text-xs text-rose-600 font-bold py-2">{{ supplierPurchasesError }}</p>
+
                 <select v-else v-model="localForm.purchaseId" class="form-input-v3 font-bold">
 
                   <option :value="null">— بدون ربط بفاتورة —</option>
@@ -383,7 +385,11 @@ const loadCustomerSales = async (customerId) => {
     if (res?.status !== 'success') {
       throw new Error(res?.message || 'تعذر تحميل فواتير العميل.');
     }
-    customerSales.value = res?.data?.data?.items || [];
+    const items = res?.data?.items;
+    if (!Array.isArray(items)) {
+      throw new Error('تعذر تحميل فواتير العميل.');
+    }
+    customerSales.value = items;
 
   } catch (error) {
     customerSales.value = [];
@@ -412,6 +418,8 @@ const supplierPurchases = ref([]);
 
 const supplierPurchasesLoading = ref(false);
 
+const supplierPurchasesError = ref('');
+
 const supplierPendingPurchases = computed(() =>
 
   supplierPurchases.value.filter(p => {
@@ -429,6 +437,7 @@ const supplierPendingPurchases = computed(() =>
 const loadSupplierPurchases = async (supplierId) => {
 
   supplierPurchases.value = [];
+  supplierPurchasesError.value = '';
 
   if (!supplierId) return;
 
@@ -437,8 +446,15 @@ const loadSupplierPurchases = async (supplierId) => {
   try {
 
     const res = await purchaseStore.fetchPurchasesList({ supplierId, perPage: 100, force: true });
+    if (res?.status !== 'success') {
+      throw new Error(res?.message || 'تعذر تحميل فواتير المورد.');
+    }
 
-    supplierPurchases.value = res?.data?.data?.items || [];
+    const items = res?.data?.items;
+    if (!Array.isArray(items)) {
+      throw new Error('تعذر تحميل فواتير المورد.');
+    }
+    supplierPurchases.value = items;
 
     const pending = supplierPendingPurchases.value;
 
@@ -454,7 +470,10 @@ const loadSupplierPurchases = async (supplierId) => {
 
     }
 
-  } catch { supplierPurchases.value = []; }
+  } catch (error) {
+    supplierPurchases.value = [];
+    supplierPurchasesError.value = error?.message || 'تعذر تحميل فواتير المورد.';
+  }
 
   finally { supplierPurchasesLoading.value = false; }
 
