@@ -921,16 +921,17 @@ const loadPendingCollectPayment = (saleId) => {
   }
 };
 
-// الفاتورة قابلة للتحصيل إذا لم تكن مدفوعة كاملاً أو ملغاة
+// Keep payment actions aligned with the statuses accepted by the API.
 const canCollectPayment = computed(() => {
   const sale = selectedSale.value;
   if (!sale) return false;
-  // نتحقق من dynamic_status أولاً (يعكس المرتجعات والتسويات)، ثم status
-  const status = String(sale.dynamicStatus || sale.status || '').toLowerCase();
-  if (['paid', 'returned', 'canceled', 'cancelled', 'closed_by_return', 'settled_by_return', 'settled_by_credit'].includes(status)) return false;
+  if (!isSalePaymentEligible(sale)) return false;
   if (getSaleRemaining(sale) <= 0.009) return false;
   return authStore.isSuperAdmin || authStore.user?.permissions?.includes('sale.payment.create') === true;
 });
+
+const isSalePaymentEligible = (sale) =>
+  ['pending_payment', 'partial', 'due'].includes(String(sale?.dynamicStatus || sale?.status || '').toLowerCase());
 
 // المبلغ المتبقي على الفاتورة — يستخدم total_amount (شامل الضريبة) ليطابق paid_amount
 const collectOutstanding = computed(() => {
@@ -1104,9 +1105,7 @@ const isSaleCanceled = (sale) =>
   ['canceled', 'cancelled'].includes(String(sale?.status || sale?.dynamicStatus || '').toLowerCase());
 const getSalePaid = (s) => Math.max(0, parseFloat(s?.actualPaidAmount ?? s?.paidAmount ?? 0) || 0);
 const getSaleRemaining = (s) => {
-  if (!s || isSaleCanceled(s)) return 0;
-  const status = String(s.dynamicStatus || s.status || '').toLowerCase();
-  if (['returned', 'closed_by_return', 'settled_by_return', 'settled_by_credit'].includes(status)) return 0;
+  if (!s || !isSalePaymentEligible(s)) return 0;
   if (s.remainingBalance !== null && s.remainingBalance !== undefined && s.remainingBalance !== '') {
     return Math.max(0, parseFloat(s.remainingBalance) || 0);
   }
@@ -1442,13 +1441,7 @@ const toggleSort = (key) => {
 const markSelectedAsPaid = async () => {
   if (!filters.selectedIds.value.length || isMarkingPaid.value) return;
   const rows = (sales.value || []).filter(s => new Set(filters.selectedIds.value).has(s.id));
-  const payable = rows.filter(s => {
-    const status = String(s.dynamicStatus || s.status || '').toLowerCase();
-    const paid = parseFloat(s.actualPaidAmount ?? s.paidAmount ?? 0);
-    const returnCredits = parseFloat(s.returnCreditAmount ?? 0);
-    return !['paid', 'canceled', 'cancelled', 'closed_by_return', 'settled_by_return', 'settled_by_credit'].includes(status)
-      && (getSaleGross(s) - paid - returnCredits > 0.0001);
-  });
+  const payable = rows.filter(s => isSalePaymentEligible(s) && getSaleRemaining(s) > 0.0001);
   if (!payable.length) { showToast('لا توجد فواتير قابلة للتحصيل ضمن المحدد', 'info'); return; }
   const batchPaymentMethodId = cashMethodId.value ?? collectiblePaymentMethods.value[0]?.id;
   if (!batchPaymentMethodId) { showToast('لا توجد طريقة دفع متاحة لتحصيل الفواتير المحددة', 'error'); return; }
@@ -1458,9 +1451,7 @@ const markSelectedAsPaid = async () => {
   let ok = 0, fail = 0;
   for (const s of payable) {
     try {
-      const paid = parseFloat(s.actualPaidAmount ?? s.paidAmount ?? 0);
-      const returnCredits = parseFloat(s.returnCreditAmount ?? 0);
-      const remaining = Math.max(0, getSaleGross(s) - paid - returnCredits);
+      const remaining = getSaleRemaining(s);
       if (remaining <= 0) { ok++; continue; }
       const paymentMethodId = Number(batchPaymentMethodId);
       const storageKey = collectPaymentStorageKey(s.id);

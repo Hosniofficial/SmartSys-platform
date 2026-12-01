@@ -549,26 +549,51 @@ class AccountingReportsHandler extends BaseHandler
             return '';
         }
 
+        $branchScope = $this->journalEntryBranchScopeConditions('je', $branchId);
+        $originalBranchScope = $this->journalEntryBranchScopeConditions('original_je', $branchId);
+
         return " AND (
-            EXISTS (SELECT 1 FROM sales s
-                WHERE s.tenant_id = je.tenant_id AND s.branch_id = {$branchId}
-                  AND (s.journal_entry_id = je.id OR (je.reference_type IN ('sale', 'cogs') AND s.id = je.reference_id)))
-            OR EXISTS (SELECT 1 FROM purchases p
-                WHERE p.tenant_id = je.tenant_id AND p.branch_id = {$branchId}
-                  AND (p.journal_entry_id = je.id OR (je.reference_type = 'purchase' AND p.id = je.reference_id)))
-            OR EXISTS (SELECT 1 FROM returns r
-                WHERE r.tenant_id = je.tenant_id AND r.branch_id = {$branchId}
-                  AND (r.journal_entry_id = je.id OR (je.reference_type IN ('return', 'sales_return', 'purchase_return') AND r.id = je.reference_id)))
-            OR EXISTS (SELECT 1 FROM cash_vouchers cv
-                WHERE cv.tenant_id = je.tenant_id AND cv.branch_id = {$branchId}
-                  AND (cv.journal_entry_id = je.id OR je.voucher_id = cv.id OR (je.reference_type = 'voucher' AND cv.id = je.reference_id)))
-            OR EXISTS (SELECT 1 FROM cash_transactions ct
-                WHERE ct.tenant_id = je.tenant_id AND ct.branch_id = {$branchId}
-                  AND (ct.journal_entry_id = je.id OR (je.reference_type = 'payment' AND ct.id = je.reference_id)))
-            OR EXISTS (SELECT 1 FROM inventory_transactions it
-                WHERE it.tenant_id = je.tenant_id AND it.journal_entry_id = je.id
-                  AND (it.branch_from = {$branchId} OR it.branch_to = {$branchId}))
+            {$branchScope}
+            OR (je.reference_type = 'reversal' AND EXISTS (
+                SELECT 1 FROM journal_entries original_je
+                WHERE original_je.tenant_id = je.tenant_id
+                  AND original_je.id = je.reference_id
+                  AND ({$originalBranchScope})
+            ))
         )";
+    }
+
+    private function journalEntryBranchScopeConditions(string $journalAlias, int $branchId): string
+    {
+        return "EXISTS (SELECT 1 FROM sales s
+                WHERE s.tenant_id = {$journalAlias}.tenant_id AND s.branch_id = {$branchId}
+                  AND (s.journal_entry_id = {$journalAlias}.id OR ({$journalAlias}.reference_type IN ('sale', 'cogs') AND s.id = {$journalAlias}.reference_id)))
+            OR EXISTS (SELECT 1 FROM purchases p
+                WHERE p.tenant_id = {$journalAlias}.tenant_id AND p.branch_id = {$branchId}
+                  AND (p.journal_entry_id = {$journalAlias}.id OR ({$journalAlias}.reference_type = 'purchase' AND p.id = {$journalAlias}.reference_id)))
+            OR EXISTS (SELECT 1 FROM returns r
+                WHERE r.tenant_id = {$journalAlias}.tenant_id AND r.branch_id = {$branchId}
+                  AND (r.journal_entry_id = {$journalAlias}.id OR ({$journalAlias}.reference_type IN ('return', 'sale_return', 'sales_return', 'purchase_return') AND r.id = {$journalAlias}.reference_id)))
+            OR EXISTS (SELECT 1 FROM cash_vouchers cv
+                WHERE cv.tenant_id = {$journalAlias}.tenant_id AND cv.branch_id = {$branchId}
+                  AND (cv.journal_entry_id = {$journalAlias}.id OR {$journalAlias}.voucher_id = cv.id OR ({$journalAlias}.reference_type IN ('voucher', 'cash_voucher') AND cv.id = {$journalAlias}.reference_id)))
+            OR EXISTS (SELECT 1 FROM payments pmt
+                WHERE pmt.tenant_id = {$journalAlias}.tenant_id
+                  AND ((pmt.journal_entry_id = {$journalAlias}.id AND pmt.branch_id = {$branchId})
+                    OR ({$journalAlias}.reference_type IN ('customer_payment', 'customer_payment_reclassification', 'supplier_payment', 'payment', 'receipt', 'return_payment') AND pmt.id = {$journalAlias}.reference_id
+                      AND (pmt.branch_id = {$branchId}
+                        OR EXISTS (SELECT 1 FROM sales payment_sale
+                            WHERE payment_sale.id = pmt.sale_id AND payment_sale.tenant_id = pmt.tenant_id AND payment_sale.branch_id = {$branchId})
+                        OR EXISTS (SELECT 1 FROM purchases payment_purchase
+                            WHERE payment_purchase.id = pmt.purchase_id AND payment_purchase.tenant_id = pmt.tenant_id AND payment_purchase.branch_id = {$branchId})
+                        OR EXISTS (SELECT 1 FROM returns payment_return
+                            WHERE payment_return.id = pmt.return_id AND payment_return.tenant_id = pmt.tenant_id AND payment_return.branch_id = {$branchId})))))
+            OR EXISTS (SELECT 1 FROM cash_transactions ct
+                WHERE ct.tenant_id = {$journalAlias}.tenant_id AND ct.branch_id = {$branchId}
+                  AND (ct.journal_entry_id = {$journalAlias}.id OR ({$journalAlias}.reference_type = 'payment' AND ct.id = {$journalAlias}.reference_id)))
+            OR EXISTS (SELECT 1 FROM inventory_transactions it
+                WHERE it.tenant_id = {$journalAlias}.tenant_id AND it.journal_entry_id = {$journalAlias}.id
+                  AND (it.branch_from = {$branchId} OR it.branch_to = {$branchId}))";
     }
 
     // AR Aging Report + Bad Debt Provision (IFRS 9)
@@ -816,13 +841,18 @@ class AccountingReportsHandler extends BaseHandler
 
             $labelMap = [
                 'sale'             => 'مقبوضات من العملاء',
+                'customer_payment' => 'مقبوضات من العملاء',
+                'customer_payment_reclassification' => 'إعادة تصنيف تحصيلات العملاء',
                 'payment'          => 'مدفوعات / مقبوضات متنوعة',
                 'cogs'             => 'تكلفة البضاعة المباعة (غير نقدي)',
                 'return'           => 'مرتجعات مبيعات',
+                'sale_return'      => 'مرتجعات مبيعات',
                 'sales_return'     => 'مرتجعات مبيعات',
                 'purchase'         => 'مدفوعات للموردين',
                 'purchase_return'  => 'مرتجعات مشتريات',
                 'voucher'          => 'سندات صرف وقبض',
+                'cash_voucher'     => 'سندات صرف وقبض',
+                'reversal'         => 'قيود عكس',
                 'nrv_writedown'    => 'تخفيض قيمة المخزون (IAS 2 — غير نقدي)',
                 'asset_purchase'   => 'شراء أصول ثابتة',
                 'asset_sale'       => 'بيع أصول ثابتة',

@@ -82,7 +82,11 @@ class CashVouchersHandler extends BaseHandler
             $sql = "
                 SELECT
                     cv.*,
-                    COALESCE(c.name, s.name, a.name, '-') AS account_name
+                    COALESCE(c.name, s.name, a.name, '-') AS account_name,
+                    c.name AS customer_name,
+                    s.name AS supplier_name,
+                    ct.payment_method_id AS payment_method_id,
+                    pm.name AS payment_method_name
                 FROM cash_vouchers cv
                 LEFT JOIN customers c
                     ON c.id = cv.customer_id
@@ -93,6 +97,17 @@ class CashVouchersHandler extends BaseHandler
                 LEFT JOIN accounts a
                     ON a.id = cv.account_id
                     AND a.tenant_id = cv.tenant_id
+                LEFT JOIN cash_transactions ct
+                    ON ct.id = (
+                        SELECT MAX(ct_latest.id)
+                        FROM cash_transactions ct_latest
+                        WHERE ct_latest.reference_type = 'cash_voucher'
+                          AND ct_latest.reference_id = cv.id
+                          AND ct_latest.tenant_id = cv.tenant_id
+                    )
+                LEFT JOIN payment_methods pm
+                    ON pm.id = ct.payment_method_id
+                    AND pm.tenant_id = cv.tenant_id
                 WHERE cv.tenant_id = :tenant_id
             ";
 

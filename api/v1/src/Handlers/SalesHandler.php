@@ -46,6 +46,50 @@ class SalesHandler extends BaseHandler
             ->computeSaleStatus($grandTotal, $paidAmount, $returnAmount, $returnCredits, $hasDirectReturn, $cashRefundAmount);
     }
 
+    private function resolveDynamicSaleStatus(
+        string $storedStatus,
+        float $grandTotal,
+        float $paidAmount,
+        float $returnAmount,
+        float $returnCredits,
+        $createdAt,
+        $firstPaymentDate,
+        bool $hasDirectReturn,
+        float $cashRefundAmount
+    ): string {
+        $storedStatus = strtolower(trim($storedStatus));
+        if (in_array($storedStatus, ['canceled', 'cancelled'], true)) {
+            return 'canceled';
+        }
+        if ($this->isNonPayableSaleStatus($storedStatus)) {
+            return $storedStatus;
+        }
+
+        return $this->determineSaleStatus(
+            $grandTotal,
+            $paidAmount,
+            $returnAmount,
+            $returnCredits,
+            $createdAt,
+            $firstPaymentDate,
+            $hasDirectReturn,
+            $cashRefundAmount
+        );
+    }
+
+    private function isNonPayableSaleStatus(string $status): bool
+    {
+        return in_array(strtolower(trim($status)), [
+            'draft',
+            'pending',
+            'pending_approval',
+            'awaiting_approval',
+            'rejected',
+            'canceled',
+            'cancelled',
+        ], true);
+    }
+
     private function resolveSalesBranchScope(Request $request, int $tenantId): ?int
     {
         $requestUser = $request->getAttribute('user');
@@ -233,15 +277,20 @@ class SalesHandler extends BaseHandler
                 $row['return_amount']       = $returnAmount;
                 $row['cash_refund_amount'] = $cashRefundAmount;
                 $row['net_invoice_total'] = max(0.0, round($grandTotal - $returnAmount, 2));
-                $row['remaining_balance'] = $isReturned ? 0.0 : SaleBalanceCalculator::remaining(
+                $row['remaining_balance'] = $this->isNonPayableSaleStatus((string) $row['status']) || $isReturned
+                    ? 0.0
+                    : SaleBalanceCalculator::remaining($grandTotal, $actualPaid, $cashRefundAmount, $returnCredits);
+                $row['dynamic_status'] = $this->resolveDynamicSaleStatus(
+                    (string) $row['status'],
                     $grandTotal,
                     $actualPaid,
-                    $cashRefundAmount,
-                    $returnCredits
+                    $returnAmount,
+                    $returnCredits,
+                    $row['created_at'],
+                    $row['first_payment_date'],
+                    $hasDirectReturn,
+                    $cashRefundAmount
                 );
-                $row['dynamic_status'] = in_array(strtolower((string) $row['status']), ['canceled', 'cancelled'], true)
-                    ? 'canceled'
-                    : $this->determineSaleStatus($grandTotal, $actualPaid, $returnAmount, $returnCredits, $row['created_at'], $row['first_payment_date'], $hasDirectReturn, $cashRefundAmount);
                 $items[] = $row;
             }
 
@@ -441,15 +490,20 @@ class SalesHandler extends BaseHandler
             $sale['cash_refund_amount'] = $cashRefundAmount;
             $sale['net_invoice_total'] = max(0.0, round($grandTotal - $returnAmount, 2));
             $sale['return_credit_amount'] = $returnCredits;
-            $sale['remaining_balance'] = $isReturned ? 0.0 : SaleBalanceCalculator::remaining(
+            $sale['remaining_balance'] = $this->isNonPayableSaleStatus((string) $sale['status']) || $isReturned
+                ? 0.0
+                : SaleBalanceCalculator::remaining($grandTotal, $actualPaid, $cashRefundAmount, $returnCredits);
+            $sale['dynamic_status'] = $this->resolveDynamicSaleStatus(
+                (string) $sale['status'],
                 $grandTotal,
                 $actualPaid,
-                $cashRefundAmount,
-                $returnCredits
+                $returnAmount,
+                $returnCredits,
+                $sale['created_at'],
+                $firstPaymentDate,
+                $hasDirectReturn,
+                $cashRefundAmount
             );
-            $sale['dynamic_status'] = in_array(strtolower((string) $sale['status']), ['canceled', 'cancelled'], true)
-                ? 'canceled'
-                : $this->determineSaleStatus($grandTotal, $actualPaid, $returnAmount, $returnCredits, $sale['created_at'], $firstPaymentDate, $hasDirectReturn, $cashRefundAmount);
 
             return $this->successResponse($response, $sale, 200);
         } catch (\DomainException $e) {

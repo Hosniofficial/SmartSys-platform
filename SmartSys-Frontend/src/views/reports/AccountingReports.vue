@@ -502,7 +502,8 @@ async function loadAll() {
     const [tb, is, bs] = await Promise.allSettled([
       reportsStore.fetchTrialBalance(filters.value.start, filters.value.end, branchId),
       reportsStore.fetchIncomeStatement(filters.value.start, filters.value.end, branchId),
-      reportsStore.fetchBalanceSheet(filters.value.asOf, branchId)
+      reportsStore.fetchBalanceSheet(filters.value.asOf, branchId),
+      loadCashFlow()
     ])
 
     trialBalance.value = tb.status === 'fulfilled' && tb.value.status === 'success'
@@ -618,7 +619,6 @@ onMounted(async () => {
     loadAccounts(),
     loadAll(),
     loadCoverage(),
-    loadCashFlow(),
     loadNrv(),
     loadArAging()
   ])
@@ -627,7 +627,6 @@ onMounted(async () => {
 watch(selectedBranch, () => {
   loadAll()
   loadCoverage()
-  loadCashFlow()
   loadNrv()
   loadArAging()
 })
