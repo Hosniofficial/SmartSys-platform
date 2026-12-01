@@ -34,6 +34,12 @@ return function (RouteCollectorProxy $group, Container $container): void {
         $group->get('/cash-flow', [$handler, 'cashFlow'])
             ->add(PermissionMiddleware::require(Permissions::REPORT_FINANCIAL, $db));
 
+        $group->get('/cash-flow/details', [$handler, 'cashFlowDetails'])
+            ->add(PermissionMiddleware::require(Permissions::REPORT_FINANCIAL, $db));
+
+        $group->get('/journal-entries/{entry_id}', [$handler, 'journalEntryDetails'])
+            ->add(PermissionMiddleware::require(Permissions::REPORT_FINANCIAL, $db));
+
         $group->get('/nrv', [$handler, 'nrvReport'])
             ->add(PermissionMiddleware::require(Permissions::REPORT_FINANCIAL, $db));
 

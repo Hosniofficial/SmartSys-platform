@@ -395,8 +395,18 @@
               </div>
               <table class="w-full text-right text-[10px] font-medium border-collapse">
                 <tbody class="divide-y divide-slate-50">
-                  <tr v-for="line in (section.items || section.lines || [])" :key="`${line.referenceType}-${line.accountCode}-${line.label}`" class="hover:bg-slate-50">
-                    <td class="py-1.5 px-3 text-slate-600">{{ line.label }}</td>
+                  <tr v-for="line in (section.items || section.lines || [])" :key="`${line.referenceType}-${line.accountId || line.accountCode}-${line.label}`" class="hover:bg-slate-50">
+                    <td class="py-1.5 px-3 text-slate-600">
+                      <button
+                        v-if="line.referenceType && line.accountCode"
+                        type="button"
+                        class="text-right underline decoration-dotted underline-offset-2 hover:text-blue-700"
+                        @click="openCashFlowDetails(line)"
+                      >
+                        {{ line.label }}
+                      </button>
+                      <span v-else>{{ line.label }}</span>
+                    </td>
                     <td class="py-1.5 px-3 text-left font-mono font-bold" :class="(line.net ?? line.amount) >= 0 ? 'text-emerald-600' : 'text-rose-600'">{{ fmt(line.net ?? line.amount) }}</td>
                   </tr>
                 </tbody>
@@ -433,7 +443,17 @@
             <tbody class="divide-y divide-slate-50">
               <tr v-for="(line, idx) in ledger.lines" :key="idx" class="hover:bg-blue-50/10 transition-colors">
                 <td class="px-8 py-3 text-slate-400 font-mono">{{ line.entryDate }}</td>
-                <td class="px-4 py-3 font-bold text-slate-800">{{ line.description }}</td>
+                <td class="px-4 py-3 font-bold text-slate-800">
+                  <button
+                    v-if="line.journalEntryId"
+                    type="button"
+                    class="text-right underline decoration-dotted underline-offset-2 hover:text-blue-700"
+                    @click="openJournalEntry(line.journalEntryId)"
+                  >
+                    {{ line.description }}
+                  </button>
+                  <span v-else>{{ line.description }}</span>
+                </td>
                 <td class="px-4 py-3 text-center font-mono font-bold text-rose-600">{{ line.debitAmount > 0 ? fmt(line.debitAmount) : '—' }}</td>
                 <td class="px-8 py-3 text-center font-mono font-bold text-emerald-600">{{ line.creditAmount > 0 ? fmt(line.creditAmount) : '—' }}</td>
               </tr>
@@ -445,6 +465,15 @@
 
       </main>
     </div>
+    <FinancialDrilldownModal
+      :show="showDrilldown"
+      :cash-flow-line="selectedCashFlowLine"
+      :initial-journal-entry-id="selectedJournalEntryId"
+      :start-date="filters.start"
+      :end-date="filters.end"
+      :branch-id="selectedBranch === 'all' ? null : selectedBranch"
+      @close="closeDrilldown"
+    />
   </div>
 </template>
 
@@ -457,6 +486,7 @@ import { useBranchStore } from '@/stores/branch/branchStore';
 import { useBreadcrumb } from '@/composables/useBreadcrumb';
 import PageHeader from '@/components/PageHeader.vue';
 import LoadingButton from '@/components/ui/LoadingButton.vue';
+import FinancialDrilldownModal from '@/components/reports/FinancialDrilldownModal.vue';
 import AlertService from '@/services/AlertService';
 
 const { breadcrumb } = useBreadcrumb();
@@ -486,8 +516,29 @@ const arAgingData = ref(null); const loadingArAging = ref(false);
 const arAgingAsOf = ref(new Date().toISOString().split('T')[0]);
 const provisionResult = ref(null); const postingProvision = ref(false);
 const tenantAccounts = ref([]); const globalAccounts = ref([]);
+const showDrilldown = ref(false);
+const selectedCashFlowLine = ref(null);
+const selectedJournalEntryId = ref(null);
 
 const accOptionLabel = (acc) => acc?.code ? `${acc.code} — ${acc.name}` : acc?.name || ''
+
+function openCashFlowDetails(line) {
+  selectedCashFlowLine.value = line;
+  selectedJournalEntryId.value = null;
+  showDrilldown.value = true;
+}
+
+function openJournalEntry(entryId) {
+  selectedCashFlowLine.value = null;
+  selectedJournalEntryId.value = entryId;
+  showDrilldown.value = true;
+}
+
+function closeDrilldown() {
+  showDrilldown.value = false;
+  selectedCashFlowLine.value = null;
+  selectedJournalEntryId.value = null;
+}
 
 function fmt(n) {
   if (n === undefined || n === null) return '—'

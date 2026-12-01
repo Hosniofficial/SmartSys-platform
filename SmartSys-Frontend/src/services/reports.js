@@ -175,6 +175,18 @@ export const reportsService = {
     return await apiClient.get('/reports/accounting/cash-flow', { params })
   },
 
+  async getCashFlowDetails(params = {}) {
+    return await apiClient.get('/reports/accounting/cash-flow/details', { params })
+  },
+
+  async getJournalEntryDetails(entryId, branchId = null) {
+    const params = {}
+    if (branchId !== undefined && branchId !== null && branchId !== '' && branchId !== 'all') {
+      params.branchId = branchId
+    }
+    return await apiClient.get(`/reports/accounting/journal-entries/${entryId}`, { params })
+  },
+
   async getNrvReport(branchId = null) {
     const params = {}
     if (branchId) params.branchId = branchId

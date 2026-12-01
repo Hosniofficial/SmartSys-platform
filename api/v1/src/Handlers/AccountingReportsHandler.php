@@ -11,6 +11,7 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use App\Services\MonologHandler;
 use App\Security\SaleWorkflowPolicy;
+use App\Utils\PaginationHelper;
 
 /**
  * Builds tenant-scoped financial and receivables reports from journal, sales, and inventory data.
@@ -580,7 +581,7 @@ class AccountingReportsHandler extends BaseHandler
             OR EXISTS (SELECT 1 FROM payments pmt
                 WHERE pmt.tenant_id = {$journalAlias}.tenant_id
                   AND ((pmt.journal_entry_id = {$journalAlias}.id AND pmt.branch_id = {$branchId})
-                    OR ({$journalAlias}.reference_type IN ('customer_payment', 'customer_payment_reclassification', 'supplier_payment', 'payment', 'receipt', 'return_payment') AND pmt.id = {$journalAlias}.reference_id
+                    OR ({$journalAlias}.reference_type IN ('customer_payment', 'customer_payment_reclassification', 'supplier_payment', 'payment', 'receipt', 'return_payment', 'payment_for_return') AND pmt.id = {$journalAlias}.reference_id
                       AND (pmt.branch_id = {$branchId}
                         OR EXISTS (SELECT 1 FROM sales payment_sale
                             WHERE payment_sale.id = pmt.sale_id AND payment_sale.tenant_id = pmt.tenant_id AND payment_sale.branch_id = {$branchId})
@@ -792,12 +793,13 @@ class AccountingReportsHandler extends BaseHandler
 
             [$startDateTime, $endExclusive] = $this->resolveDateRange($request, (int) $tenantId);
 
-            $operatingTypes  = "'sale','payment','cogs','return','purchase','nrv_writedown','voucher','sales_return','purchase_return'";
+            $operatingTypes  = "'sale','payment','cogs','return','purchase','nrv_writedown','voucher','sales_return','purchase_return','return_payment','payment_for_return'";
             $investingTypes  = "'asset_purchase','asset_sale','fixed_asset'";
             $financingTypes  = "'capital','opening_balance','loan','loan_repayment','dividend'";
 
             $sql = "
                 SELECT
+                    a.id     AS account_id,
                     a.code   AS account_code,
                     a.name   AS account_name,
                     je.reference_type,
@@ -848,8 +850,10 @@ class AccountingReportsHandler extends BaseHandler
                 'return'           => 'مرتجعات مبيعات',
                 'sale_return'      => 'مرتجعات مبيعات',
                 'sales_return'     => 'مرتجعات مبيعات',
+                'return_payment'   => 'رد نقدي لمرتجعات مبيعات',
                 'purchase'         => 'مدفوعات للموردين',
                 'purchase_return'  => 'مرتجعات مشتريات',
+                'payment_for_return' => 'رد نقدي لمرتجعات مشتريات',
                 'voucher'          => 'سندات صرف وقبض',
                 'cash_voucher'     => 'سندات صرف وقبض',
                 'reversal'         => 'قيود عكس',
@@ -874,6 +878,7 @@ class AccountingReportsHandler extends BaseHandler
                 }
 
                 $sections[$cat]['items'][] = [
+                    'account_id'     => (int) $row['account_id'],
                     'reference_type' => $refType,
                     'label'          => $labelMap[$refType] ?? $refType,
                     'account_code'   => $row['account_code'],
@@ -913,6 +918,428 @@ class AccountingReportsHandler extends BaseHandler
         } catch (Throwable $e) {
             return $this->errorResponse($response, $e->getMessage(), 500);
         }
+    }
+
+    /** Return paginated journal entries for one cash-flow account and reference type. */
+    public function cashFlowDetails(Request $request, Response $response): Response
+    {
+        $tenantId = null;
+
+        try {
+            $tenantId = $this->extractTenantId($request);
+            if (!$tenantId) {
+                return $this->errorResponse($response, 'Tenant ID مطلوب', 403);
+            }
+
+            $params = $request->getQueryParams();
+            $referenceValue = $params['reference_type'] ?? $params['referenceType'] ?? '';
+            $accountCodeValue = $params['account_code'] ?? $params['accountCode'] ?? '';
+            if ($referenceValue === null) {
+                $referenceValue = '';
+            }
+            if ($accountCodeValue === null) {
+                $accountCodeValue = '';
+            }
+            if (!is_scalar($referenceValue) || !is_scalar($accountCodeValue)) {
+                return $this->errorResponse($response, 'نوع المرجع أو الحساب غير صالح.', 400);
+            }
+            $referenceType = trim((string) $referenceValue);
+            $accountCode = trim((string) $accountCodeValue);
+            $accountIdValue = $params['account_id'] ?? $params['accountId'] ?? null;
+            $accountId = $accountIdValue !== null && $accountIdValue !== ''
+                ? filter_var($accountIdValue, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
+                : null;
+            if ($accountId === false) {
+                return $this->errorResponse($response, 'معرف الحساب غير صالح.', 400);
+            }
+            if ($referenceType === '' || strlen($referenceType) > 80 || ($accountId === null && $accountCode === '')) {
+                return $this->errorResponse($response, 'نوع المرجع والحساب مطلوبان.', 400);
+            }
+
+            $pageValue = $params['page'] ?? 1;
+            $perPageValue = $params['per_page'] ?? $params['perPage'] ?? $params['limit'] ?? 50;
+            if (!is_scalar($pageValue) || !is_scalar($perPageValue)) {
+                return $this->errorResponse($response, 'قيم الترقيم غير صالحة.', 400);
+            }
+            $pageValue = filter_var($pageValue, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            $perPageValue = filter_var($perPageValue, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if (
+                $pageValue === false
+                || $perPageValue === false
+                || $pageValue > intdiv(PHP_INT_MAX, min(100, (int) $perPageValue)) + 1
+            ) {
+                return $this->errorResponse($response, 'قيم الترقيم غير صالحة.', 400);
+            }
+            [$page, $perPage, $offset] = PaginationHelper::fromArray([
+                'page' => $pageValue,
+                'per_page' => $perPageValue,
+            ], 50, 100);
+
+            try {
+                $branchId = $this->resolveBranchId($request, (int) $tenantId);
+            } catch (\InvalidArgumentException $e) {
+                return $this->errorResponse($response, $e->getMessage(), 400);
+            }
+            $branchFilter = $this->journalEntryBranchFilter($branchId);
+            [$startDateTime, $endExclusive] = $this->resolveDateRange($request, (int) $tenantId);
+
+            $accountFilter = '';
+            $accountBindings = [];
+            if ($accountId !== null) {
+                $accountFilter = 'a.id = ?';
+                $accountBindings[] = (int) $accountId;
+                if ($accountCode !== '') {
+                    $accountFilter .= ' AND a.code = ?';
+                    $accountBindings[] = $accountCode;
+                }
+            } else {
+                $accountFilter = 'a.code = ?';
+                $accountBindings[] = $accountCode;
+            }
+
+            $where = "
+                je.tenant_id = ?
+                AND je.status IN ('posted', 'reversed')
+                AND je.reference_type = ?
+                AND {$accountFilter}
+                AND (a.code LIKE '1001%' OR a.code LIKE '1002%' OR a.code LIKE '1003%' OR a.type = 'cash')
+                AND (? IS NULL OR je.entry_date >= ?)
+                AND (? IS NULL OR je.entry_date < ?)
+                {$branchFilter}
+            ";
+            $bindings = [
+                (int) $tenantId,
+                $referenceType,
+                ...$accountBindings,
+                $startDateTime,
+                $startDateTime,
+                $endExclusive,
+                $endExclusive,
+            ];
+
+            $countStmt = $this->db->prepare("
+                SELECT COUNT(DISTINCT je.id)
+                FROM journal_entries je
+                JOIN journal_entry_lines jel
+                    ON jel.journal_entry_id = je.id AND jel.tenant_id = je.tenant_id
+                JOIN accounts a
+                    ON a.id = jel.account_id AND a.tenant_id = je.tenant_id
+                WHERE {$where}
+            ");
+            $countStmt->execute($bindings);
+            $total = (int) $countStmt->fetchColumn();
+
+            $itemsStmt = $this->db->prepare("
+                SELECT
+                    je.id AS journal_entry_id,
+                    je.entry_date,
+                    je.description AS entry_description,
+                    je.reference_type,
+                    je.reference_id,
+                    je.status,
+                    COALESCE(
+                        je.reversal_of,
+                        (
+                            SELECT reversal_entry.id
+                            FROM journal_entries reversal_entry
+                            WHERE reversal_entry.tenant_id = je.tenant_id
+                              AND reversal_entry.reference_type = 'reversal'
+                              AND reversal_entry.reference_id = je.id
+                            ORDER BY reversal_entry.id DESC
+                            LIMIT 1
+                        )
+                    ) AS linked_entry_id,
+                    a.id AS account_id,
+                    a.code AS account_code,
+                    a.name AS account_name,
+                    COALESCE(SUM(jel.debit_amount), 0) AS inflow,
+                    COALESCE(SUM(jel.credit_amount), 0) AS outflow,
+                    COALESCE(SUM(jel.debit_amount - jel.credit_amount), 0) AS net,
+                    CASE
+                        WHEN je.reference_type IN ('sale', 'cogs') THEN 'sale'
+                        WHEN je.reference_type IN ('return', 'sale_return', 'sales_return') THEN 'sales_return'
+                        WHEN je.reference_type = 'purchase' THEN 'purchase'
+                        WHEN je.reference_type = 'purchase_return' THEN 'purchase_return'
+                        WHEN je.reference_type IN ('cash_voucher', 'voucher') THEN 'cash_voucher'
+                        WHEN ct.reference_type = 'sale' THEN 'sale'
+                        WHEN ct.reference_type = 'purchase' THEN 'purchase'
+                        WHEN ct.reference_type = 'cash_voucher' THEN 'cash_voucher'
+                        WHEN pmt.sale_id IS NOT NULL THEN 'sale'
+                        WHEN pmt.purchase_id IS NOT NULL THEN 'purchase'
+                        WHEN pmt.return_id IS NOT NULL AND pmt.type = 'payment_for_return' THEN 'purchase_return'
+                        WHEN pmt.return_id IS NOT NULL THEN 'sales_return'
+                        ELSE NULL
+                    END AS source_type,
+                    CASE
+                        WHEN je.reference_type IN ('sale', 'cogs', 'return', 'sale_return', 'sales_return', 'purchase', 'purchase_return', 'cash_voucher', 'voucher')
+                            THEN je.reference_id
+                        WHEN ct.reference_type IN ('sale', 'purchase', 'cash_voucher') THEN ct.reference_id
+                        WHEN pmt.sale_id IS NOT NULL THEN pmt.sale_id
+                        WHEN pmt.purchase_id IS NOT NULL THEN pmt.purchase_id
+                        WHEN pmt.return_id IS NOT NULL THEN pmt.return_id
+                        ELSE NULL
+                    END AS source_id
+                FROM journal_entries je
+                JOIN journal_entry_lines jel
+                    ON jel.journal_entry_id = je.id AND jel.tenant_id = je.tenant_id
+                JOIN accounts a
+                    ON a.id = jel.account_id AND a.tenant_id = je.tenant_id
+                LEFT JOIN payments pmt
+                    ON pmt.id = je.reference_id
+                   AND pmt.tenant_id = je.tenant_id
+                   AND je.reference_type IN (
+                       'customer_payment', 'customer_payment_reclassification',
+                       'supplier_payment', 'return_payment', 'payment_for_return'
+                   )
+                LEFT JOIN cash_transactions ct
+                    ON ct.id = je.reference_id
+                   AND ct.tenant_id = je.tenant_id
+                   AND je.reference_type IN ('payment', 'receipt')
+                WHERE {$where}
+                GROUP BY
+                    je.id, je.entry_date, je.description, je.reference_type,
+                    je.reference_id, je.status, je.reversal_of,
+                    a.id, a.code, a.name, pmt.sale_id, pmt.purchase_id, pmt.return_id,
+                    pmt.type, ct.reference_type, ct.reference_id
+                ORDER BY je.entry_date DESC, je.id DESC
+                LIMIT {$perPage} OFFSET {$offset}
+            ");
+            $itemsStmt->execute($bindings);
+            $items = $itemsStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+            foreach ($items as &$item) {
+                $item['journal_entry_id'] = (int) $item['journal_entry_id'];
+                $item['account_id'] = (int) $item['account_id'];
+                $item['reference_id'] = $item['reference_id'] !== null ? (int) $item['reference_id'] : null;
+                $item['linked_entry_id'] = $item['linked_entry_id'] !== null ? (int) $item['linked_entry_id'] : null;
+                $item['source_id'] = $item['source_id'] !== null ? (int) $item['source_id'] : null;
+                $item['inflow'] = round((float) $item['inflow'], 2);
+                $item['outflow'] = round((float) $item['outflow'], 2);
+                $item['net'] = round((float) $item['net'], 2);
+            }
+            unset($item);
+
+            return $this->successResponse($response, [
+                'items' => $items,
+                'pagination' => PaginationHelper::buildMeta($total, $page, $perPage),
+            ]);
+        } catch (\InvalidArgumentException $e) {
+            return $this->errorResponse($response, $e->getMessage(), 400);
+        } catch (Throwable $e) {
+            $this->logger->error('Cash-flow details error', [
+                'error' => $e->getMessage(),
+                'tenant_id' => $tenantId,
+            ]);
+
+            return $this->errorResponse($response, 'Error generating cash-flow details', 500);
+        }
+    }
+
+    /** Return a tenant- and branch-scoped journal entry with its lines and linked source. */
+    public function journalEntryDetails(Request $request, Response $response, array $args = []): Response
+    {
+        $tenantId = null;
+        $entryId = filter_var($args['entry_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($entryId === false || $entryId === null) {
+            return $this->errorResponse($response, 'معرف القيد غير صالح.', 400);
+        }
+
+        try {
+            $tenantId = $this->extractTenantId($request);
+            if (!$tenantId) {
+                return $this->errorResponse($response, 'Tenant ID مطلوب', 403);
+            }
+            try {
+                $branchId = $this->resolveBranchId($request, (int) $tenantId);
+            } catch (\InvalidArgumentException $e) {
+                return $this->errorResponse($response, $e->getMessage(), 400);
+            }
+            $branchFilter = $this->journalEntryBranchFilter($branchId);
+
+            $entryStmt = $this->db->prepare("
+                SELECT
+                    je.id,
+                    je.entry_date,
+                    je.description,
+                    je.reference_type,
+                    je.reference_id,
+                    je.status,
+                    COALESCE(
+                        je.reversal_of,
+                        (
+                            SELECT reversal_entry.id
+                            FROM journal_entries reversal_entry
+                            WHERE reversal_entry.tenant_id = je.tenant_id
+                              AND reversal_entry.reference_type = 'reversal'
+                              AND reversal_entry.reference_id = je.id
+                            ORDER BY reversal_entry.id DESC
+                            LIMIT 1
+                        )
+                    ) AS linked_entry_id,
+                    je.cost_center_id,
+                    je.created_at
+                FROM journal_entries je
+                WHERE je.tenant_id = ? AND je.id = ?
+                  {$branchFilter}
+                LIMIT 1
+            ");
+            $entryStmt->execute([(int) $tenantId, (int) $entryId]);
+            $entry = $entryStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$entry) {
+                return $this->errorResponse($response, 'القيد غير موجود.', 404);
+            }
+
+            $linesStmt = $this->db->prepare("
+                SELECT
+                    jel.account_id,
+                    a.code AS account_code,
+                    a.name AS account_name,
+                    jel.description,
+                    jel.debit_amount,
+                    jel.credit_amount,
+                    jel.cost_center_id
+                FROM journal_entry_lines jel
+                LEFT JOIN accounts a
+                    ON a.id = jel.account_id AND a.tenant_id = jel.tenant_id
+                WHERE jel.tenant_id = ? AND jel.journal_entry_id = ?
+                ORDER BY jel.id
+            ");
+            $linesStmt->execute([(int) $tenantId, (int) $entryId]);
+            $lines = $linesStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+            $debitTotal = 0.0;
+            $creditTotal = 0.0;
+            foreach ($lines as &$line) {
+                $line['account_id'] = (int) $line['account_id'];
+                $line['debit_amount'] = round((float) $line['debit_amount'], 2);
+                $line['credit_amount'] = round((float) $line['credit_amount'], 2);
+                $debitTotal += $line['debit_amount'];
+                $creditTotal += $line['credit_amount'];
+            }
+            unset($line);
+
+            $entry['id'] = (int) $entry['id'];
+            $entry['reference_id'] = $entry['reference_id'] !== null ? (int) $entry['reference_id'] : null;
+            $entry['linked_entry_id'] = $entry['linked_entry_id'] !== null ? (int) $entry['linked_entry_id'] : null;
+            $entry['cost_center_id'] = $entry['cost_center_id'] !== null ? (int) $entry['cost_center_id'] : null;
+
+            return $this->successResponse($response, [
+                'entry' => $entry,
+                'lines' => $lines,
+                'debit_total' => round($debitTotal, 2),
+                'credit_total' => round($creditTotal, 2),
+                'source' => $this->resolveJournalEntrySource(
+                    (int) $tenantId,
+                    (string) $entry['reference_type'],
+                    $entry['reference_id']
+                ),
+            ]);
+        } catch (\InvalidArgumentException $e) {
+            return $this->errorResponse($response, $e->getMessage(), 400);
+        } catch (Throwable $e) {
+            $this->logger->error('Journal entry detail error', [
+                'error' => $e->getMessage(),
+                'tenant_id' => $tenantId,
+                'journal_entry_id' => $entryId,
+            ]);
+
+            return $this->errorResponse($response, 'Error generating journal entry details', 500);
+        }
+    }
+
+    private function resolveJournalEntrySource(int $tenantId, string $referenceType, ?int $referenceId): ?array
+    {
+        if ($referenceId === null || $referenceId <= 0) {
+            return null;
+        }
+
+        if ($referenceType === 'reversal') {
+            $originalStmt = $this->db->prepare(
+                'SELECT reference_type, reference_id FROM journal_entries WHERE id = ? AND tenant_id = ? LIMIT 1'
+            );
+            $originalStmt->execute([$referenceId, $tenantId]);
+            $original = $originalStmt->fetch(PDO::FETCH_ASSOC);
+            if ($original && $original['reference_type'] !== 'reversal') {
+                return $this->resolveJournalEntrySource(
+                    $tenantId,
+                    (string) $original['reference_type'],
+                    $original['reference_id'] !== null ? (int) $original['reference_id'] : null
+                );
+            }
+            return null;
+        }
+
+        if (in_array($referenceType, ['payment', 'receipt'], true)) {
+            $transactionStmt = $this->db->prepare(
+                'SELECT reference_type, reference_id FROM cash_transactions WHERE id = ? AND tenant_id = ? LIMIT 1'
+            );
+            $transactionStmt->execute([$referenceId, $tenantId]);
+            $transaction = $transactionStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$transaction) {
+                return null;
+            }
+
+            $transactionSources = [
+                'sale' => 'sale',
+                'purchase' => 'purchase',
+                'cash_voucher' => 'cash_voucher',
+            ];
+            $sourceType = $transactionSources[$transaction['reference_type']] ?? null;
+            return $sourceType && $transaction['reference_id'] !== null
+                ? ['type' => $sourceType, 'id' => (int) $transaction['reference_id']]
+                : null;
+        }
+
+        $directSources = [
+            'sale' => ['type' => 'sale', 'id' => $referenceId],
+            'cogs' => ['type' => 'sale', 'id' => $referenceId],
+            'return' => ['type' => 'sales_return', 'id' => $referenceId],
+            'sale_return' => ['type' => 'sales_return', 'id' => $referenceId],
+            'sales_return' => ['type' => 'sales_return', 'id' => $referenceId],
+            'purchase' => ['type' => 'purchase', 'id' => $referenceId],
+            'purchase_return' => ['type' => 'purchase_return', 'id' => $referenceId],
+            'cash_voucher' => ['type' => 'cash_voucher', 'id' => $referenceId],
+            'voucher' => ['type' => 'cash_voucher', 'id' => $referenceId],
+        ];
+        if (isset($directSources[$referenceType])) {
+            return $directSources[$referenceType];
+        }
+
+        if (!in_array($referenceType, [
+            'customer_payment',
+            'customer_payment_reclassification',
+            'supplier_payment',
+            'return_payment',
+            'payment_for_return',
+        ], true)) {
+            return null;
+        }
+
+        $paymentStmt = $this->db->prepare(
+            'SELECT type, sale_id, purchase_id, return_id FROM payments WHERE id = ? AND tenant_id = ? LIMIT 1'
+        );
+        $paymentStmt->execute([$referenceId, $tenantId]);
+        $payment = $paymentStmt->fetch(PDO::FETCH_ASSOC);
+        if (!$payment) {
+            return null;
+        }
+
+        foreach ([
+            'sale_id' => 'sale',
+            'purchase_id' => 'purchase',
+        ] as $column => $sourceType) {
+            if (!empty($payment[$column])) {
+                return ['type' => $sourceType, 'id' => (int) $payment[$column]];
+            }
+        }
+        if (!empty($payment['return_id'])) {
+            $sourceType = ($payment['type'] ?? '') === 'payment_for_return'
+                ? 'purchase_return'
+                : 'sales_return';
+            return ['type' => $sourceType, 'id' => (int) $payment['return_id']];
+        }
+
+        return null;
     }
 
     /** List active stocked products whose average cost exceeds their current sale price. */
