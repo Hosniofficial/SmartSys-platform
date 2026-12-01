@@ -327,8 +327,28 @@ final class PermissionResolver
             : '';
     }
 
-    /** @return string[] */
+    /** @var \WeakMap<PDO, string[]>|null Roles-table columns per connection (one lookup per request). */
+    private static ?\WeakMap $roleColumnsByConnection = null;
+
+    /**
+     * Column list of the roles table. Looked up once per database connection: in production a
+     * connection lives for one request, so this removes the repeated information_schema queries a
+     * single request used to run (PHP does not keep static state between web requests).
+     *
+     * @return string[]
+     */
     private static function roleColumns(PDO $db): array
+    {
+        self::$roleColumnsByConnection ??= new \WeakMap();
+        if (isset(self::$roleColumnsByConnection[$db])) {
+            return self::$roleColumnsByConnection[$db];
+        }
+
+        return self::$roleColumnsByConnection[$db] = self::loadRoleColumns($db);
+    }
+
+    /** @return string[] */
+    private static function loadRoleColumns(PDO $db): array
     {
         $driver = $db->getAttribute(PDO::ATTR_DRIVER_NAME);
         if ($driver === 'sqlite') {

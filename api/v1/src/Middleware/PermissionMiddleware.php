@@ -108,8 +108,18 @@ class PermissionMiddleware implements MiddlewareInterface
             return $handler->handle($request);
         }
 
-        // 4. Check permissions
-        $granted = $this->resolveGranted($userId);
+        // 4. Check permissions. Several PermissionMiddleware instances can wrap one route (group +
+        // route level); the first one resolves the grants and later ones reuse them from the request,
+        // so the permission queries run once per request instead of once per middleware.
+        $cachedGrants = $request->getAttribute('granted_permissions');
+        if (is_array($cachedGrants) && (int) $request->getAttribute('granted_permissions_user_id') === $userId) {
+            $granted = $cachedGrants;
+        } else {
+            $granted = $this->resolveGranted($userId);
+            $request = $request
+                ->withAttribute('granted_permissions', $granted)
+                ->withAttribute('granted_permissions_user_id', $userId);
+        }
 
         $allowed = $this->mode === 'all'
             ? $this->hasAll($granted)

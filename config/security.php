@@ -63,6 +63,18 @@ return [
                 'max_attempts' => 5,
                 'window' => 1800
             ],
+            // Heavy reports/analytics: bounded per IP and endpoint so a few users (or a runaway script)
+            // cannot saturate the database. Tune with RATE_LIMIT_REPORTS_MAX / RATE_LIMIT_REPORTS_WINDOW.
+            [
+                'path' => '/reports/',
+                'max_attempts' => (int)($_ENV['RATE_LIMIT_REPORTS_MAX'] ?? 30),
+                'window' => (int)($_ENV['RATE_LIMIT_REPORTS_WINDOW'] ?? 60)
+            ],
+            [
+                'path' => '/analytics/',
+                'max_attempts' => (int)($_ENV['RATE_LIMIT_REPORTS_MAX'] ?? 30),
+                'window' => (int)($_ENV['RATE_LIMIT_REPORTS_WINDOW'] ?? 60)
+            ],
             // Refresh: 30 requests per 5 minutes per IP
             [
                 'path' => '/auth/refresh',

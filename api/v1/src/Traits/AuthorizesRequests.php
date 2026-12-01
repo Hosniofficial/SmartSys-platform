@@ -102,6 +102,13 @@ trait AuthorizesRequests
             return true;
         }
 
+        // PermissionMiddleware already resolved this user's grants for the current request; reuse them
+        // instead of running the permission queries again for every can() call in the handler.
+        $granted = $request->getAttribute('granted_permissions');
+        if (is_array($granted) && (int) $request->getAttribute('granted_permissions_user_id') === $userId) {
+            return in_array($permission, $granted, true);
+        }
+
         if (!isset($this->db) || !($this->db instanceof PDO)) {
             return false;
         }
