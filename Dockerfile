@@ -17,7 +17,7 @@ RUN apt-get update && apt-get install -y \
     libsodium-dev \
     libcurl4-openssl-dev \
     default-mysql-client \
-    && docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd zip sodium curl \
+    && docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd zip sodium curl opcache \
     && rm -rf /var/lib/apt/lists/*
 
 # mod_php requires prefork; reset enabled MPM modules before enabling it.
@@ -76,6 +76,13 @@ RUN sed -i '/<Directory \/var\/www\/>/,/<\/Directory>/ s/AllowOverride None/Allo
 ENV APACHE_LISTEN_PORT=80
 COPY docker/apache-vhost.conf /etc/apache2/sites-available/000-default.conf
 COPY docker/apache-ports.conf /etc/apache2/ports.conf
+
+# Production PHP settings (memory limit, OPcache, hidden errors) and Apache prefork sizing.
+# APACHE_MAX_REQUEST_WORKERS keeps concurrent workers below the database connection limit.
+ENV APACHE_MAX_REQUEST_WORKERS=40
+COPY docker/php.ini "$PHP_INI_DIR/conf.d/zz-smartsys.ini"
+COPY docker/apache-mpm.conf /etc/apache2/conf-available/smartsys-mpm.conf
+RUN a2enconf smartsys-mpm
 RUN set -eu; \
     apache2ctl configtest; \
     modules="$(apache2ctl -M 2>&1)"; \

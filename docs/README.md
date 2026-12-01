@@ -29,3 +29,4 @@
 3. مراجعة [database/README.md](../database/README.md)
 4. التشغيل المحلي باستخدام تعليمات [README.md](../README.md)
 - [نشر Railway (API + MySQL + Cloudflare Pages)](RAILWAY_DEPLOYMENT.md)
+- [السعة والأداء](SCALABILITY.md)
