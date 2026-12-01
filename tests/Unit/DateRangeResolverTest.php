@@ -7,6 +7,14 @@ use PHPUnit\Framework\TestCase;
 
 final class DateRangeResolverTest extends TestCase
 {
+    public function testTodayUsesTheTenantCalendarTimezone(): void
+    {
+        $utcInstant = new DateTimeImmutable('2026-11-30 23:21:31', new DateTimeZone('UTC'));
+
+        self::assertSame('2026-12-01', DateRangeResolver::today('Africa/Cairo', $utcInstant));
+        self::assertSame('2026-11-30', DateRangeResolver::today('UTC', $utcInstant));
+    }
+
     public function testIsoUtcBoundariesAreConvertedToTenantCalendarDate(): void
     {
         self::assertSame(

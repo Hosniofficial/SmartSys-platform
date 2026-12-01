@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Services\AccountingService;
+use App\Services\DateRangeResolver;
 use App\Exceptions\AccountingPeriodClosedException;
 use PHPUnit\Framework\TestCase;
 
@@ -93,6 +94,45 @@ final class JournalEntryReversalTest extends TestCase
         );
     }
 
+    public function testUsesTenantTimezoneForReversalDate(): void
+    {
+        $db = $this->database();
+        $db->exec(
+            "INSERT INTO journal_entries
+                (id, tenant_id, entry_date, description, reference_type, reference_id, status, cost_center_id)
+             VALUES (10, 4, '2026-09-30', 'Sale #20', 'sale', 20, 'posted', 3)"
+        );
+        $db->exec(
+            "INSERT INTO journal_entry_lines
+                (journal_entry_id, account_id, debit_amount, credit_amount, description, tenant_id, cost_center_id)
+             VALUES
+                (10, 100, 125, 0, 'Receivable', 4, 3),
+                (10, 400, 0, 125, 'Revenue', 4, 3)"
+        );
+        $setting = $db->prepare(
+            'INSERT INTO settings (tenant_id, key_name, value, updated_at) VALUES (4, ?, ?, ?)'
+        );
+        $setting->execute(['app.timezone', 'Pacific/Kiritimati', '2026-01-01 00:00:00']);
+
+        $previousTimezone = date_default_timezone_get();
+        date_default_timezone_set('Etc/GMT+12');
+
+        try {
+            $reversalId = (new AccountingService($db))->reverseJournalEntry(10, 4, 8);
+            $reversalDate = $db->query(
+                "SELECT entry_date FROM journal_entries WHERE id = {$reversalId}"
+            )->fetchColumn();
+
+            self::assertSame('Pacific/Kiritimati', $db->query(
+                "SELECT value FROM settings WHERE tenant_id = 4 AND key_name = 'app.timezone'"
+            )->fetchColumn());
+            self::assertSame(DateRangeResolver::today('Pacific/Kiritimati'), $reversalDate);
+            self::assertNotSame(date('Y-m-d'), $reversalDate);
+        } finally {
+            date_default_timezone_set($previousTimezone);
+        }
+    }
+
     private function database(): PDO
     {
         $db = new PDO('sqlite::memory:');
@@ -133,6 +173,14 @@ final class JournalEntryReversalTest extends TestCase
                 status TEXT,
                 start_date TEXT,
                 end_date TEXT
+            )'
+        );
+        $db->exec(
+            'CREATE TABLE settings (
+                tenant_id INTEGER,
+                key_name TEXT,
+                value TEXT,
+                updated_at TEXT
             )'
         );
 

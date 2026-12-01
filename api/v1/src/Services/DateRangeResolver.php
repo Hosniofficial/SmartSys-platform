@@ -9,6 +9,16 @@ namespace App\Services;
  */
 class DateRangeResolver
 {
+    public static function today(
+        ?string $timezone = null,
+        ?\DateTimeImmutable $now = null
+    ): string {
+        $targetTimezone = new \DateTimeZone($timezone ?: date_default_timezone_get());
+        $currentTime = $now ?? new \DateTimeImmutable('now', $targetTimezone);
+
+        return $currentTime->setTimezone($targetTimezone)->format('Y-m-d');
+    }
+
     /**
      * Resolve date inputs to inclusive start and exclusive end timestamps.
      *

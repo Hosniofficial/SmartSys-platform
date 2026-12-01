@@ -128,6 +128,14 @@ final class CashVoucherReversalTest extends TestCase
                 end_date TEXT
             )'
         );
+        $db->exec(
+            'CREATE TABLE settings (
+                tenant_id INTEGER,
+                key_name TEXT,
+                value TEXT,
+                updated_at TEXT
+            )'
+        );
 
         return $db;
     }

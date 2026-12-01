@@ -973,7 +973,10 @@ class AccountingService
             throw new \Exception("القيد رقم {$jeId} هو نفسه قيد عكس — لا يمكن عكسه مجدداً.");
         }
 
-        $reversalDate = date('Y-m-d');
+        $timezone = $this->settingsRepo->get($tenantId, 'app.timezone')
+            ?? $this->settingsRepo->get($tenantId, 'company.timezone')
+            ?? date_default_timezone_get();
+        $reversalDate = DateRangeResolver::today($timezone);
         $this->assertDateNotInClosedPeriod($tenantId, $reversalDate);
 
         $stmtLines = $this->db->prepare("
