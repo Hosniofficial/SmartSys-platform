@@ -58,8 +58,8 @@
             <label class="metadata-label">نوع السند المالي</label>
             <select v-model="voucherType" class="filter-input-v2 appearance-none font-bold">
               <option value="all">كل أنواع السندات</option>
-              <option value="قبض">سندات القبض (وارد)</option>
-              <option value="صرف">سندات الصرف (صادر)</option>
+              <option value="receipt">سندات القبض (وارد)</option>
+              <option value="payment">سندات الصرف (صادر)</option>
             </select>
           </div>
 
