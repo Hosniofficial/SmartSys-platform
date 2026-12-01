@@ -135,6 +135,7 @@
                 </td>
                 <td class="px-4 py-4 font-bold text-slate-900 font-mono tracking-wider">
                   {{ voucher.reference || `#${voucher.id}` }}
+                  <span v-if="isCancelledCashVoucher(voucher)" class="mr-1 rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-500">ملغى</span>
                 </td>
                 <td class="px-4 py-4 text-center">
                   <span :class="[voucherTypeClass(voucher.type)]" class="px-2 py-0.5 rounded text-[9px] font-bold border flex items-center justify-center gap-1.5 w-fit mx-auto">
@@ -149,7 +150,7 @@
                    </div>
                 </td>
                 <td class="px-4 py-4 text-left font-mono">
-                  <span class="text-sm font-bold tracking-tighter" :class=" (voucher.type === 'receipt' || voucher.type === 'قبض') ? 'text-emerald-600' : 'text-rose-600' ">
+                  <span class="text-sm font-bold tracking-tighter" :class="isCancelledCashVoucher(voucher) ? 'text-slate-400 line-through' : ((voucher.type === 'receipt' || voucher.type === 'قبض') ? 'text-emerald-600' : 'text-rose-600')">
                     {{ (voucher.type === 'receipt' || voucher.type === 'قبض') ? '+' : '-' }}{{ formatCurrency(voucher.amount) }}
                   </span>
                 </td>
@@ -184,6 +185,7 @@ import { useBranchIsolation } from '@/composables/useBranchIsolation';
 import { useAuthStore } from '@/stores/auth/authStore';
 import PageHeader from '@/components/PageHeader.vue';
 import LoadingButton from '@/components/ui/LoadingButton.vue';
+import { isCancelledCashVoucher, summarizeCashVouchers } from '@/utils/cashVoucherSummary';
 
 ChartJS.register(Title, Tooltip, Legend, LineElement, CategoryScale, LinearScale, PointElement);
 
@@ -227,14 +229,7 @@ let isReportInitialized = false;
 
 const vouchers = ref([]);
 
-const summary = computed(() => {
-  let totalIn = 0, totalOut = 0;
-  for (const v of vouchers.value) {
-    if (v.type === 'receipt' || v.type === 'قبض') totalIn += Number(v.amount) || 0;
-    else if (v.type === 'payment' || v.type === 'صرف') totalOut += Number(v.amount) || 0;
-  }
-  return { totalIn, totalOut, balance: totalIn - totalOut };
-});
+const summary = computed(() => summarizeCashVouchers(vouchers.value));
 
 const fetchReport = async () => {
   isLoading.value = true; error.value = null;
