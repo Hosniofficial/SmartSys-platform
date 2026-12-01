@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Handlers;
 
 use PDO;
+use App\Utils\PaginationHelper;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use App\Services\MonologHandler;
@@ -239,6 +240,29 @@ class ProductsHandler extends BaseHandler
         }
     }
 
+    /**
+     * Runs a query containing the token {IN} (a placeholder list) for many ids in chunks, so a large
+     * catalog never exceeds the prepared-statement placeholder limit (65,535), and returns all rows.
+     *
+     * @param array<int,int> $ids
+     * @param array<int,int|string> $tailParams bound after the id list, in query order
+     * @return array<int,array<string,mixed>>
+     */
+    private function fetchRowsByIds(string $sqlWithToken, array $ids, array $tailParams): array
+    {
+        $rows = [];
+        foreach (array_chunk($ids, 2000) as $chunk) {
+            $sql  = str_replace('{IN}', implode(',', array_fill(0, count($chunk), '?')), $sqlWithToken);
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute(array_merge($chunk, $tailParams));
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+                $rows[] = $row;
+            }
+        }
+
+        return $rows;
+    }
+
     /** List active products, optionally including only products assigned to a branch. */
     public function getAll(Request $request, Response $response): Response
     {
@@ -253,92 +277,113 @@ class ProductsHandler extends BaseHandler
                 ? (int) $queryParams['branch_id']
                 : null;
 
+            // Opt-in server-side pagination and search (page / per_page / q). Without them the endpoint
+            // keeps its legacy "whole catalog" behaviour, bounded by a safety cap (see below).
+            $paginated = isset($queryParams['page']) || isset($queryParams['per_page']) || isset($queryParams['limit']);
+            $search    = trim((string) ($queryParams['q'] ?? ''));
+            [$page, $perPage, $offset] = PaginationHelper::fromRequest($request);
+
             $productQuery = "
                 SELECT p.*, c.name AS category_name
                 FROM products p
                 LEFT JOIN categories c ON p.category_id = c.id
             ";
+            $countQuery = "SELECT COUNT(*) FROM products p";
 
             $params = [];
 
             if ($branchId) {
-                $productQuery .= "
-                    INNER JOIN branch_products bp 
-                        ON p.id = bp.product_id 
+                $join = "
+                    INNER JOIN branch_products bp
+                        ON p.id = bp.product_id
                         AND bp.branch_id = ?
                         AND bp.tenant_id = p.tenant_id
-                    WHERE p.active = 1 AND p.tenant_id = ?
                 ";
+                $productQuery .= $join . " WHERE p.active = 1 AND p.tenant_id = ?";
+                $countQuery   .= $join . " WHERE p.active = 1 AND p.tenant_id = ?";
                 $params = [(int) $branchId, (int) $tenantId];
             } else {
-                $productQuery .= "
-                    WHERE p.active = 1 AND p.tenant_id = ?
-                ";
+                $productQuery .= " WHERE p.active = 1 AND p.tenant_id = ?";
+                $countQuery   .= " WHERE p.active = 1 AND p.tenant_id = ?";
                 $params = [(int) $tenantId];
             }
 
+            if ($search !== '') {
+                $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search) . '%';
+                $filter = " AND (p.name LIKE ? OR p.barcode LIKE ? OR p.product_code LIKE ?)";
+                $productQuery .= $filter;
+                $countQuery   .= $filter;
+                array_push($params, $like, $like, $like);
+            }
+
             $productQuery .= " ORDER BY p.name";
+
+            $total = null;
+            $truncated = false;
+            $cap = 0;
+            if ($paginated) {
+                $countStmt = $this->db->prepare($countQuery);
+                $countStmt->execute($params);
+                $total = (int) $countStmt->fetchColumn();
+                $productQuery .= ', p.id LIMIT ' . (int) $perPage . ' OFFSET ' . (int) $offset;
+            } else {
+                // Safety cap: building the full catalog in memory is bounded so one large tenant cannot
+                // exhaust PHP memory. Raise PRODUCTS_LIST_MAX_ROWS if the worker has enough memory, or use
+                // page/per_page. A truncated answer is flagged with the X-Result-Truncated header.
+                $cap = max(1, (int) ($_ENV['PRODUCTS_LIST_MAX_ROWS'] ?? getenv('PRODUCTS_LIST_MAX_ROWS') ?: 15000));
+                $productQuery .= ' LIMIT ' . ($cap + 1);
+            }
 
             $stmt = $this->db->prepare($productQuery);
             $stmt->execute($params);
             $products = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
-            if (empty($products)) {
-                return $this->successResponse($response, [], 200);
+            if (!$paginated && count($products) > $cap) {
+                $truncated = true;
+                array_pop($products);
+                $this->logger->warning('Product list truncated by PRODUCTS_LIST_MAX_ROWS', [
+                    'tenant_id' => $tenantId,
+                    'cap'       => $cap,
+                ]);
             }
 
-            $productIds = array_column($products, 'id');
+            if (empty($products)) {
+                return $this->successResponse(
+                    $response,
+                    $paginated ? ['products' => [], 'pagination' => PaginationHelper::buildMeta((int) $total, $page, $perPage)] : [],
+                    200
+                );
+            }
+
+            $productIds = array_map('intval', array_column($products, 'id'));
 
             $branchProducts = [];
-            $branchQuery = "
-                SELECT 
-                    product_id,
-                    SUM(quantity) as quantity,
-                    MIN(minimum_quantity) as minimum_quantity,
-                    SUM(quantity_cost) as quantity_cost
-                FROM branch_products
-                WHERE product_id IN (" . implode(',', array_fill(0, count($productIds), '?')) . ")
-                  AND tenant_id = ?
-            ";
-
-            if ($branchId) {
-                $branchQuery .= " AND branch_id = ?";
-                $branchParams = array_merge($productIds, [(int) $tenantId, (int) $branchId]);
-            } else {
-                $branchParams = array_merge($productIds, [(int) $tenantId]);
-            }
-
-            $branchQuery .= " GROUP BY product_id";
-
-            $branchStmt = $this->db->prepare($branchQuery);
-            $branchStmt->execute($branchParams);
-            $branchData = $branchStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
-
+            $branchTail = $branchId ? [(int) $tenantId, (int) $branchId] : [(int) $tenantId];
+            $branchData = $this->fetchRowsByIds(
+                "SELECT product_id, SUM(quantity) as quantity, MIN(minimum_quantity) as minimum_quantity,
+                        SUM(quantity_cost) as quantity_cost
+                 FROM branch_products
+                 WHERE product_id IN ({IN}) AND tenant_id = ?" . ($branchId ? " AND branch_id = ?" : "") . "
+                 GROUP BY product_id",
+                $productIds,
+                $branchTail
+            );
             foreach ($branchData as $bp) {
                 $pid = (int) $bp['product_id'];
                 $branchProducts[$pid] = $bp;
             }
 
             $allUnits = [];
-            $unitsQuery = "
-                SELECT
-                    pu.product_id,
-                    pu.unit_id,
-                    pu.conversion_factor,
-                    pu.is_main_unit,
-                    u.name as unit_name,
-                    u.code as unit_code
-                FROM product_units pu
-                JOIN units u ON pu.unit_id = u.id
-                WHERE pu.product_id IN (" . implode(',', array_fill(0, count($productIds), '?')) . ")
-                  AND pu.tenant_id = ?
-                ORDER BY pu.is_main_unit DESC, u.name ASC
-            ";
-
-            $unitsStmt = $this->db->prepare($unitsQuery);
-            $unitsStmt->execute(array_merge($productIds, [(int) $tenantId]));
-            $unitsData = $unitsStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
-
+            $unitsData = $this->fetchRowsByIds(
+                "SELECT pu.product_id, pu.unit_id, pu.conversion_factor, pu.is_main_unit,
+                        u.name as unit_name, u.code as unit_code
+                 FROM product_units pu
+                 JOIN units u ON pu.unit_id = u.id
+                 WHERE pu.product_id IN ({IN}) AND pu.tenant_id = ?
+                 ORDER BY pu.is_main_unit DESC, u.name ASC",
+                $productIds,
+                [(int) $tenantId]
+            );
             foreach ($unitsData as $unit) {
                 $pid = (int) $unit['product_id'];
                 if (!isset($allUnits[$pid])) {
@@ -349,18 +394,13 @@ class ProductsHandler extends BaseHandler
 
             $glMappings = [];
             if ($branchId) {
-                $glQuery = "
-                    SELECT product_id, activation_status
-                    FROM product_branch_gl_mapping
-                    WHERE product_id IN (" . implode(',', array_fill(0, count($productIds), '?')) . ")
-                      AND branch_id = ?
-                      AND tenant_id = ?
-                ";
-                $glParams = array_merge($productIds, [(int) $branchId, (int) $tenantId]);
-                $glStmt = $this->db->prepare($glQuery);
-                $glStmt->execute($glParams);
-                $glData = $glStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
-
+                $glData = $this->fetchRowsByIds(
+                    "SELECT product_id, activation_status
+                     FROM product_branch_gl_mapping
+                     WHERE product_id IN ({IN}) AND branch_id = ? AND tenant_id = ?",
+                    $productIds,
+                    [(int) $branchId, (int) $tenantId]
+                );
                 foreach ($glData as $gl) {
                     $pid = (int) $gl['product_id'];
                     $glMappings[$pid] = $gl['activation_status'];
@@ -381,7 +421,16 @@ class ProductsHandler extends BaseHandler
                 );
             }
 
-            return $this->successResponse($response, $transformedProducts, 200);
+            if ($paginated) {
+                return $this->successResponse($response, [
+                    'products'   => $transformedProducts,
+                    'pagination' => PaginationHelper::buildMeta((int) $total, $page, $perPage),
+                ], 200);
+            }
+
+            $result = $this->successResponse($response, $transformedProducts, 200);
+
+            return $truncated ? $result->withHeader('X-Result-Truncated', 'true') : $result;
         } catch (\Throwable $e) {
             $this->logger->error('Error getting all products', [
                 'error'     => $e->getMessage(),
