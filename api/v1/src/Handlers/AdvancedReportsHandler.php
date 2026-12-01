@@ -238,13 +238,16 @@ class AdvancedReportsHandler extends BaseHandler
                 }
 
                 $cogs = 0.0;
+                $costingBySale = $costing->computeCOGSForSales(
+                    (int) $tenantId,
+                    array_map(
+                        static fn (array $row): array => ['id' => (int) $row['id'], 'date' => $row['created_at'] ?: null],
+                        $periodSales
+                    )
+                );
                 foreach ($periodSales as $saleRow) {
                     $saleId = (int) $saleRow['id'];
-                    $saleCogs = (float) $costing->computeCOGSForSale(
-                        (int) $tenantId,
-                        $saleId,
-                        $saleRow['created_at'] ?: null
-                    );
+                    $saleCogs = (float) ($costingBySale[$saleId] ?? 0.0);
                     if ($saleCogs <= 0.0000001) {
                         $saleCogs = $fallbackCogs[$saleId] ?? 0.0;
                     }

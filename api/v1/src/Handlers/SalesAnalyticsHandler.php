@@ -172,8 +172,13 @@ class SalesAnalyticsHandler extends BaseHandler
                 $sqlIds = 'SELECT s.id, ' . SaleWorkflowPolicy::REPORT_DATE_SQL . ' AS created_at FROM sales s ' . implode(' ', $idJoins) . ' WHERE ' . implode(' AND ', $whereIds);
                 $stmt   = $this->db->prepare($sqlIds);
                 $stmt->execute($idParams);
-                foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $s) {
-                    $cogsTotal += (float) $costing->computeCOGSForSale((int) $tenantId, (int) $s['id'], $s['created_at'] ?? null);
+                $cogsSales = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+                $cogsBySale = $costing->computeCOGSForSales(
+                    (int) $tenantId,
+                    array_map(static fn (array $s): array => ['id' => (int) $s['id'], 'date' => $s['created_at'] ?? null], $cogsSales)
+                );
+                foreach ($cogsSales as $s) {
+                    $cogsTotal += (float) ($cogsBySale[(int) $s['id']] ?? 0.0);
                 }
                 $cogsTotal = round($cogsTotal, 2);
             } catch (\Throwable $e) {
@@ -280,21 +285,24 @@ class SalesAnalyticsHandler extends BaseHandler
             $stmt = $this->db->prepare($sqlRecent);
             $stmt->execute([$tenantId, $dayStart, $dayEndExclusive]);
 
-            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            $recentRows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            $recentCogs = [];
+            try {
+                $recentCogs = (new CostingService($this->db))->computeCOGSForSales(
+                    (int) $tenantId,
+                    array_map(static fn (array $r): array => ['id' => (int) $r['id'], 'date' => $r['created_at'] ?? null], $recentRows)
+                );
+            } catch (\Throwable $e) {
+                $this->logger->warning('Error computing COGS for individual sales', [
+                    'message' => $e->getMessage()
+                ]);
+            }
+
+            foreach ($recentRows as $row) {
                 $saleId = (int) $row['id'];
                 $saleDate = $row['created_at'];
 
-                $saleCogs = 0.0;
-                try {
-                    $costing = new CostingService($this->db);
-                    $saleCogs = (float) $costing->computeCOGSForSale($tenantId, $saleId, $saleDate);
-                } catch (\Throwable $e) {
-                    $this->logger->warning('Error computing COGS for individual sale', [
-                        'sale_id' => $saleId,
-                        'message' => $e->getMessage()
-                    ]);
-                    $saleCogs = 0.0;
-                }
+                $saleCogs = (float) ($recentCogs[$saleId] ?? 0.0);
 
                 $amount = (float) $row['net_total_amount'];
                 $profit = $amount - $saleCogs;
@@ -898,11 +906,17 @@ class SalesAnalyticsHandler extends BaseHandler
                 $stmt->execute($paymentKind ? array_merge($ltParams, [$paymentKind]) : $ltParams);
                 $latestTx = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
-                $costing = new CostingService($this->db);
+                $txCogs = (new CostingService($this->db))->computeCOGSForSales(
+                    (int) $tenantId,
+                    array_map(
+                        static fn (array $tx): array => ['id' => (int) ($tx['sale_id'] ?? 0), 'date' => $tx['time'] ?? null],
+                        $latestTx
+                    )
+                );
                 foreach ($latestTx as &$tx) {
                     $sid = (int) ($tx['sale_id'] ?? 0);
                     if ($sid > 0) {
-                        $c = (float) $costing->computeCOGSForSale((int) $tenantId, $sid, $tx['time'] ?? null);
+                        $c = (float) ($txCogs[$sid] ?? 0.0);
                         $tx['cogs']   = round($c, 2);
                         $tx['profit'] = round((float) ($tx['amount'] ?? 0) - $c, 2);
                     } else {
@@ -927,10 +941,12 @@ class SalesAnalyticsHandler extends BaseHandler
                 $stmt->execute($paramsSales);
                 $salesRows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
+                $cogsBySale = $costing->computeCOGSForSales(
+                    (int) $tenantId,
+                    array_map(static fn (array $r): array => ['id' => (int) $r['id'], 'date' => $r['created_at'] ?? null], $salesRows)
+                );
                 foreach ($salesRows as $row) {
-                    $sid = (int) $row['id'];
-                    $c   = (float) $costing->computeCOGSForSale((int) $tenantId, $sid, $row['created_at'] ?? null);
-                    $cogsTotal += $c;
+                    $cogsTotal += (float) ($cogsBySale[(int) $row['id']] ?? 0.0);
                 }
                 $cogsTotal = round($cogsTotal, 2);
             } catch (\Throwable $e) {

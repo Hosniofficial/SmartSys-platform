@@ -186,4 +186,136 @@ class CostingService
 
         return $total;
     }
+
+    /** Maximum ids per IN (...) list so statements stay well below placeholder limits. */
+    private const BATCH_CHUNK = 1000;
+
+    /**
+     * Calculates COGS for many sales at once, with exactly the same arithmetic as
+     * computeCOGSForSale() but a query count that depends on the number of distinct sale DAYS
+     * (weighted-average cost is as-of-day) instead of on the number of sales.
+     *
+     * @param array<int, array{id: int|string, date?: string|null}> $sales Sales to cost; a null date
+     *        falls back to the sale's own sale_date, like the single-sale method.
+     * @return array<int, float> Sale ID to COGS (0.0 for sales without stock items).
+     */
+    public function computeCOGSForSales(int $tenantId, array $sales): array
+    {
+        $dateById = [];
+        foreach ($sales as $sale) {
+            $id = (int) ($sale['id'] ?? 0);
+            if ($id > 0 && !array_key_exists($id, $dateById)) {
+                $date = $sale['date'] ?? null;
+                $dateById[$id] = ($date !== null && $date !== '') ? (string) $date : null;
+            }
+        }
+        if ($dateById === []) {
+            return [];
+        }
+
+        // Sales without a supplied date use their own sale_date (single-sale behaviour).
+        $missing = array_keys(array_filter($dateById, static fn ($d) => $d === null));
+        foreach (array_chunk($missing, self::BATCH_CHUNK) as $chunk) {
+            $ph   = implode(',', array_fill(0, count($chunk), '?'));
+            $stmt = $this->pdo->prepare("SELECT id, sale_date FROM sales WHERE tenant_id = ? AND id IN ($ph)");
+            $stmt->execute(array_merge([$tenantId], $chunk));
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $dateById[(int) $row['id']] = ($row['sale_date'] ?? '') !== '' ? (string) $row['sale_date'] : null;
+            }
+        }
+
+        // Stock items of all sales, in item order within each sale.
+        $itemsBySale = [];
+        foreach (array_chunk(array_keys($dateById), self::BATCH_CHUNK) as $chunk) {
+            $ph   = implode(',', array_fill(0, count($chunk), '?'));
+            $stmt = $this->pdo->prepare(
+                "SELECT si.sale_id, si.product_id, si.quantity, si.conversion_factor, si.purchase_price
+                 FROM sales_items si
+                 INNER JOIN products p ON p.id = si.product_id AND p.tenant_id = si.tenant_id
+                 WHERE si.tenant_id = ? AND si.sale_id IN ($ph)
+                   AND COALESCE(p.product_type, 'stock') = 'stock'
+                 ORDER BY si.sale_id, si.id"
+            );
+            $stmt->execute(array_merge([$tenantId], $chunk));
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $itemsBySale[(int) $row['sale_id']][] = $row;
+            }
+        }
+
+        // WAC depends only on (product, day): group the products needed per day.
+        $representative = [];   // day key => a date string of that day
+        $productsByDay  = [];   // day key => [product id => true]
+        $dayOfSale      = [];
+        foreach ($itemsBySale as $saleId => $items) {
+            $date   = $dateById[$saleId] ?? null;
+            $dayKey = $date ? date('Y-m-d', strtotime($date . ' +1 day')) : 'all';
+            $dayOfSale[$saleId] = $dayKey;
+            $representative[$dayKey] ??= $date;
+            foreach ($items as $it) {
+                $productsByDay[$dayKey][(int) $it['product_id']] = true;
+            }
+        }
+
+        $wacByDay = [];
+        foreach ($productsByDay as $dayKey => $productSet) {
+            $wacByDay[$dayKey] = [];
+            foreach (array_chunk(array_keys($productSet), self::BATCH_CHUNK) as $chunk) {
+                $wacByDay[$dayKey] += $this->computeBatchWAC($tenantId, $chunk, $representative[$dayKey]);
+            }
+        }
+
+        // Catalog-cost fallback for products without purchase history (independent of the day).
+        $needFallback = [];
+        foreach ($wacByDay as $map) {
+            foreach ($map as $pid => $wac) {
+                if ($wac === null) {
+                    $needFallback[(int) $pid] = true;
+                }
+            }
+        }
+        $fallback = [];
+        foreach (array_chunk(array_keys($needFallback), self::BATCH_CHUNK) as $chunk) {
+            $ph   = implode(',', array_fill(0, count($chunk), '?'));
+            $stmt = $this->pdo->prepare("SELECT id, COALESCE(purchase_price,0) FROM products WHERE id IN ($ph) AND tenant_id = ?");
+            $stmt->execute(array_merge($chunk, [$tenantId]));
+            foreach ($stmt->fetchAll(PDO::FETCH_KEY_PAIR) as $pid => $price) {
+                $fallback[(int) $pid] = (float) $price > 0 ? (float) $price : null;
+            }
+        }
+
+        $result = [];
+        foreach (array_keys($dateById) as $saleId) {
+            $items = $itemsBySale[$saleId] ?? [];
+            if ($items === []) {
+                $result[$saleId] = 0.0;
+                continue;
+            }
+            $wacMap = $wacByDay[$dayOfSale[$saleId]];
+            $total  = 0.0;
+            foreach ($items as $it) {
+                $pid     = (int) $it['product_id'];
+                $qty     = (float) $it['quantity'];
+                $conv    = (float) ($it['conversion_factor'] ?? 1.0);
+                $baseQty = $qty * ($conv > 0 ? $conv : 1.0);
+                if ($baseQty <= 0) {
+                    continue;
+                }
+                $wac = $wacMap[$pid] ?? null;
+                if ($wac === null && array_key_exists($pid, $fallback)) {
+                    $wac = $fallback[$pid];
+                }
+                if ($wac === null) {
+                    $saleItemCost = (float) ($it['purchase_price'] ?? 0);
+                    if ($saleItemCost > 0) {
+                        $total += $qty * $saleItemCost;
+                    }
+                    continue;
+                }
+                $total += $baseQty * $wac;
+            }
+            $result[$saleId] = $total;
+        }
+
+        return $result;
+    }
 }
