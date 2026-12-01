@@ -106,6 +106,16 @@ final class CashVoucherBranchSessionTest extends TestCase
         foreach (['customers', 'suppliers', 'accounts'] as $table) {
             $db->exec("CREATE TABLE {$table} (id INTEGER, tenant_id INTEGER, name TEXT)");
         }
+        $db->exec('CREATE TABLE cash_transactions (
+            id INTEGER PRIMARY KEY,
+            tenant_id INTEGER,
+            reference_type TEXT,
+            reference_id INTEGER,
+            payment_method_id INTEGER
+        )');
+        $db->exec('CREATE TABLE payment_methods (id INTEGER, tenant_id INTEGER, name TEXT)');
+        $db->exec("INSERT INTO payment_methods VALUES (9, 4, 'نقدي')");
+        $db->exec("INSERT INTO cash_transactions VALUES (1, 4, 'cash_voucher', 1, 9)");
         $db->exec("INSERT INTO cash_vouchers (id, tenant_id, branch_id, type, date, amount)
             VALUES (1, 4, 6, 'receipt', '2026-10-02', 100),
                    (2, 4, 7, 'payment', '2026-10-03', 50),
@@ -119,6 +129,7 @@ final class CashVoucherBranchSessionTest extends TestCase
         self::assertSame(200, $adminResponse->getStatusCode());
         $adminItems = json_decode((string) $adminResponse->getBody(), true, 512, JSON_THROW_ON_ERROR)['data']['items'];
         self::assertSame([2, 1], array_map('intval', array_column($adminItems, 'id')));
+        self::assertSame('نقدي', $adminItems[1]['paymentMethodName']);
 
         $managerResponse = $handler->getList(
             $this->voucherListRequest(['role' => 'manager', 'tenant_id' => 4, 'branch_id' => null]),

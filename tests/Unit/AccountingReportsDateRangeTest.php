@@ -118,12 +118,12 @@ final class AccountingReportsDateRangeTest extends TestCase
         $items = $body['data']['sections']['operating']['items'] ?? [];
         $byReference = [];
         foreach ($items as $item) {
-            $byReference[$item['reference_type']] = $item;
+            $byReference[$item['referenceType']] = $item;
         }
         self::assertSame(150.0, (float) $byReference['customer_payment']['net']);
         self::assertSame('مقبوضات من العملاء', $byReference['customer_payment']['label']);
         self::assertSame(-50.0, (float) $byReference['reversal']['net']);
-        $references = array_column($items, 'reference_type');
+        $references = array_column($items, 'referenceType');
         sort($references);
         self::assertSame(['cash_voucher', 'customer_payment', 'reversal'], $references);
     }
