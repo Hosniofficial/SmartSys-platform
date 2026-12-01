@@ -339,6 +339,18 @@ export const useAuthStore = defineStore('auth', () => {
         message: response.data?.message || 'فشل تسجيل الدخول',
       };
     } catch (error) {
+      const responseData = error.response?.data;
+      const responseErrors = responseData?.errors;
+      const errorCode = responseErrors?.code || responseErrors?.errorCode || responseData?.code;
+      if (errorCode === 'EMAIL_NOT_VERIFIED') {
+        return {
+          success: false,
+          emailVerificationRequired: true,
+          email: responseErrors?.email || '',
+          message: responseData?.message || 'يرجى تأكيد بريدك الإلكتروني قبل تسجيل الدخول.',
+        };
+      }
+
       const message = error.response?.data?.message || 'حدث خطأ أثناء تسجيل الدخول';
       return { success: false, message };
     }

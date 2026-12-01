@@ -13,11 +13,24 @@
       <div
         v-if="message"
         class="rounded-xl border p-5 text-center"
-        :class="ok ? 'border-emerald-100 bg-emerald-50' : 'border-rose-100 bg-rose-50'"
-        :role="ok ? 'status' : 'alert'"
+        :class="ok
+          ? 'border-emerald-100 bg-emerald-50'
+          : verificationPending
+            ? 'border-blue-100 bg-blue-50'
+            : 'border-rose-100 bg-rose-50'"
+        :role="ok || verificationPending ? 'status' : 'alert'"
       >
-        <div class="mb-3 text-3xl" aria-hidden="true">{{ ok ? '✓' : '!' }}</div>
-        <p class="text-sm font-bold leading-6" :class="ok ? 'text-emerald-700' : 'text-rose-700'">
+        <div class="mb-3 text-3xl" aria-hidden="true">
+          {{ ok ? '✓' : verificationPending ? '✉' : '!' }}
+        </div>
+        <p
+          class="text-sm font-bold leading-6"
+          :class="ok
+            ? 'text-emerald-700'
+            : verificationPending
+              ? 'text-blue-700'
+              : 'text-rose-700'"
+        >
           {{ message }}
         </p>
         <p v-if="ok && countdown > 0" class="mt-2 text-xs font-medium text-emerald-700">
@@ -98,10 +111,13 @@ const autoLoginFailed = ref(false)
 const verified = ref(false)
 let countdownInterval
 
+const verificationPending = computed(() => !token.value && !!emailFromQuery.value && !ok.value)
+
 const statusText = computed(() => {
   if (loading.value) return 'جارٍ التحقق من صلاحية الرابط.'
   if (verified.value) return 'تم تأكيد بريدك الإلكتروني بنجاح.'
   if (ok.value) return 'تم إرسال رابط التأكيد إلى بريدك الإلكتروني.'
+  if (verificationPending.value) return 'أكد بريدك الإلكتروني أو أعد إرسال رابط التأكيد للمتابعة.'
   return 'الرابط غير صالح أو انتهت صلاحيته. يمكنك طلب رابط جديد.'
 })
 
@@ -132,7 +148,9 @@ const startCountdown = (destination = '/') => {
 const verify = async () => {
   if (!token.value) {
     loading.value = false
-    message.value = 'رابط التأكيد غير صالح أو مفقود.'
+    message.value = emailFromQuery.value
+      ? 'حسابك يحتاج إلى تأكيد البريد الإلكتروني. يمكنك طلب إرسال الرابط مرة أخرى.'
+      : 'رابط التأكيد غير صالح أو مفقود.'
     return
   }
 

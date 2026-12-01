@@ -120,7 +120,10 @@ const handleLogin = async () => {
   loading.value = true
   try {
     const result = await authStore.login(username.value.trim(), password.value)
-    if (result?.success) {
+    if (result?.emailVerificationRequired) {
+      const query = result.email ? { email: result.email } : {}
+      router.push({ name: 'VerifyEmail', query })
+    } else if (result?.success) {
       showToast('تم تسجيل الدخول بنجاح', 'success')
       const redirectPath = authStore.returnUrl || '/cashier'
       authStore.returnUrl = null

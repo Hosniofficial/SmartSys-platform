@@ -112,6 +112,7 @@ class AuthHandler extends BaseHandler
                     u.tenant_id,
                     u.branch_id,
                     u.is_owner,
+                    u.email_verified_at,
                     u.two_fa_enabled,
                     u.two_fa_secret,
                     t.is_setup_complete
@@ -157,6 +158,31 @@ class AuthHandler extends BaseHandler
                 );
 
                 return $this->errorResponse($response, 'الحساب غير نشط', 403);
+            }
+
+            if (empty($user['email_verified_at'])) {
+                $this->securityLogger?->logSecurityEvent(
+                    'login.failed',
+                    'info',
+                    'Email verification required',
+                    [
+                        'username' => $username,
+                        'reason' => 'email_not_verified',
+                        'ip' => $clientIp
+                    ],
+                    $user['id'],
+                    $user['tenant_id']
+                );
+
+                return $this->errorResponse(
+                    $response,
+                    'يرجى تأكيد بريدك الإلكتروني قبل تسجيل الدخول.',
+                    403,
+                    [
+                        'code' => 'EMAIL_NOT_VERIFIED',
+                        'email' => $user['email'],
+                    ]
+                );
             }
 
             if (!empty($user['two_fa_enabled'])) {

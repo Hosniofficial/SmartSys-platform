@@ -80,11 +80,50 @@ final class AuthHandlerLoginProtectionTest extends TestCase
         );
     }
 
-    private function login(AuthHandlerLoginTestPdo $db): Response
+    public function testUnverifiedUserCannotReceiveAnAuthenticatedSession(): void
+    {
+        $db = new AuthHandlerLoginTestPdo(0);
+        $db->user = [
+            'id' => 17,
+            'password' => password_hash('correct-password', PASSWORD_DEFAULT),
+            'name' => 'Test User',
+            'username' => 'test-user',
+            'email' => 'unverified@example.test',
+            'role_id' => 1,
+            'status' => 'active',
+            'tenant_id' => 23,
+            'branch_id' => null,
+            'is_owner' => 1,
+            'email_verified_at' => null,
+            'two_fa_enabled' => 0,
+            'two_fa_secret' => null,
+            'is_setup_complete' => 0,
+        ];
+
+        $response = $this->login($db, 'unverified@example.test', 'correct-password');
+        $body = json_decode((string) $response->getBody(), true);
+
+        self::assertSame(403, $response->getStatusCode());
+        self::assertSame('EMAIL_NOT_VERIFIED', $body['errors']['code'] ?? null);
+        self::assertSame('unverified@example.test', $body['errors']['email'] ?? null);
+        self::assertFalse(
+            count(array_filter(
+                $db->queries,
+                static fn(string $query): bool => str_contains($query, 'UPDATE users SET last_login')
+                    || str_contains($query, 'INSERT INTO refresh_tokens')
+            )) > 0
+        );
+    }
+
+    private function login(
+        AuthHandlerLoginTestPdo $db,
+        string $username = 'unknown-user',
+        string $password = 'incorrect'
+    ): Response
     {
         $request = (new ServerRequestFactory())
             ->createServerRequest('POST', 'https://example.test/api/v1/auth/login')
-            ->withParsedBody(['username' => 'unknown-user', 'password' => 'incorrect']);
+            ->withParsedBody(['username' => $username, 'password' => $password]);
 
         return (new AuthHandler($db))->login($request, new Response());
     }
@@ -94,6 +133,7 @@ final class AuthHandlerLoginTestPdo extends PDO
 {
     public array $queries = [];
     public bool $failLockoutCheck = false;
+    public ?array $user = null;
 
     public function __construct(private int $recentFailures)
     {
@@ -112,6 +152,11 @@ final class AuthHandlerLoginTestPdo extends PDO
     public function recentFailures(): int
     {
         return $this->recentFailures;
+    }
+
+    public function user(): ?array
+    {
+        return $this->user;
     }
 }
 
@@ -138,6 +183,10 @@ final class AuthHandlerLoginTestStatement extends PDOStatement
         int $cursorOrientation = PDO::FETCH_ORI_NEXT,
         int $cursorOffset = 0
     ): mixed {
+        if (str_contains($this->query, 'FROM users u')) {
+            return $this->db->user();
+        }
+
         return false;
     }
 }

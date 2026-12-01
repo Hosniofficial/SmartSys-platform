@@ -665,12 +665,6 @@ router.beforeEach(async (to, from, next) => {
   } else if (requiresOwner && !authStore.isOwner) {
     next({ path: '/forbidden', query: { reason: 'owner' } });
   } else if (requiresAuth && authStore.isAuthenticated) {
-    // Skip setup check if already on /setup page
-    if (to.path === '/setup') {
-      next();
-      return;
-    }
-    
     // Check setup status from API for owners (not from cached user data)
     if (authStore.isOwner) {
       try {
@@ -695,7 +689,7 @@ router.beforeEach(async (to, from, next) => {
         }
         
         // Redirect to setup if not complete
-        if (!isSetupComplete) {
+        if (!isSetupComplete && to.path !== '/setup') {
           if (import.meta.env.DEV) {
             logger.debug('[Router Guard] Setup incomplete, redirecting to /setup');
           }
@@ -706,7 +700,20 @@ router.beforeEach(async (to, from, next) => {
         if (import.meta.env.DEV) {
           console.error('[Router Guard] Failed to check setup status:', error);
         }
-        next('/setup');
+        const responseData = error?.response?.data;
+        const errorCode = responseData?.errors?.code
+          || responseData?.errors?.errorCode
+          || responseData?.code;
+        if (errorCode === 'EMAIL_NOT_VERIFIED') {
+          const email = authStore.user?.email;
+          next({ name: 'VerifyEmail', query: email ? { email } : {} });
+          return;
+        }
+        if (to.path !== '/setup') {
+          next('/setup');
+          return;
+        }
+        next();
         return;
       }
     }
