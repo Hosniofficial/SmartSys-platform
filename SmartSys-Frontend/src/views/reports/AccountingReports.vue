@@ -1,12 +1,14 @@
 <template>
   <div class="min-h-screen bg-[#fafafa] text-slate-900 font-sans antialiased selection:bg-blue-100" dir="rtl">
-    
-    <div class="max-w-[1600px] mx-auto p-6 lg:p-10 space-y-8">
+
+    <PageLoadingBar :active="loadingAll" />
+
+    <div class="max-w-[1600px] mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
       
       <PageHeader
         :breadcrumb="{ parent: { label: 'التقارير', path: '/reports/sales-analytics' }, current: 'التقارير المالية والمحاسبية' }"
         title="التقارير المالية والمحاسبية"
-        description="موازين المراجعة والقوائم الختامية • IAS/IFRS Compliant"
+        description="ميزان المراجعة والقوائم المالية والتدفقات النقدية وتحليلات الذمم والمخزون."
         :branches="branches"
         :selectedBranch="selectedBranch === 'all' ? null : selectedBranch"
         :hasExplicitSelection="true"
@@ -25,10 +27,19 @@
         </template>
       </PageHeader>
 
-      <main class="space-y-8">
+      <main class="space-y-6">
 
       <section class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
-        <div class="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6 items-end">
+        <div class="px-5 sm:px-6 pt-5 flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+            <i class="fas fa-filter text-sm"></i>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">إعدادات التقرير</h2>
+            <p class="text-xs text-slate-500 mt-0.5">حدد الفترة والحساب لعرض البيانات المطلوبة.</p>
+          </div>
+        </div>
+        <div class="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
           
           <div class="lg:col-span-2 space-y-1.5 group">
             <label class="metadata-label">من تاريخ</label>
@@ -80,43 +91,91 @@
         </div>
       </section>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" aria-label="ملخص التقارير المحاسبية">
+        <div class="bg-white border border-slate-200 border-r-4 border-r-emerald-500 rounded-xl p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold text-slate-500">إجمالي الإيرادات</p>
+              <p class="mt-2 text-lg font-bold font-mono text-slate-900">{{ loadingAll ? 'جارٍ التحديث...' : fmt(incomeStatement.revenues) }}</p>
+            </div>
+            <span class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fas fa-arrow-trend-up"></i></span>
+          </div>
+        </div>
+        <div class="bg-white border border-slate-200 border-r-4 border-r-rose-500 rounded-xl p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold text-slate-500">إجمالي المصروفات</p>
+              <p class="mt-2 text-lg font-bold font-mono text-slate-900">{{ loadingAll ? 'جارٍ التحديث...' : fmt(incomeStatement.expenses) }}</p>
+            </div>
+            <span class="w-10 h-10 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fas fa-arrow-trend-down"></i></span>
+          </div>
+        </div>
+        <div class="bg-white border border-slate-200 border-r-4 rounded-xl p-4 sm:p-5 shadow-sm" :class="Number(incomeStatement.netIncome) >= 0 ? 'border-r-blue-500' : 'border-r-amber-500'">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold text-slate-500">صافي الأرباح</p>
+              <p class="mt-2 text-lg font-bold font-mono" :class="Number(incomeStatement.netIncome) >= 0 ? 'text-blue-700' : 'text-rose-600'">{{ loadingAll ? 'جارٍ التحديث...' : fmt(incomeStatement.netIncome) }}</p>
+            </div>
+            <span class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fas fa-scale-balanced"></i></span>
+          </div>
+        </div>
+        <div class="bg-white border border-slate-200 border-r-4 border-r-indigo-500 rounded-xl p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold text-slate-500">الحسابات في ميزان المراجعة</p>
+              <p class="mt-2 text-lg font-bold font-mono text-slate-900">{{ loadingAll ? '...' : trialBalance.length.toLocaleString('en-US') }}</p>
+            </div>
+            <span class="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="fas fa-list-ol"></i></span>
+          </div>
+        </div>
+      </section>
+
+      <div class="space-y-6">
         
         <!-- Trial Balance: High-Density Audit Grid -->
-        <section class="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col">
-          <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-             <h2 class="text-xs font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2">
-               <i class="fas fa-list-check text-blue-500"></i>
-               ميزان المراجعة بالمجاميع
-             </h2>
-             <span class="text-[9px] font-bold text-slate-400 bg-white border border-slate-200 px-2 py-0.5 rounded uppercase tracking-tighter">Trial Balance</span>
+        <section class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+          <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-white">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0"><i class="fas fa-list-check"></i></span>
+              <div class="min-w-0">
+                <h2 class="text-sm font-bold text-slate-900">ميزان المراجعة بالمجاميع</h2>
+                <p class="text-xs text-slate-500 mt-0.5">أرصدة الحسابات المدينة والدائنة للفترة المحددة.</p>
+              </div>
+            </div>
+            <span class="text-[10px] font-bold text-slate-500 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-md shrink-0">{{ trialBalance.length.toLocaleString('en-US') }} حساب</span>
           </div>
           <div class="overflow-x-auto">
-            <table class="w-full text-right border-collapse">
+            <table class="w-full min-w-[760px] text-right border-collapse">
               <thead>
                 <tr class="bg-white border-b border-slate-100 text-slate-400 font-bold uppercase text-[9px] tracking-widest">
-                  <th class="px-6 py-4">كود الحساب</th>
-                  <th class="px-4 py-4">اسم الحساب</th>
-                  <th class="px-4 py-4">النوع</th>
-                  <th class="px-4 py-4 text-center">مدين (+)</th>
-                  <th class="px-6 py-4 text-center">دائن (-)</th>
+                  <th class="px-5 py-3.5">كود الحساب</th>
+                  <th class="px-4 py-3.5">اسم الحساب</th>
+                  <th class="px-4 py-3.5">النوع</th>
+                  <th class="px-4 py-3.5 text-center">مدين (+)</th>
+                  <th class="px-5 py-3.5 text-center">دائن (-)</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-100 font-medium text-xs">
+              <tbody class="divide-y divide-slate-100 font-medium text-sm">
                 <tr v-for="row in trialBalance" :key="row.accountId" class="hover:bg-slate-50 transition-colors group">
-                  <td class="px-6 py-3 font-mono font-bold text-blue-600">{{ row.code }}</td>
+                  <td class="px-5 py-3 font-mono font-bold text-blue-600">{{ row.code }}</td>
                   <td class="px-4 py-3 text-slate-700 font-bold">{{ row.name }}</td>
-                  <td class="px-4 py-3 text-slate-400 text-[10px]">{{ row.type || '—' }}</td>
+                  <td class="px-4 py-3 text-slate-500 text-xs">{{ row.type || '—' }}</td>
                   <td class="px-4 py-3 text-center font-mono font-bold text-rose-600">{{ fmt(row.totalDebit) }}</td>
-                  <td class="px-6 py-3 text-center font-mono font-bold text-emerald-600">{{ fmt(row.totalCredit) }}</td>
+                  <td class="px-5 py-3 text-center font-mono font-bold text-emerald-600">{{ fmt(row.totalCredit) }}</td>
+                </tr>
+                <tr v-if="!trialBalance.length">
+                  <td colspan="5" class="px-5 py-12 text-center text-sm text-slate-500">
+                    <i class="fas fa-inbox text-xl text-slate-300 mb-2 block"></i>
+                    لا توجد بيانات لميزان المراجعة ضمن الفترة المحددة.
+                  </td>
                 </tr>
               </tbody>
             </table>
           </div>
         </section>
 
-        <aside class="lg:col-span-5 space-y-8">
-          <div class="bg-slate-900 rounded-xl p-6 text-white shadow-lg relative overflow-hidden border border-slate-700">
+        <aside class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <div class="bg-slate-900 rounded-xl p-5 sm:p-6 text-white shadow-sm relative overflow-hidden border border-slate-700">
             
             <h2 class="text-sm font-bold text-white mb-6 flex items-center gap-2 relative z-10">
                <i class="fas fa-chart-line text-sm text-blue-300"></i> ملخص قائمة الدخل
@@ -140,7 +199,7 @@
             </div>
           </div>
 
-          <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+          <div class="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-sm">
             <div class="flex items-center justify-between mb-8 px-1">
               <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">سلامة ربط الفروع</h3>
               <LoadingButton
@@ -255,7 +314,7 @@
                  <span v-if="writeDownResult.status === 'success' && writeDownResult.data?.totalAmount" class="font-mono">{{ fmt(writeDownResult.data.totalAmount) }}</span>
                </div>
                <div class="overflow-x-auto max-h-48 custom-scroll">
-                  <table class="w-full text-right text-[10px] font-medium border-collapse">
+                  <table class="w-full min-w-[760px] text-right text-[10px] font-medium border-collapse">
                     <thead class="bg-slate-50 sticky top-0"><tr class="text-slate-400 font-bold uppercase border-b border-slate-100"><th class="py-2 px-3">المنتج</th><th class="py-2 px-3">الفرع</th><th class="py-2 px-3 text-center">الكمية</th><th class="py-2 px-3 text-center">متوسط التكلفة</th><th class="py-2 px-3 text-center">سعر البيع</th><th class="py-2 px-3 text-center">فرق الوحدة</th><th class="py-2 px-3 text-left">إجمالي الفرق</th></tr></thead>
                     <tbody class="divide-y divide-slate-50">
                       <tr v-for="item in nrvData.items" :key="`${item.productId}-${item.branchId}`" class="hover:bg-slate-50">
@@ -322,7 +381,7 @@
                      <div class="h-full bg-rose-500 transition-all duration-1000" :style="{ width: Math.min(100, (bucket.totalOutstanding / arAgingData.totalOutstanding) * 100) + '%' }"></div>
                    </div>
                    <div v-if="bucket.invoices && bucket.invoices.length > 0" class="overflow-x-auto mt-2">
-                     <table class="w-full text-right text-[9px] font-medium border-collapse">
+                     <table class="w-full min-w-[880px] text-right text-[9px] font-medium border-collapse">
                        <thead><tr class="text-slate-400 font-bold uppercase border-b border-slate-100 bg-slate-50"><th class="px-3 py-1.5">رقم الفاتورة</th><th class="px-3 py-1.5">العميل</th><th class="px-3 py-1.5">التاريخ</th><th class="px-3 py-1.5 text-center">أيام التقادم</th><th class="px-3 py-1.5 text-center">الإجمالي</th><th class="px-3 py-1.5 text-center">المدفوع</th><th class="px-3 py-1.5 text-center">المتبقي</th><th class="px-3 py-1.5 text-center">المخصص</th></tr></thead>
                        <tbody class="divide-y divide-slate-50">
                          <tr v-for="inv in bucket.invoices" :key="inv.id ?? inv.saleId" class="hover:bg-rose-50/30">
@@ -393,24 +452,26 @@
                 <h3 class="text-[10px] font-bold text-slate-700 uppercase tracking-widest">{{ section.label }}</h3>
                 <span class="text-sm font-bold font-mono" :class="section.total >= 0 ? 'text-emerald-600' : 'text-rose-600'">{{ fmt(section.total) }}</span>
               </div>
-              <table class="w-full text-right text-[10px] font-medium border-collapse">
-                <tbody class="divide-y divide-slate-50">
-                  <tr v-for="line in (section.items || section.lines || [])" :key="`${line.referenceType}-${line.accountId || line.accountCode}-${line.label}`" class="hover:bg-slate-50">
-                    <td class="py-1.5 px-3 text-slate-600">
-                      <button
-                        v-if="line.referenceType && line.accountCode"
-                        type="button"
-                        class="text-right underline decoration-dotted underline-offset-2 hover:text-blue-700"
-                        @click="openCashFlowDetails(line)"
-                      >
-                        {{ line.label }}
-                      </button>
-                      <span v-else>{{ line.label }}</span>
-                    </td>
-                    <td class="py-1.5 px-3 text-left font-mono font-bold" :class="(line.net ?? line.amount) >= 0 ? 'text-emerald-600' : 'text-rose-600'">{{ fmt(line.net ?? line.amount) }}</td>
-                  </tr>
-                </tbody>
-              </table>
+              <div class="overflow-x-auto">
+                <table class="w-full min-w-[420px] text-right text-[10px] font-medium border-collapse">
+                  <tbody class="divide-y divide-slate-50">
+                    <tr v-for="line in (section.items || section.lines || [])" :key="`${line.referenceType}-${line.accountId || line.accountCode}-${line.label}`" class="hover:bg-slate-50">
+                      <td class="py-1.5 px-3 text-slate-600">
+                        <button
+                          v-if="line.referenceType && line.accountCode"
+                          type="button"
+                          class="text-right underline decoration-dotted underline-offset-2 hover:text-blue-700"
+                          @click="openCashFlowDetails(line)"
+                        >
+                          {{ line.label }}
+                        </button>
+                        <span v-else>{{ line.label }}</span>
+                      </td>
+                      <td class="py-1.5 px-3 text-left font-mono font-bold" :class="(line.net ?? line.amount) >= 0 ? 'text-emerald-600' : 'text-rose-600'">{{ fmt(line.net ?? line.amount) }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
             <div class="flex justify-between items-center p-4 bg-slate-900 rounded-xl text-white">
               <span class="text-[10px] font-bold uppercase tracking-widest text-blue-400">صافي التغير في النقدية</span>
@@ -431,7 +492,7 @@
            </div>
         </div>
         <div class="overflow-x-auto max-h-[500px] custom-scroll">
-          <table class="w-full text-right border-collapse text-[11px] font-medium">
+          <table class="w-full min-w-[680px] text-right border-collapse text-[11px] font-medium">
             <thead class="sticky top-0 z-10 bg-slate-50 border-b border-slate-200">
               <tr class="text-slate-400 font-bold uppercase tracking-widest">
                 <th class="px-8 py-4">تاريخ القيد</th>
@@ -484,6 +545,7 @@ import { useAccountStore } from '@/stores/account/accountStore'
 import { useBranchStore } from '@/stores/branch/branchStore';
 
 import { useBreadcrumb } from '@/composables/useBreadcrumb';
+import PageLoadingBar from '@/components/ui/PageLoadingBar.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import LoadingButton from '@/components/ui/LoadingButton.vue';
 import FinancialDrilldownModal from '@/components/reports/FinancialDrilldownModal.vue';
