@@ -221,7 +221,7 @@
       <div class="space-y-10">
         <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
           <div v-for="info in [
-            { l: 'الفرع', v: selectedSession?.session.branchName || 'الفرع الرئيسي' },
+            { l: 'الفرع', v: getSessionBranchName(selectedSession?.session) },
             { l: 'المحطة', v: selectedSession?.session.deviceName || 'غير محدد' },
             { l: 'الموظف المسئول', v: selectedSession?.session.closedByName || 'غير محدد' },
             { l: 'الحالة', v: selectedSession?.session.status === 'closed' ? 'مغلقة ومرحلة' : 'نشطة حالياً', b: selectedSession?.session.status === 'closed' ? 'bg-slate-100 text-slate-600' : 'bg-amber-50 text-amber-600' }
@@ -368,8 +368,8 @@ const hasVariance = ref('');
 
 const branches = computed(() => branchStore.branches);
 const getSessionBranchName = (session) => {
-  if (session.branchName) return session.branchName;
-  const sessionBranchId = session.branchId ?? session.branch_id;
+  if (session?.branchName) return session.branchName;
+  const sessionBranchId = session?.branchId ?? session?.branch_id;
   return branches.value.find(branch => String(branch.id) === String(sessionBranchId))?.name || '—';
 };
 const selectedBranch = computed({
