@@ -3,7 +3,7 @@
 
     <PageLoadingBar :active="loadingAll" />
 
-    <div class="max-w-[1600px] mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+    <div class="max-w-[1800px] mx-auto p-4 lg:p-8 space-y-8">
       
       <PageHeader
         :breadcrumb="{ parent: { label: 'التقارير', path: '/reports/sales-analytics' }, current: 'التقارير المالية والمحاسبية' }"
@@ -27,19 +27,16 @@
         </template>
       </PageHeader>
 
-      <main class="space-y-6">
+      <main class="space-y-8">
 
-      <section class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
-        <div class="px-5 sm:px-6 pt-5 flex items-center gap-3">
-          <div class="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-            <i class="fas fa-filter text-sm"></i>
+      <section class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-visible">
+        <div class="p-6 space-y-6">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+              <i class="fas fa-filter text-blue-500"></i> معايير التقرير المحاسبي
+            </h3>
           </div>
-          <div>
-            <h2 class="text-sm font-bold text-slate-900">إعدادات التقرير</h2>
-            <p class="text-xs text-slate-500 mt-0.5">حدد الفترة والحساب لعرض البيانات المطلوبة.</p>
-          </div>
-        </div>
-        <div class="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
           
           <div class="lg:col-span-2 space-y-1.5 group">
             <label class="metadata-label">من تاريخ</label>
@@ -83,90 +80,87 @@
                text="تطبيق الفلاتر"
                loadingText="جاري التحديث..."
                :isLoading="loadingAll"
-               variant="secondary"
-               class="h-9 w-full rounded-md text-[11px] uppercase tracking-widest shadow-sm"
+               variant="primary"
+               icon="fas fa-search"
+               class="h-9 w-full rounded-md text-xs shadow-sm"
                @click="loadAll"
              />
           </div>
-        </div>
-      </section>
-
-      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" aria-label="ملخص التقارير المحاسبية">
-        <div class="bg-white border border-slate-200 border-r-4 border-r-emerald-500 rounded-xl p-4 sm:p-5 shadow-sm">
-          <div class="flex items-center justify-between gap-3">
-            <div>
-              <p class="text-xs font-semibold text-slate-500">إجمالي الإيرادات</p>
-              <p class="mt-2 text-lg font-bold font-mono text-slate-900">{{ loadingAll ? 'جارٍ التحديث...' : fmt(incomeStatement.revenues) }}</p>
-            </div>
-            <span class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fas fa-arrow-trend-up"></i></span>
-          </div>
-        </div>
-        <div class="bg-white border border-slate-200 border-r-4 border-r-rose-500 rounded-xl p-4 sm:p-5 shadow-sm">
-          <div class="flex items-center justify-between gap-3">
-            <div>
-              <p class="text-xs font-semibold text-slate-500">إجمالي المصروفات</p>
-              <p class="mt-2 text-lg font-bold font-mono text-slate-900">{{ loadingAll ? 'جارٍ التحديث...' : fmt(incomeStatement.expenses) }}</p>
-            </div>
-            <span class="w-10 h-10 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fas fa-arrow-trend-down"></i></span>
-          </div>
-        </div>
-        <div class="bg-white border border-slate-200 border-r-4 rounded-xl p-4 sm:p-5 shadow-sm" :class="Number(incomeStatement.netIncome) >= 0 ? 'border-r-blue-500' : 'border-r-amber-500'">
-          <div class="flex items-center justify-between gap-3">
-            <div>
-              <p class="text-xs font-semibold text-slate-500">صافي الأرباح</p>
-              <p class="mt-2 text-lg font-bold font-mono" :class="Number(incomeStatement.netIncome) >= 0 ? 'text-blue-700' : 'text-rose-600'">{{ loadingAll ? 'جارٍ التحديث...' : fmt(incomeStatement.netIncome) }}</p>
-            </div>
-            <span class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fas fa-scale-balanced"></i></span>
-          </div>
-        </div>
-        <div class="bg-white border border-slate-200 border-r-4 border-r-indigo-500 rounded-xl p-4 sm:p-5 shadow-sm">
-          <div class="flex items-center justify-between gap-3">
-            <div>
-              <p class="text-xs font-semibold text-slate-500">الحسابات في ميزان المراجعة</p>
-              <p class="mt-2 text-lg font-bold font-mono text-slate-900">{{ loadingAll ? '...' : trialBalance.length.toLocaleString('en-US') }}</p>
-            </div>
-            <span class="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="fas fa-list-ol"></i></span>
           </div>
         </div>
       </section>
 
-      <div class="space-y-6">
-        
-        <!-- Trial Balance: High-Density Audit Grid -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" aria-label="ملخص التقارير المحاسبية">
+        <div class="bg-white border border-slate-200 p-5 rounded-xl flex items-center justify-between group hover:border-slate-300 transition-all shadow-sm">
+          <div>
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">إجمالي الإيرادات</p>
+            <p class="text-xl font-bold text-slate-900 font-mono tracking-tighter">{{ loadingAll ? '...' : fmt(incomeStatement.revenues) }}</p>
+          </div>
+          <div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm opacity-80 group-hover:opacity-100 transition-opacity shadow-inner">
+            <i class="fas fa-arrow-trend-up"></i>
+          </div>
+        </div>
+        <div class="bg-white border border-slate-200 p-5 rounded-xl flex items-center justify-between group hover:border-slate-300 transition-all shadow-sm">
+          <div>
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">إجمالي المصروفات</p>
+            <p class="text-xl font-bold text-slate-900 font-mono tracking-tighter">{{ loadingAll ? '...' : fmt(incomeStatement.expenses) }}</p>
+          </div>
+          <div class="w-10 h-10 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-sm opacity-80 group-hover:opacity-100 transition-opacity shadow-inner">
+            <i class="fas fa-arrow-trend-down"></i>
+          </div>
+        </div>
+        <div class="bg-white border border-slate-200 p-5 rounded-xl flex items-center justify-between group hover:border-slate-300 transition-all shadow-sm">
+          <div>
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">صافي الأرباح</p>
+            <p class="text-xl font-bold font-mono tracking-tighter" :class="Number(incomeStatement.netIncome) >= 0 ? 'text-emerald-600' : 'text-rose-600'">{{ loadingAll ? '...' : fmt(incomeStatement.netIncome) }}</p>
+          </div>
+          <div class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-sm opacity-80 group-hover:opacity-100 transition-opacity shadow-inner">
+            <i class="fas fa-scale-balanced"></i>
+          </div>
+        </div>
+        <div class="bg-white border border-slate-200 p-5 rounded-xl flex items-center justify-between group hover:border-slate-300 transition-all shadow-sm">
+          <div>
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">حسابات ميزان المراجعة</p>
+            <p class="text-xl font-bold text-slate-900 font-mono tracking-tighter">{{ loadingAll ? '...' : trialBalance.length.toLocaleString('en-US') }}</p>
+          </div>
+          <div class="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm opacity-80 group-hover:opacity-100 transition-opacity shadow-inner">
+            <i class="fas fa-list-ol"></i>
+          </div>
+        </div>
+      </section>
+
+      <div class="space-y-8">
         <section class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-          <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-white">
-            <div class="flex items-center gap-3 min-w-0">
-              <span class="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0"><i class="fas fa-list-check"></i></span>
-              <div class="min-w-0">
-                <h2 class="text-sm font-bold text-slate-900">ميزان المراجعة بالمجاميع</h2>
-                <p class="text-xs text-slate-500 mt-0.5">أرصدة الحسابات المدينة والدائنة للفترة المحددة.</p>
-              </div>
-            </div>
-            <span class="text-[10px] font-bold text-slate-500 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-md shrink-0">{{ trialBalance.length.toLocaleString('en-US') }} حساب</span>
+          <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50/50">
+            <h2 class="text-xs font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2">
+              <i class="fas fa-list-check text-blue-500"></i>
+              ميزان المراجعة بالمجاميع
+            </h2>
+            <span class="text-[10px] font-bold text-slate-400">{{ trialBalance.length.toLocaleString('en-US') }} حساب</span>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full min-w-[760px] text-right border-collapse">
               <thead>
-                <tr class="bg-white border-b border-slate-100 text-slate-400 font-bold uppercase text-[9px] tracking-widest">
-                  <th class="px-5 py-3.5">كود الحساب</th>
-                  <th class="px-4 py-3.5">اسم الحساب</th>
-                  <th class="px-4 py-3.5">النوع</th>
-                  <th class="px-4 py-3.5 text-center">مدين (+)</th>
-                  <th class="px-5 py-3.5 text-center">دائن (-)</th>
+                <tr class="bg-slate-50/50 border-b border-slate-200">
+                  <th class="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">كود الحساب</th>
+                  <th class="px-4 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">اسم الحساب</th>
+                  <th class="px-4 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">النوع</th>
+                  <th class="px-4 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">مدين (+)</th>
+                  <th class="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">دائن (-)</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-100 font-medium text-sm">
-                <tr v-for="row in trialBalance" :key="row.accountId" class="hover:bg-slate-50 transition-colors group">
-                  <td class="px-5 py-3 font-mono font-bold text-blue-600">{{ row.code }}</td>
-                  <td class="px-4 py-3 text-slate-700 font-bold">{{ row.name }}</td>
-                  <td class="px-4 py-3 text-slate-500 text-xs">{{ row.type || '—' }}</td>
-                  <td class="px-4 py-3 text-center font-mono font-bold text-rose-600">{{ fmt(row.totalDebit) }}</td>
-                  <td class="px-5 py-3 text-center font-mono font-bold text-emerald-600">{{ fmt(row.totalCredit) }}</td>
+              <tbody class="divide-y divide-slate-100 font-medium text-xs">
+                <tr v-for="row in trialBalance" :key="row.accountId" class="hover:bg-blue-50/10 transition-all group">
+                  <td class="px-6 py-4 font-mono font-bold text-blue-600">{{ row.code }}</td>
+                  <td class="px-4 py-4 text-slate-700 font-bold">{{ row.name }}</td>
+                  <td class="px-4 py-4 text-slate-400 text-[10px]">{{ row.type || '—' }}</td>
+                  <td class="px-4 py-4 text-center font-mono font-bold text-rose-600">{{ fmt(row.totalDebit) }}</td>
+                  <td class="px-6 py-4 text-center font-mono font-bold text-emerald-600">{{ fmt(row.totalCredit) }}</td>
                 </tr>
                 <tr v-if="!trialBalance.length">
-                  <td colspan="5" class="px-5 py-12 text-center text-sm text-slate-500">
-                    <i class="fas fa-inbox text-xl text-slate-300 mb-2 block"></i>
-                    لا توجد بيانات لميزان المراجعة ضمن الفترة المحددة.
+                  <td colspan="5" class="py-24 text-center text-slate-300">
+                    <i class="fas fa-list-check text-3xl mb-4 opacity-20"></i>
+                    <p class="text-xs font-bold uppercase tracking-widest">لا توجد بيانات لميزان المراجعة</p>
                   </td>
                 </tr>
               </tbody>
@@ -175,32 +169,30 @@
         </section>
 
         <aside class="grid grid-cols-1 xl:grid-cols-2 gap-6">
-          <div class="bg-slate-900 rounded-xl p-5 sm:p-6 text-white shadow-sm relative overflow-hidden border border-slate-700">
-            
-            <h2 class="text-sm font-bold text-white mb-6 flex items-center gap-2 relative z-10">
-               <i class="fas fa-chart-line text-sm text-blue-300"></i> ملخص قائمة الدخل
+          <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+            <h2 class="text-xs font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2 mb-6">
+               <i class="fas fa-chart-line text-blue-500"></i> ملخص قائمة الدخل
             </h2>
-            
-            <div class="space-y-4 relative z-10">
+            <div class="space-y-4">
               <div class="flex justify-between items-center">
-                <span class="text-[12px] font-medium text-slate-300">إجمالي الإيرادات</span>
-                <span class="text-xl font-bold font-mono text-emerald-400">+{{ fmt(incomeStatement.revenues) }}</span>
+                <span class="text-xs font-medium text-slate-500">إجمالي الإيرادات</span>
+                <span class="text-sm font-bold font-mono text-emerald-600">+{{ fmt(incomeStatement.revenues) }}</span>
               </div>
               <div class="flex justify-between items-center">
-                <span class="text-[12px] font-medium text-slate-300">إجمالي التكاليف</span>
-                <span class="text-xl font-bold font-mono text-rose-400">-{{ fmt(incomeStatement.expenses) }}</span>
+                <span class="text-xs font-medium text-slate-500">إجمالي التكاليف</span>
+                <span class="text-sm font-bold font-mono text-rose-600">-{{ fmt(incomeStatement.expenses) }}</span>
               </div>
-              <div class="pt-5 border-t border-slate-700 flex justify-between items-center">
+              <div class="pt-5 border-t border-slate-100 flex justify-between items-center">
                 <div class="flex flex-col">
-                  <span class="text-sm font-bold text-white">صافي الأرباح</span>
+                  <span class="text-sm font-bold text-slate-800">صافي الأرباح</span>
                 </div>
-                <span class="text-3xl font-bold font-mono tracking-tighter" :class="incomeStatement.netIncome >= 0 ? 'text-emerald-500' : 'text-rose-500'">{{ fmt(incomeStatement.netIncome) }}</span>
+                <span class="text-xl font-bold font-mono tracking-tighter" :class="incomeStatement.netIncome >= 0 ? 'text-emerald-600' : 'text-rose-600'">{{ fmt(incomeStatement.netIncome) }}</span>
               </div>
             </div>
           </div>
 
           <div class="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-sm">
-            <div class="flex items-center justify-between mb-8 px-1">
+            <div class="flex items-center justify-between mb-5 px-1">
               <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">سلامة ربط الفروع</h3>
               <LoadingButton
                 text=""
@@ -215,76 +207,73 @@
               />
             </div>
 
-            <div v-if="coverage" class="space-y-6">
+            <div v-if="coverage" class="space-y-4">
               <div class="grid grid-cols-3 gap-3">
-                 <div class="p-4 bg-slate-50 border border-slate-100 rounded-lg text-center">
-                    <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">نشطة</p>
-                    <p class="text-xl font-bold text-slate-900">{{ coverage.activeCount ?? coverage.totalBranches }}</p>
+                 <div class="p-3 bg-slate-50 border border-slate-100 rounded-lg text-center">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">نشطة</p>
+                    <p class="text-lg font-bold text-slate-900">{{ coverage.activeCount ?? coverage.totalBranches }}</p>
                  </div>
-                 <div class="p-4 bg-slate-50 border border-slate-100 rounded-lg text-center">
-                    <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">معطلة</p>
-                    <p class="text-xl font-bold text-slate-500">{{ coverage.inactiveCount ?? 0 }}</p>
+                 <div class="p-3 bg-slate-50 border border-slate-100 rounded-lg text-center">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">معطلة</p>
+                    <p class="text-lg font-bold text-slate-500">{{ coverage.inactiveCount ?? 0 }}</p>
                  </div>
-                 <div :class="[coverage.missingCount > 0 ? 'bg-rose-50 border-rose-100 text-rose-600' : 'bg-emerald-50 border-emerald-100 text-emerald-600']" class="p-4 border rounded-lg text-center">
-                    <p class="text-[9px] font-bold uppercase tracking-widest mb-1">غير مرتبطة</p>
-                    <p class="text-xl font-bold font-mono">{{ coverage.missingCount }}</p>
+                 <div :class="[coverage.missingCount > 0 ? 'bg-rose-50 border-rose-100 text-rose-600' : 'bg-emerald-50 border-emerald-100 text-emerald-600']" class="p-3 border rounded-lg text-center">
+                    <p class="text-[10px] font-bold uppercase tracking-widest mb-1">غير مرتبطة</p>
+                    <p class="text-lg font-bold font-mono">{{ coverage.missingCount }}</p>
                  </div>
               </div>
 
               <div v-if="(coverage.missingBranches || []).length" class="border border-slate-100 rounded-lg overflow-hidden">
-                <table class="w-full text-right text-[10px]">
+                <table class="w-full text-right text-xs">
                    <tbody class="divide-y divide-slate-50">
                      <tr v-for="w in coverage.missingBranches" :key="w.id" class="hover:bg-rose-50 transition-colors">
                        <td class="px-4 py-2.5 font-bold text-slate-700">{{ w.name }}</td>
-                       <td class="px-4 py-2.5 text-left"><span class="text-rose-500 font-bold uppercase tracking-tighter">Unlinked</span></td>
+                       <td class="px-4 py-2.5 text-left"><span class="text-rose-500 font-bold">غير مرتبط</span></td>
                      </tr>
                    </tbody>
                 </table>
               </div>
               <div v-else class="p-4 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center gap-3">
                  <i class="fas fa-check-double text-emerald-500 text-xs"></i>
-                 <p class="text-[10px] font-bold text-emerald-800 uppercase tracking-tight">كافة الفروع مرتبطة ومؤمنة محاسبياً.</p>
+                 <p class="text-xs font-bold text-emerald-800">كافة الفروع مرتبطة ومؤمنة محاسبياً.</p>
               </div>
             </div>
           </div>
         </aside>
       </div>
 
-      <!-- Balance Sheet: Pro 3-Column Financial Layout -->
       <section class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-        <div class="px-8 py-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-3">
-          <span class="w-1.5 h-6 bg-indigo-600 rounded-full"></span>
-          <h2 class="text-sm font-bold text-slate-900 uppercase tracking-widest">الميزانية العمومية (Statement of Financial Position)</h2>
+        <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+          <i class="fas fa-scale-balanced text-indigo-500"></i>
+          <h2 class="text-xs font-bold text-slate-900 uppercase tracking-widest">الميزانية العمومية</h2>
         </div>
         
-        <div class="p-8 grid grid-cols-1 md:grid-cols-3 gap-12 divide-x divide-slate-100 divide-x-reverse">
+        <div class="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
           <div v-for="category in [
-            { id: 'asset', label: 'الأصول (Assets)', icon: 'fa-vault', color: 'text-blue-600', border: 'border-blue-100' },
-            { id: 'liability', label: 'الخصوم (Liabilities)', icon: 'fa-hand-holding-dollar', color: 'text-rose-600', border: 'border-rose-100' },
-            { id: 'equity', label: 'حقوق الملكية (Equity)', icon: 'fa-scale-balanced', color: 'text-emerald-600', border: 'border-emerald-100' }
-          ]" :key="category.id" class="space-y-6">
-            <h3 :class="[category.color, category.border]" class="text-[10px] font-bold uppercase tracking-[0.3em] border-b-2 pb-3">
+            { id: 'asset', label: 'الأصول', icon: 'fa-vault', color: 'text-blue-600', border: 'border-blue-100' },
+            { id: 'liability', label: 'الخصوم', icon: 'fa-hand-holding-dollar', color: 'text-rose-600', border: 'border-rose-100' },
+            { id: 'equity', label: 'حقوق الملكية', icon: 'fa-scale-balanced', color: 'text-emerald-600', border: 'border-emerald-100' }
+          ]" :key="category.id" class="rounded-xl border border-slate-100 bg-slate-50/50 p-4 space-y-4">
+            <h3 :class="[category.color, category.border]" class="text-xs font-bold tracking-wider border-b pb-2">
               <i :class="['fas', category.icon, 'ml-2']"></i> {{ category.label }}
             </h3>
-            <ul class="space-y-4">
-              <li v-for="item in balanceSheet[category.id]" :key="item.id" class="flex justify-between items-baseline group">
-                <span class="text-xs font-bold text-slate-500 group-hover:text-slate-900 transition-colors uppercase tracking-tight">{{ item.code }} — {{ item.name }}</span>
-                <span class="font-bold font-mono text-xs tracking-tighter text-slate-900">{{ fmt(item.balance) }}</span>
+            <ul class="space-y-3">
+              <li v-for="item in balanceSheet[category.id]" :key="item.id" class="flex justify-between items-baseline gap-3 border-b border-slate-100 pb-3 last:border-0 last:pb-0 group">
+                <span class="text-xs font-medium text-slate-600 group-hover:text-slate-900 transition-colors">{{ item.code }} — {{ item.name }}</span>
+                <span class="font-bold font-mono text-xs tracking-tighter text-slate-900 whitespace-nowrap">{{ fmt(item.balance) }}</span>
               </li>
-              <li v-if="!balanceSheet[category.id].length" class="text-[10px] text-slate-300 italic uppercase">لا توجد بيانات مسجلة</li>
+              <li v-if="!balanceSheet[category.id].length" class="text-xs text-slate-400">لا توجد بيانات مسجلة</li>
             </ul>
           </div>
         </div>
       </section>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        
-        <!-- NRV Report: Warning Style -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-          <div class="px-6 py-4 bg-amber-50/50 border-b border-amber-100 flex items-center justify-between">
+          <div class="px-6 py-4 bg-slate-50/50 border-b border-slate-100 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-              <i class="fas fa-triangle-exclamation text-amber-500 text-xs"></i>
-              <h2 class="text-[11px] font-bold text-slate-800 uppercase tracking-widest">تحليل صافي القيمة البيعية (NRV)</h2>
+              <i class="fas fa-triangle-exclamation text-amber-500 text-sm"></i>
+              <h2 class="text-xs font-bold text-slate-900 uppercase tracking-widest">تحليل صافي القيمة البيعية</h2>
             </div>
             <div class="flex items-center gap-2">
               <LoadingButton
@@ -294,16 +283,16 @@
                 icon="fas fa-rotate"
                 :isLoading="loadingNrv"
                 variant="secondary"
-                class="w-7 h-7 rounded border border-amber-200 bg-white p-0 text-amber-500 hover:bg-amber-500 hover:text-white"
+                class="w-8 h-8 rounded-md border border-slate-200 bg-white p-0 text-slate-400 shadow-sm hover:text-blue-600"
                 aria-label="تحديث تحليل صافي القيمة البيعية"
                 @click="loadNrv"
               />
-              <button v-if="nrvData?.count > 0" @click="postWriteDown" class="h-7 px-3 bg-rose-600 text-white text-[9px] font-bold uppercase tracking-widest rounded shadow-sm hover:bg-rose-700">تسجيل قيد تخفيض</button>
+              <button v-if="nrvData?.count > 0" @click="postWriteDown" class="h-8 px-3 bg-blue-600 text-white text-[10px] font-bold rounded-md shadow-sm hover:bg-blue-700">تسجيل قيد تخفيض</button>
             </div>
           </div>
           <div class="p-6">
-            <div v-if="!nrvData" class="py-12 text-center text-[10px] text-slate-400 font-bold uppercase tracking-widest">بانتظار تحديث التقرير</div>
-            <div v-else-if="nrvData.count === 0" class="py-12 text-center text-emerald-600 flex flex-col items-center gap-2"><i class="fas fa-check-circle text-2xl"></i><p class="text-[10px] font-bold uppercase tracking-widest">كافة المخزون مطابق لمعايير IAS 2</p></div>
+            <div v-if="!nrvData" class="py-12 text-center text-xs text-slate-400">بانتظار تحديث التقرير</div>
+            <div v-else-if="nrvData.count === 0" class="py-12 text-center text-emerald-600 flex flex-col items-center gap-2"><i class="fas fa-check-circle text-2xl"></i><p class="text-xs font-bold">كافة المخزون مطابق لمعايير IAS 2</p></div>
             <div v-else class="space-y-4">
                <div class="flex justify-between items-center p-3 bg-amber-50 border border-amber-100 rounded-lg">
                  <span class="text-[10px] font-bold text-amber-800 uppercase">إجمالي مخصص التخفيض المطلوب:</span>
@@ -314,8 +303,8 @@
                  <span v-if="writeDownResult.status === 'success' && writeDownResult.data?.totalAmount" class="font-mono">{{ fmt(writeDownResult.data.totalAmount) }}</span>
                </div>
                <div class="overflow-x-auto max-h-48 custom-scroll">
-                  <table class="w-full min-w-[760px] text-right text-[10px] font-medium border-collapse">
-                    <thead class="bg-slate-50 sticky top-0"><tr class="text-slate-400 font-bold uppercase border-b border-slate-100"><th class="py-2 px-3">المنتج</th><th class="py-2 px-3">الفرع</th><th class="py-2 px-3 text-center">الكمية</th><th class="py-2 px-3 text-center">متوسط التكلفة</th><th class="py-2 px-3 text-center">سعر البيع</th><th class="py-2 px-3 text-center">فرق الوحدة</th><th class="py-2 px-3 text-left">إجمالي الفرق</th></tr></thead>
+                  <table class="w-full min-w-[760px] text-right text-[11px] font-medium border-collapse">
+                    <thead class="bg-slate-50 sticky top-0"><tr class="text-slate-400 font-bold uppercase border-b border-slate-100"><th class="px-4 py-3 text-[10px]">المنتج</th><th class="px-4 py-3 text-[10px]">الفرع</th><th class="px-4 py-3 text-[10px] text-center">الكمية</th><th class="px-4 py-3 text-[10px] text-center">متوسط التكلفة</th><th class="px-4 py-3 text-[10px] text-center">سعر البيع</th><th class="px-4 py-3 text-[10px] text-center">فرق الوحدة</th><th class="px-4 py-3 text-[10px] text-left">إجمالي الفرق</th></tr></thead>
                     <tbody class="divide-y divide-slate-50">
                       <tr v-for="item in nrvData.items" :key="`${item.productId}-${item.branchId}`" class="hover:bg-slate-50">
                         <td class="py-2 px-3 font-bold text-slate-700">{{ item.productName }}</td>
@@ -334,13 +323,13 @@
         </section>
 
         <section class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-          <div class="px-6 py-4 bg-rose-50/50 border-b border-rose-100 flex items-center justify-between">
+          <div class="px-6 py-4 bg-slate-50/50 border-b border-slate-100 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-              <i class="fas fa-hourglass-half text-rose-500 text-xs"></i>
-              <h2 class="text-[11px] font-bold text-slate-800 uppercase tracking-widest">تحليل أعمار الذمم (AR Aging)</h2>
+              <i class="fas fa-hourglass-half text-rose-500 text-sm"></i>
+              <h2 class="text-xs font-bold text-slate-900 uppercase tracking-widest">تحليل أعمار الذمم</h2>
             </div>
             <div class="flex items-center gap-2">
-              <input type="date" v-model="arAgingAsOf" class="h-7 border border-rose-200 rounded px-2 text-[10px] font-mono outline-none focus:border-rose-400 bg-white" />
+              <input type="date" v-model="arAgingAsOf" class="filter-input-v2 h-9 w-[132px] px-2 text-[10px] font-mono" aria-label="تاريخ حساب أعمار الذمم" />
               <LoadingButton
                 text=""
                 loadingText=""
@@ -348,22 +337,22 @@
                 icon="fas fa-rotate"
                 :isLoading="loadingArAging"
                 variant="secondary"
-                class="w-7 h-7 rounded border border-rose-200 bg-white p-0 text-rose-500 hover:bg-rose-500 hover:text-white"
+                class="w-8 h-8 rounded-md border border-slate-200 bg-white p-0 text-slate-400 shadow-sm hover:text-blue-600"
                 aria-label="تحديث تحليل أعمار الديون"
                 @click="loadArAging"
               />
             </div>
           </div>
           <div class="p-6 space-y-6">
-            <div v-if="!arAgingData" class="py-12 text-center text-[10px] text-slate-400 font-bold uppercase tracking-widest">تحديث البيانات للعرض</div>
+            <div v-if="!arAgingData" class="py-12 text-center text-xs text-slate-400">حدّث البيانات لعرض التقرير</div>
             <template v-else>
-               <div class="grid grid-cols-2 gap-4">
-                  <div class="p-4 bg-slate-900 rounded-lg text-white">
-                    <p class="text-[8px] font-bold uppercase text-blue-400 tracking-widest mb-1">إجمالي الذمم</p>
-                    <p class="text-lg font-bold font-mono tracking-tighter">{{ fmt(arAgingData.totalOutstanding) }}</p>
+               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div class="p-4 bg-white border border-slate-200 rounded-xl">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">إجمالي الذمم</p>
+                    <p class="text-lg font-bold font-mono tracking-tighter text-slate-900">{{ fmt(arAgingData.totalOutstanding) }}</p>
                   </div>
                   <div class="p-4 bg-rose-50 border border-rose-100 rounded-lg">
-                    <p class="text-[8px] font-bold uppercase text-rose-400 tracking-widest mb-1">مخصص ECL (IFRS 9)</p>
+                    <p class="text-[10px] font-bold text-rose-500 uppercase tracking-widest mb-1">مخصص الديون المشكوك فيها</p>
                     <p class="text-lg font-bold font-mono tracking-tighter text-rose-600">{{ fmt(arAgingData.totalProvision) }}</p>
                   </div>
                </div>
@@ -371,28 +360,28 @@
                <div class="space-y-6">
                  <div v-for="(bucket, k) in arAgingData.buckets" :key="k" class="space-y-2">
                    <div class="flex justify-between items-end">
-                     <span class="text-[9px] font-bold text-slate-500 uppercase">{{ bucket.label }}</span>
+                     <span class="text-[10px] font-bold text-slate-500">{{ bucket.label }}</span>
                      <div class="flex items-center gap-3">
-                       <span v-if="bucket.rate != null" class="text-[9px] font-bold text-slate-400">معدل ECL: {{ (bucket.rate * 100).toFixed(0) }}%</span>
-                       <span class="text-[10px] font-bold font-mono text-slate-900">{{ fmt(bucket.totalOutstanding) }}</span>
+                       <span v-if="bucket.rate != null" class="text-[10px] font-bold text-slate-400">معدل المخصص: {{ (bucket.rate * 100).toFixed(0) }}%</span>
+                       <span class="text-xs font-bold font-mono text-slate-900">{{ fmt(bucket.totalOutstanding) }}</span>
                      </div>
                    </div>
                    <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
                      <div class="h-full bg-rose-500 transition-all duration-1000" :style="{ width: Math.min(100, (bucket.totalOutstanding / arAgingData.totalOutstanding) * 100) + '%' }"></div>
                    </div>
                    <div v-if="bucket.invoices && bucket.invoices.length > 0" class="overflow-x-auto mt-2">
-                     <table class="w-full min-w-[880px] text-right text-[9px] font-medium border-collapse">
-                       <thead><tr class="text-slate-400 font-bold uppercase border-b border-slate-100 bg-slate-50"><th class="px-3 py-1.5">رقم الفاتورة</th><th class="px-3 py-1.5">العميل</th><th class="px-3 py-1.5">التاريخ</th><th class="px-3 py-1.5 text-center">أيام التقادم</th><th class="px-3 py-1.5 text-center">الإجمالي</th><th class="px-3 py-1.5 text-center">المدفوع</th><th class="px-3 py-1.5 text-center">المتبقي</th><th class="px-3 py-1.5 text-center">المخصص</th></tr></thead>
+                     <table class="w-full min-w-[880px] text-right text-[10px] font-medium border-collapse">
+                       <thead><tr class="text-slate-400 font-bold uppercase border-b border-slate-100 bg-slate-50"><th class="px-4 py-3">رقم الفاتورة</th><th class="px-4 py-3">العميل</th><th class="px-4 py-3">التاريخ</th><th class="px-4 py-3 text-center">أيام التقادم</th><th class="px-4 py-3 text-center">الإجمالي</th><th class="px-4 py-3 text-center">المدفوع</th><th class="px-4 py-3 text-center">المتبقي</th><th class="px-4 py-3 text-center">المخصص</th></tr></thead>
                        <tbody class="divide-y divide-slate-50">
                          <tr v-for="inv in bucket.invoices" :key="inv.id ?? inv.saleId" class="hover:bg-rose-50/30">
-                           <td class="px-3 py-1.5 font-mono font-bold text-blue-600">#{{ inv.id ?? inv.saleId }}</td>
-                           <td class="px-3 py-1.5 text-slate-700">{{ inv.customerName }}</td>
-                           <td class="px-3 py-1.5 font-mono text-slate-400">{{ inv.invoiceDate ?? inv.saleDate }}</td>
-                           <td class="px-3 py-1.5 text-center font-mono font-bold text-rose-600">{{ inv.daysOverdue ?? inv.daysOutstanding }}</td>
-                           <td class="px-3 py-1.5 text-center font-mono">{{ fmt(inv.total ?? inv.netTotal) }}</td>
-                           <td class="px-3 py-1.5 text-center font-mono text-emerald-600">{{ fmt(inv.paid) }}</td>
-                           <td class="px-3 py-1.5 text-center font-mono font-bold">{{ fmt(inv.outstanding) }}</td>
-                           <td class="px-3 py-1.5 text-center font-mono text-rose-600">{{ fmt(inv.provision ?? inv.eclProvision) }}</td>
+                           <td class="px-4 py-2 font-mono font-bold text-blue-600">#{{ inv.id ?? inv.saleId }}</td>
+                           <td class="px-4 py-2 text-slate-700">{{ inv.customerName }}</td>
+                           <td class="px-4 py-2 font-mono text-slate-400">{{ inv.invoiceDate ?? inv.saleDate }}</td>
+                           <td class="px-4 py-2 text-center font-mono font-bold text-rose-600">{{ inv.daysOverdue ?? inv.daysOutstanding }}</td>
+                           <td class="px-4 py-2 text-center font-mono">{{ fmt(inv.total ?? inv.netTotal) }}</td>
+                           <td class="px-4 py-2 text-center font-mono text-emerald-600">{{ fmt(inv.paid) }}</td>
+                           <td class="px-4 py-2 text-center font-mono font-bold">{{ fmt(inv.outstanding) }}</td>
+                           <td class="px-4 py-2 text-center font-mono text-rose-600">{{ fmt(inv.provision ?? inv.eclProvision) }}</td>
                          </tr>
                        </tbody>
                      </table>
@@ -402,9 +391,9 @@
 
                <!-- postProvision button + result -->
                <div class="pt-4 border-t border-slate-100 space-y-3">
-                 <button v-if="arAgingData.totalProvision > 0" @click="postProvision" :disabled="postingProvision" class="h-8 px-4 bg-rose-600 text-white text-[9px] font-bold uppercase tracking-widest rounded shadow-sm hover:bg-rose-700 disabled:opacity-50 flex items-center gap-2">
-                   <i class="fas fa-book text-[9px]"></i>
-                   {{ postingProvision ? 'جارٍ التسجيل...' : 'تسجيل قيد المخصص (IFRS 9)' }}
+                 <button v-if="arAgingData.totalProvision > 0" @click="postProvision" :disabled="postingProvision" class="h-9 px-4 bg-blue-600 text-white text-xs font-bold rounded-md shadow-sm hover:bg-blue-700 disabled:opacity-50 flex items-center gap-2">
+                   <i class="fas fa-book text-[10px]"></i>
+                   {{ postingProvision ? 'جارٍ التسجيل...' : 'تسجيل قيد المخصص' }}
                  </button>
                  <div v-if="provisionResult" :class="provisionResult.status === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-rose-50 border-rose-200 text-rose-700'" class="p-3 rounded-lg border text-[10px] font-bold flex items-center justify-between">
                    <span><i :class="provisionResult.status === 'success' ? 'fas fa-check-circle' : 'fas fa-times-circle'" class="ml-2"></i>{{ provisionResult.status === 'success' ? 'تم تسجيل قيد المخصص بنجاح' : (provisionResult.message || 'فشل تسجيل القيد') }}</span>
@@ -434,7 +423,6 @@
               aria-label="تحديث قائمة التدفقات النقدية"
               @click="loadCashFlow"
             />
-            <span class="text-[9px] font-bold text-slate-400 bg-white border border-slate-200 px-2 py-0.5 rounded uppercase tracking-tighter">Cash Flow</span>
           </div>
         </div>
         <div class="p-6">
@@ -445,11 +433,11 @@
               <div class="w-2 h-2 rounded-full bg-slate-400 animate-pulse" style="animation-delay: 0.4s"></div>
             </div>
           </div>
-          <div v-else-if="!cashFlowData" class="py-12 text-center text-[10px] text-slate-400 font-bold uppercase tracking-widest">بانتظار تحديث التقرير</div>
-          <div v-else class="space-y-8">
+          <div v-else-if="!cashFlowData" class="py-12 text-center text-xs text-slate-400">بانتظار تحديث التقرير</div>
+          <div v-else class="space-y-6">
             <div v-for="(section, type) in cashFlowData.sections" :key="type" class="space-y-3">
               <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                <h3 class="text-[10px] font-bold text-slate-700 uppercase tracking-widest">{{ section.label }}</h3>
+                <h3 class="text-xs font-bold text-slate-700">{{ section.label }}</h3>
                 <span class="text-sm font-bold font-mono" :class="section.total >= 0 ? 'text-emerald-600' : 'text-rose-600'">{{ fmt(section.total) }}</span>
               </div>
               <div class="overflow-x-auto">
@@ -473,32 +461,32 @@
                 </table>
               </div>
             </div>
-            <div class="flex justify-between items-center p-4 bg-slate-900 rounded-xl text-white">
-              <span class="text-[10px] font-bold uppercase tracking-widest text-blue-400">صافي التغير في النقدية</span>
-              <span class="text-xl font-bold font-mono tracking-tighter" :class="cashFlowData.netChange >= 0 ? 'text-emerald-400' : 'text-rose-400'">{{ fmt(cashFlowData.netChange) }}</span>
+            <div class="flex justify-between items-center p-4 bg-slate-50 border border-slate-200 rounded-xl">
+              <span class="text-xs font-bold text-slate-600">صافي التغير في النقدية</span>
+              <span class="text-lg font-bold font-mono tracking-tighter" :class="cashFlowData.netChange >= 0 ? 'text-emerald-600' : 'text-rose-600'">{{ fmt(cashFlowData.netChange) }}</span>
             </div>
           </div>
         </div>
       </section>
 
       <section v-if="filters.ledgerAccountId" class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm animate-fadeIn">
-        <div class="px-8 py-5 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
+        <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between gap-3">
            <h2 class="text-xs font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2">
              <i class="fas fa-file-invoice text-indigo-500"></i> تفاصيل دفتر الأستاذ للحساب
            </h2>
-           <div class="bg-slate-900 px-4 py-1.5 rounded text-white flex items-center gap-4">
-              <span class="text-[8px] font-bold uppercase tracking-[0.2em] text-blue-400">الرصيد الافتتاحي</span>
-              <span class="text-sm font-bold font-mono tracking-tighter">{{ fmt(ledger.openingBalance) }}</span>
+           <div class="bg-white border border-slate-200 px-3 py-1.5 rounded-md flex items-center gap-3">
+              <span class="text-[10px] font-bold text-slate-400">الرصيد الافتتاحي</span>
+              <span class="text-sm font-bold font-mono tracking-tighter text-slate-800">{{ fmt(ledger.openingBalance) }}</span>
            </div>
         </div>
         <div class="overflow-x-auto max-h-[500px] custom-scroll">
           <table class="w-full min-w-[680px] text-right border-collapse text-[11px] font-medium">
             <thead class="sticky top-0 z-10 bg-slate-50 border-b border-slate-200">
-              <tr class="text-slate-400 font-bold uppercase tracking-widest">
-                <th class="px-8 py-4">تاريخ القيد</th>
+              <tr class="text-slate-400 font-bold uppercase tracking-widest text-[10px]">
+                <th class="px-6 py-4">تاريخ القيد</th>
                 <th class="px-4 py-4">البيان المحاسبي</th>
                 <th class="px-4 py-4 text-center">مدين (+)</th>
-                <th class="px-8 py-4 text-center">دائن (-)</th>
+                <th class="px-6 py-4 text-center">دائن (-)</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-50">
@@ -518,7 +506,7 @@
                 <td class="px-4 py-3 text-center font-mono font-bold text-rose-600">{{ line.debitAmount > 0 ? fmt(line.debitAmount) : '—' }}</td>
                 <td class="px-8 py-3 text-center font-mono font-bold text-emerald-600">{{ line.creditAmount > 0 ? fmt(line.creditAmount) : '—' }}</td>
               </tr>
-              <tr v-if="!ledger.lines.length"><td colspan="4" class="py-12 text-center text-slate-300 uppercase font-bold tracking-widest italic">لا توجد حركات مسجلة للفترة</td></tr>
+              <tr v-if="!ledger.lines.length"><td colspan="4" class="py-20 text-center text-slate-300"><i class="fas fa-file-invoice text-3xl mb-4 opacity-20"></i><p class="text-xs font-bold uppercase tracking-widest">لا توجد حركات مسجلة للفترة</p></td></tr>
             </tbody>
           </table>
         </div>
