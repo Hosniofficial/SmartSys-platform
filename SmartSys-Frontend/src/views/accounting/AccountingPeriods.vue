@@ -66,8 +66,8 @@
                     <span class="text-xs font-bold text-slate-900">{{ p.periodName }}</span>
                   </div>
                 </td>
-                <td class="px-4 py-4 text-center text-[10px] font-mono font-bold text-slate-500">{{ formatPeriodDate(p.startDate) }}</td>
-                <td class="px-4 py-4 text-center text-[10px] font-mono font-bold text-slate-500">{{ formatPeriodDate(p.endDate) }}</td>
+                <td class="px-4 py-4 text-center text-[10px] font-mono font-bold text-slate-500">{{ formatAccountingPeriodDate(p.startDate) }}</td>
+                <td class="px-4 py-4 text-center text-[10px] font-mono font-bold text-slate-500">{{ formatAccountingPeriodDate(p.endDate) }}</td>
                 <td class="px-4 py-4 text-center">
                   <span :class="[p.status === 'open' ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-rose-50 text-rose-700 border-rose-100']" 
                         class="px-2 py-0.5 rounded text-[9px] font-bold border uppercase tracking-tighter">
