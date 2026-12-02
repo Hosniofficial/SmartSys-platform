@@ -3,29 +3,25 @@
     
     <PageLoadingBar :active="isLoading" />
 
-    <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/80 px-6 py-3 backdrop-blur-md">
-      <div class="mx-auto max-w-[1600px]">
-        <PageHeader
-          class="border-0 pb-0"
-          :breadcrumb="{ parent: { label: 'الإعدادات', path: '/settings/details' }, current: 'أجهزة نقاط البيع' }"
-          title="إدارة أجهزة نقاط البيع"
-          description="تعريف ومراقبة محطات الكاشير (Terminals)"
-          :branches="[]"
-          :selected-branch="null"
-        >
-          <template #controls>
-            <div class="px-4 py-1.5 bg-blue-50 border border-blue-100 rounded-lg flex items-center gap-4 shadow-inner">
+    <div class="max-w-[1600px] mx-auto p-6 lg:p-10 space-y-8">
+      <PageHeader
+        :breadcrumb="{ parent: { label: 'الإعدادات', path: '/settings/details' }, current: 'أجهزة نقاط البيع' }"
+        title="إدارة أجهزة نقاط البيع"
+        description="تعريف ومراقبة محطات الكاشير (Terminals)"
+        :branches="[]"
+        :selected-branch="null"
+      >
+        <template #controls>
+          <div class="flex items-center gap-4 rounded-md border border-blue-100 bg-blue-50 px-4 py-1.5">
             <div class="text-center">
               <p class="text-[8px] font-bold text-blue-400 uppercase tracking-widest leading-none mb-1">إجمالي الأجهزة</p>
               <p class="text-sm font-bold text-blue-700 leading-none font-mono tracking-tighter">{{ terminals.length }}</p>
             </div>
-            </div>
-          </template>
-        </PageHeader>
-      </div>
-    </header>
+          </div>
+        </template>
+      </PageHeader>
 
-    <main class="max-w-[1600px] mx-auto p-4 lg:p-8 space-y-8">
+    <main class="space-y-8">
 
       <section class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden relative group">
         <div class="absolute top-0 left-0 w-32 h-32 bg-blue-500/5 rounded-full -translate-x-12 -translate-y-12 group-hover:scale-110 transition-transform duration-1000"></div>
@@ -204,6 +200,7 @@
       </Teleport>
 
     </main>
+    </div>
   </div>
 </template>
 

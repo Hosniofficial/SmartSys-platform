@@ -213,7 +213,7 @@
     <BaseModal :show="showModal && !!selectedLog" @close="showModal = false" maxWidth="4xl" variant="modern">
       <template #header>
         <div class="flex items-center gap-4">
-          <div class="w-10 h-10 bg-slate-900 rounded-lg flex items-center justify-center text-white shadow-lg shrink-0"><i class="fas fa-file-shield text-base"></i></div>
+          <div class="w-10 h-10 bg-blue-50 rounded-lg flex items-center justify-center text-blue-600 shrink-0"><i class="fas fa-file-shield text-base"></i></div>
           <div>
             <h3 class="text-sm font-bold text-slate-900 uppercase tracking-tight">تحليل سجل التغيير #{{ selectedLog?.id }}</h3>
             <p class="text-[9px] text-slate-400 font-mono mt-1">{{ formatDateTime(selectedLog?.timestamp) }}</p>
@@ -263,31 +263,30 @@
           <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] px-1 flex items-center gap-2">
             <i class="fas fa-database text-indigo-500"></i> بيانات السجل الخام (Raw JSON)
           </h4>
-          <div class="bg-slate-900 rounded-xl p-6 shadow-xl border border-white/5 relative overflow-hidden space-y-4">
-            <div class="absolute top-0 left-0 w-32 h-32 bg-white/5 rounded-full -translate-x-12 -translate-y-12"></div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-6 shadow-sm space-y-4">
             <div class="relative z-10">
               <template v-for="(value, key) in formatDetails(selectedLog?.details)" :key="key">
-                <div v-if="typeof value !== 'object'" class="flex items-baseline gap-3 pb-3 border-b border-slate-700/50 last:border-0">
-                  <span class="text-pink-300 font-bold min-w-fit text-[11px]">{{ key }}:</span>
-                  <span class="text-blue-200 text-[11px] font-mono flex-1 break-words">{{ value }}</span>
+                <div v-if="typeof value !== 'object'" class="flex items-baseline gap-3 pb-3 border-b border-slate-200 last:border-0">
+                  <span class="text-rose-600 font-bold min-w-fit text-[11px]">{{ key }}:</span>
+                  <span class="text-slate-700 text-[11px] font-mono flex-1 break-words">{{ value }}</span>
                 </div>
 
-                <div v-else class="pb-4 border-b border-slate-700/50 last:border-0">
-                  <p class="text-pink-300 font-bold text-[11px] mb-2">{{ key }}:</p>
+                <div v-else class="pb-4 border-b border-slate-200 last:border-0">
+                  <p class="text-rose-600 font-bold text-[11px] mb-2">{{ key }}:</p>
                   <div class="ml-4 space-y-2">
                     <div v-for="(subValue, subKey) in value" :key="subKey" class="text-[10px]">
                       <div v-if="typeof subValue === 'object'" class="flex gap-3">
-                        <span class="text-cyan-300 min-w-fit font-mono">{{ subKey }}:</span>
+                        <span class="text-blue-600 min-w-fit font-mono">{{ subKey }}:</span>
                         <div class="flex-1 space-y-1">
-                          <div v-for="(v, k) in subValue" :key="k" class="text-slate-300">
-                            <span class="text-amber-300">{{ k }}:</span>
-                            <span class="ml-2 text-slate-400">{{ v }}</span>
+                          <div v-for="(v, k) in subValue" :key="k" class="text-slate-700">
+                            <span class="text-amber-700">{{ k }}:</span>
+                            <span class="ml-2 text-slate-600">{{ v }}</span>
                           </div>
                         </div>
                       </div>
-                      <div v-else class="text-slate-300">
-                        <span class="text-cyan-300">{{ subKey }}:</span>
-                        <span class="ml-2 font-mono text-blue-200">{{ subValue }}</span>
+                      <div v-else class="text-slate-700">
+                        <span class="text-blue-600">{{ subKey }}:</span>
+                        <span class="ml-2 font-mono text-slate-700">{{ subValue }}</span>
                       </div>
                     </div>
                   </div>
@@ -299,9 +298,8 @@
       </div>
 
       <template #footer>
-        <div class="flex items-center justify-between w-full">
-           <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest"><i class="fas fa-shield-check text-emerald-500 ml-1"></i> فحص آمن ومرحّل من النظام</span>
-           <button @click="showModal = false" class="px-8 h-9 bg-slate-900 text-white rounded-md text-[10px] font-bold uppercase tracking-widest hover:bg-black transition-all">إغلاق المراجعة</button>
+        <div class="flex w-full justify-end">
+           <button @click="showModal = false" class="px-8 h-9 bg-blue-600 text-white rounded-md text-[10px] font-bold uppercase tracking-widest hover:bg-blue-700 transition-all">إغلاق المراجعة</button>
         </div>
       </template>
     </BaseModal>

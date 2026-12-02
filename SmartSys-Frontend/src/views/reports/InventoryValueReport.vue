@@ -71,22 +71,21 @@
           </div>
         </div>
 
-        <div class="lg:col-span-4 bg-slate-900 rounded-xl p-8 text-white shadow-xl flex flex-col justify-center relative overflow-hidden border border-white/5">
-          <div class="absolute bottom-0 right-0 w-32 h-32 bg-white/5 rounded-full translate-x-12 translate-y-12"></div>
+        <div class="lg:col-span-4 rounded-xl border border-slate-200 bg-slate-50 p-8 text-slate-900 shadow-sm flex flex-col justify-center">
           <div class="relative z-10 space-y-6">
-            <p class="text-[10px] font-bold text-blue-400 uppercase tracking-[0.3em] mb-4 text-center">معايرة التقرير</p>
+            <p class="text-[10px] font-bold text-blue-600 uppercase tracking-[0.3em] mb-4 text-center">معايرة التقرير</p>
             <div class="space-y-4">
-              <div class="flex justify-between items-center py-2 border-b border-white/5">
-                <span class="text-[10px] font-medium text-white/50 uppercase tracking-widest">أساس الحساب</span>
-                <span class="text-xs font-bold">{{ valuation === 'cost' ? 'سعر التكلفة' : 'سعر البيع' }}</span>
+              <div class="flex justify-between items-center py-2 border-b border-slate-200">
+                <span class="text-[10px] font-medium text-slate-500 uppercase tracking-widest">أساس الحساب</span>
+                <span class="text-xs font-bold text-slate-900">{{ valuation === 'cost' ? 'سعر التكلفة' : 'سعر البيع' }}</span>
               </div>
-              <div class="flex justify-between items-center py-2 border-b border-white/5">
-                <span class="text-[10px] font-medium text-white/50 uppercase tracking-widest">العملة النشطة</span>
-                <span class="text-xs font-bold">{{ currencySymbol }}</span>
+              <div class="flex justify-between items-center py-2 border-b border-slate-200">
+                <span class="text-[10px] font-medium text-slate-500 uppercase tracking-widest">العملة النشطة</span>
+                <span class="text-xs font-bold text-slate-900">{{ currencySymbol }}</span>
               </div>
-              <div class="flex justify-between items-center py-2 border-b border-white/5">
-                <span class="text-[10px] font-medium text-white/50 uppercase tracking-widest">الدقة الحسابية</span>
-                <span class="text-xs font-bold">2 Decimal Places</span>
+              <div class="flex justify-between items-center py-2 border-b border-slate-200">
+                <span class="text-[10px] font-medium text-slate-500 uppercase tracking-widest">الدقة الحسابية</span>
+                <span class="text-xs font-bold text-slate-900">2 Decimal Places</span>
               </div>
             </div>
             <p class="text-[10px] text-slate-500 leading-relaxed italic text-center pt-4">يعتمد هذا التقرير على الأرصدة الحالية المستخرجة من مستودعات النظام.</p>

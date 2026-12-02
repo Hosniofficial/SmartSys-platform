@@ -194,11 +194,10 @@
         <div class="relative flex-1">
           <input
             v-model="search"
-            class="h-10 w-full rounded-lg border border-slate-200 px-3 pr-9 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+            class="h-9 w-full rounded-md border border-slate-200 bg-white pr-9 pl-3 text-[11px] font-bold text-slate-700 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10"
             placeholder="اسم الحملة..."
-            @keydown.enter="loadCampaigns(1)"
           />
-          <i class="fas fa-search absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+          <i class="fas fa-search pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-300"></i>
         </div>
         <select v-model="statusFilter" class="h-9 rounded-md border border-slate-200 px-3 text-[11px] font-bold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500" @change="loadCampaigns(1)">
           <option value="">كل الحالات</option>
@@ -307,7 +306,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import PageHeader from '@/components/PageHeader.vue';
 import LoadingButton from '@/components/ui/LoadingButton.vue';
 import HistoryDetailsModal from '@/components/HistoryDetailsModal.vue';
@@ -352,6 +351,7 @@ const kpiCounts = ref({ active: 0, paused: 0, totalProducts: 0 });
 const activeCampaignsCount      = computed(() => kpiCounts.value.active);
 const pausedCampaignsCount      = computed(() => kpiCounts.value.paused);
 const totalProductsInCampaigns  = computed(() => kpiCounts.value.totalProducts);
+let searchTimer = null;
 
 const today = new Date();
 const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -420,6 +420,19 @@ async function loadCampaigns(nextPage = page.value) {
     isLoading.value = false;
   }
 }
+
+watch(search, () => {
+  if (searchTimer) clearTimeout(searchTimer);
+  page.value = 1;
+  searchTimer = setTimeout(() => {
+    searchTimer = null;
+    loadCampaigns(1);
+  }, 400);
+});
+
+onUnmounted(() => {
+  if (searchTimer) clearTimeout(searchTimer);
+});
 
 async function searchProducts() {
   if (productQuery.value.trim().length < 2) return;

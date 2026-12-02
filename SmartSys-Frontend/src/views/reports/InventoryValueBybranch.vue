@@ -66,15 +66,14 @@
           </div>
         </div>
 
-        <div class="lg:col-span-4 bg-slate-900 rounded-xl p-8 text-white shadow-xl flex flex-col justify-center relative overflow-hidden">
-          <div class="absolute bottom-0 right-0 w-32 h-32 bg-white/5 rounded-full translate-x-12 translate-y-12"></div>
+        <div class="lg:col-span-4 rounded-xl border border-slate-200 bg-slate-50 p-8 text-slate-900 shadow-sm flex flex-col justify-center">
           <div class="relative z-10 space-y-6 text-center">
-            <p class="text-[10px] font-bold text-blue-400 uppercase tracking-[0.3em] mb-4">أساس التقييم النشط</p>
-            <div class="w-16 h-16 bg-white/10 rounded-2xl flex items-center justify-center text-2xl mx-auto shadow-inner">
+            <p class="text-[10px] font-bold text-blue-600 uppercase tracking-[0.3em] mb-4">أساس التقييم النشط</p>
+            <div class="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl mx-auto">
                <i :class="valuation === 'cost' ? 'fas fa-tag' : 'fas fa-money-bill-trend-up'"></i>
             </div>
             <h3 class="text-xl font-bold uppercase">{{ valuation === 'cost' ? 'سعر التكلفة' : 'سعر البيع' }}</h3>
-            <p class="text-xs text-slate-400 leading-relaxed italic">يتم حساب القيمة بناءً على الأرصدة الحالية مضروبة في {{ valuation === 'cost' ? 'متوسط سعر الشراء' : 'سعر البيع المحدد' }}.</p>
+            <p class="text-xs text-slate-600 leading-relaxed">يتم حساب القيمة بناءً على الأرصدة الحالية مضروبة في {{ valuation === 'cost' ? 'متوسط سعر الشراء' : 'سعر البيع المحدد' }}.</p>
           </div>
         </div>
       </section>

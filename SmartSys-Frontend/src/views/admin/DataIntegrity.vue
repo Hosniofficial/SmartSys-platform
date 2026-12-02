@@ -68,7 +68,7 @@
                 <p class="mt-1 text-[11px] text-slate-500">العملاء الذين لا يرتبطون بحساب في دليل الحسابات.</p>
               </div>
             </div>
-            <div class="flex shrink-0 items-center gap-2">
+            <div class="flex w-full shrink-0 items-center gap-2 sm:w-auto">
               <button
                 type="button"
                 :disabled="loadingCustomers"
@@ -87,7 +87,7 @@
                 :disabled="loadingCustomers || customers.length === 0"
                 icon="fas fa-magic"
                 variant="primary"
-                class="h-9 px-4"
+                class="h-9 min-w-[180px] flex-1 px-4 sm:flex-none"
                 @click="fixAllCustomers"
               />
             </div>
@@ -163,7 +163,7 @@
                 <p class="mt-1 text-[11px] text-slate-500">الموردون الذين لا يرتبطون بحساب في دليل الحسابات.</p>
               </div>
             </div>
-            <div class="flex shrink-0 items-center gap-2">
+            <div class="flex w-full shrink-0 items-center gap-2 sm:w-auto">
               <button
                 type="button"
                 :disabled="loadingSuppliers"
@@ -182,7 +182,7 @@
                 :disabled="loadingSuppliers || suppliers.length === 0"
                 icon="fas fa-magic"
                 variant="primary"
-                class="h-9 px-4"
+                class="h-9 min-w-[180px] flex-1 px-4 sm:flex-none"
                 @click="fixAllSuppliers"
               />
             </div>

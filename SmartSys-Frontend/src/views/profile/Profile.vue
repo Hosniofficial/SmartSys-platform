@@ -19,10 +19,6 @@
             </div>
             <div class="min-w-0">
               <h2 class="truncate text-lg font-semibold text-slate-900">{{ profileForm.name || authUser?.name || 'مستخدم النظام' }}</h2>
-              <p class="mt-1 text-sm text-slate-500">{{ roleLabel }}</p>
-              <p v-if="authUser?.roleDescription" class="mt-1 text-sm text-slate-500">
-                {{ authUser.roleDescription }}
-              </p>
             </div>
           </div>
 
@@ -77,7 +73,7 @@
                       v-model.trim="profileForm.email" 
                       type="email" 
                       class="filter-input font-mono"
-                      placeholder="example@domain.com" 
+                      placeholder="example@mail.com"
                       autocomplete="email" 
                     />
                     <i class="fas fa-envelope absolute right-3 top-1/2 -translate-y-1/2 text-slate-300 text-[10px]"></i>
@@ -253,11 +249,6 @@ const userInitials = computed(() => {
   const a = parts[0]?.[0] || ''
   const b = parts[1]?.[0] || ''
   return (a + b).toUpperCase() || (name[0] ? name[0].toUpperCase() : 'U')
-})
-
-const roleLabel = computed(() => {
-  const role = authUser.value?.roleDisplayName || authUser.value?.roleName || authUser.value?.role || authUser.value?.roleCode
-  return role || 'مستخدم النظام'
 })
 
 async function fetchMe() {

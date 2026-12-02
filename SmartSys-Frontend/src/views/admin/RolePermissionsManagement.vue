@@ -24,8 +24,9 @@
         </template>
       </PageHeader>
 
-      <div v-if="isCreateRoleOpen" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 p-4">
-        <div class="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-xl bg-white shadow-2xl">
+      <Teleport to="body">
+        <div v-if="isCreateRoleOpen" class="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/40 p-4" dir="rtl" role="dialog" aria-modal="true">
+          <div class="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-xl bg-white shadow-2xl">
           <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
             <div>
               <h2 class="text-sm font-bold text-slate-800">إنشاء دور مخصص</h2>
@@ -67,8 +68,9 @@
               @click="createRole"
             />
           </div>
+          </div>
         </div>
-      </div>
+      </Teleport>
 
       <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
         <div v-for="kpi in [

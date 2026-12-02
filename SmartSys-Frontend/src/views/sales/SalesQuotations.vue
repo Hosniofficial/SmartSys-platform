@@ -41,11 +41,10 @@
         <div class="relative flex-1">
           <input
             v-model="search"
-            class="h-10 w-full rounded-lg border border-slate-200 px-3 pr-9 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+            class="h-9 w-full rounded-md border border-slate-200 bg-white pr-9 pl-3 text-[11px] font-bold text-slate-700 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10"
             placeholder="رقم العرض أو العميل..."
-            @keydown.enter="loadQuotations(1)"
           />
-          <i class="fas fa-search absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+          <i class="fas fa-search pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-300"></i>
         </div>
         <select v-model="statusFilter" class="h-9 rounded-md border border-slate-200 px-3 text-[11px] font-bold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500" @change="loadQuotations(1)">
           <option value="">كل العروض</option>
@@ -152,7 +151,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import PageHeader from '@/components/PageHeader.vue';
 import { useSalesStore } from '@/stores/sales/salesStore';
@@ -180,6 +179,7 @@ const kpiCounts = ref({ active: 0, expired: 0, totalValue: 0 });
 const activeQuotationsCount  = computed(() => kpiCounts.value.active);
 const expiredQuotationsCount = computed(() => kpiCounts.value.expired);
 const totalQuotationsValue   = computed(() => kpiCounts.value.totalValue);
+let searchTimer = null;
 
 async function loadQuotations(nextPage = page.value) {
   isLoading.value = true;
@@ -226,6 +226,19 @@ async function loadQuotations(nextPage = page.value) {
     isLoading.value = false;
   }
 }
+
+watch(search, () => {
+  if (searchTimer) clearTimeout(searchTimer);
+  page.value = 1;
+  searchTimer = setTimeout(() => {
+    searchTimer = null;
+    loadQuotations(1);
+  }, 400);
+});
+
+onUnmounted(() => {
+  if (searchTimer) clearTimeout(searchTimer);
+});
 
 async function convertQuotation(quote) {
   convertingId.value = quote.id;

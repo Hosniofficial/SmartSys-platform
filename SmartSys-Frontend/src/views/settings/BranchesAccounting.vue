@@ -120,14 +120,12 @@
           </table>
         </div>
 
-        <footer class="px-8 py-6 bg-slate-900 text-white flex flex-col md:flex-row justify-between items-center gap-8 relative overflow-hidden">
-          <div class="absolute top-0 right-0 w-64 h-64 bg-blue-600/10 rounded-full translate-x-12 -translate-y-12"></div>
-          
+        <footer class="flex flex-col items-center justify-between gap-6 border-t border-slate-200 bg-slate-50 px-6 py-6 md:flex-row">
           <div class="flex items-center gap-5 relative z-10">
-             <div class="w-12 h-12 bg-white/10 rounded-xl flex items-center justify-center text-blue-400 shadow-inner"><i class="fas fa-info-circle text-lg"></i></div>
+             <div class="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600"><i class="fas fa-info-circle text-lg"></i></div>
              <div class="space-y-1">
-               <h4 class="text-sm font-bold uppercase tracking-widest text-blue-400">تنفيذ الربط الجماعي</h4>
-               <p class="text-[11px] text-slate-400 font-medium leading-relaxed max-w-lg">سيقوم النظام بتحديث سجلات كافة المستودعات التي طرأ عليها تغيير في الحساب المحاسبي المرتبط. سيتم تجاهل الصفوف غير المعدلة.</p>
+               <h4 class="text-sm font-bold text-slate-900">تنفيذ الربط الجماعي</h4>
+               <p class="text-[11px] text-slate-600 font-medium leading-relaxed max-w-lg">سيقوم النظام بتحديث سجلات كافة المستودعات التي طرأ عليها تغيير في الحساب المحاسبي المرتبط. سيتم تجاهل الصفوف غير المعدلة.</p>
              </div>
           </div>
           
