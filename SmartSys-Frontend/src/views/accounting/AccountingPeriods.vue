@@ -66,8 +66,8 @@
                     <span class="text-xs font-bold text-slate-900">{{ p.periodName }}</span>
                   </div>
                 </td>
-                <td class="px-4 py-4 text-center text-[10px] font-mono font-bold text-slate-500">{{ p.startDate }}</td>
-                <td class="px-4 py-4 text-center text-[10px] font-mono font-bold text-slate-500">{{ p.endDate }}</td>
+                <td class="px-4 py-4 text-center text-[10px] font-mono font-bold text-slate-500">{{ formatPeriodDate(p.startDate) }}</td>
+                <td class="px-4 py-4 text-center text-[10px] font-mono font-bold text-slate-500">{{ formatPeriodDate(p.endDate) }}</td>
                 <td class="px-4 py-4 text-center">
                   <span :class="[p.status === 'open' ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-rose-50 text-rose-700 border-rose-100']" 
                         class="px-2 py-0.5 rounded text-[9px] font-bold border uppercase tracking-tighter">
@@ -127,7 +127,7 @@
                 </div>
                 <div class="space-y-1.5">
                   <label class="metadata-label">تاريخ النهاية <span class="text-rose-500">*</span></label>
-                  <input v-model="form.endDate" type="date" class="filter-input-v2 h-10 font-mono" />
+                  <input v-model="form.endDate" type="date" :min="form.startDate || undefined" class="filter-input-v2 h-10 font-mono" />
                 </div>
               </div>
             </div>
@@ -196,6 +196,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import accountingPeriodsService from '@/services/accountingPeriods'
+import { formatAccountingPeriodDate, isValidAccountingPeriodRange } from '@/utils/accountingPeriods'
 import logger from '@/utils/services/logger'
 import BaseSpinner from '@/components/ui/BaseSpinner.vue'
 import LoadingButton from '@/components/ui/LoadingButton.vue'
@@ -238,6 +239,9 @@ const load = async () => {
 const doCreate = async () => {
   if (!form.value.periodName || !form.value.startDate || !form.value.endDate) {
     showToast('يرجى تعبئة جميع الحقول المطلوبة', 'error'); return
+  }
+  if (!isValidAccountingPeriodRange(form.value.startDate, form.value.endDate)) {
+    showToast('يجب أن يكون تاريخ النهاية في نفس تاريخ البداية أو بعده', 'error'); return
   }
   saving.value = true
   try {

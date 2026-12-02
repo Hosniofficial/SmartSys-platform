@@ -384,7 +384,9 @@ const isCashVoid = computed(() => String(selectedVoidMethod.value?.kind || '').t
 const typeLabel = type => ({
   capital: 'رأس مال',
   ownerLoan: 'قرض من المالك',
+  owner_loan: 'قرض من المالك',
   openingBalance: 'رصيد افتتاحي',
+  opening_balance: 'رصيد افتتاحي',
 }[type] || type || '—');
 const statusLabel = status => ({
   recorded: 'مسجلة',

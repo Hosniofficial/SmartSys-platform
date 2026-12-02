@@ -42,7 +42,7 @@
           <input
             v-model="search"
             class="h-10 w-full rounded-lg border border-slate-200 px-3 pr-9 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
-            placeholder="ابحث برقم العرض أو اسم العميل..."
+            placeholder="رقم العرض أو العميل..."
             @keydown.enter="loadQuotations(1)"
           />
           <i class="fas fa-search absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
@@ -159,6 +159,7 @@ import { useSalesStore } from '@/stores/sales/salesStore';
 import { useToast } from '@/composables/useToast';
 import { formatLocalDateDayEnUS } from '@/utils/formatters/date';
 import { formatPriceEnUSFixedTwoDecimalsOrZero } from '@/utils/formatters/numbers';
+import { fetchAllPaginatedItems } from '@/utils/fetchAllPaginatedItems';
 
 const salesStore = useSalesStore();
 const router = useRouter();
@@ -197,16 +198,23 @@ async function loadQuotations(nextPage = page.value) {
     total.value = Number(result.meta?.total) || 0;
 
     // KPI: طلبات منفصلة للحصول على أعداد دقيقة بغض النظر عن الصفحة الحالية
-    const [resActive, resExpired] = await Promise.allSettled([
+    const [resActive, resExpired, allItems] = await Promise.all([
       salesStore.fetchQuotations({ page: 1, perPage: 1, query: search.value, status: 'active' }),
       salesStore.fetchQuotations({ page: 1, perPage: 1, query: search.value, status: 'expired' }),
+      fetchAllPaginatedItems(
+        params => salesStore.fetchQuotations(params),
+        { perPage: 100, query: search.value, status: '' }
+      ),
     ]);
-    const activeTotal  = resActive.status  === 'fulfilled' ? Number(resActive.value?.meta?.total  ?? 0) : 0;
-    const expiredTotal = resExpired.status === 'fulfilled' ? Number(resExpired.value?.meta?.total ?? 0) : 0;
+    if (resActive.status !== 'success' || resExpired.status !== 'success') {
+      throw new Error(resActive.message || resExpired.message || 'تعذر تحميل مؤشرات العروض');
+    }
+    const activeTotal = Number(resActive.meta?.total);
+    const expiredTotal = Number(resExpired.meta?.total);
+    if (!Number.isFinite(activeTotal) || !Number.isFinite(expiredTotal)) {
+      throw new Error('تعذر تحميل مؤشرات العروض');
+    }
 
-    // إجمالي القيمة: نجمعها من الصفحة الكاملة (بدون فلتر حالة وبدون pagination)
-    const resAll = await salesStore.fetchQuotations({ page: 1, perPage: 1000, query: search.value, status: '' });
-    const allItems = Array.isArray(resAll.data?.items) ? resAll.data.items : [];
     kpiCounts.value = {
       active:     activeTotal,
       expired:    expiredTotal,

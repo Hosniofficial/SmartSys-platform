@@ -190,15 +190,17 @@
             </template>
       </HistoryDetailsModal>
 
-      <div class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-end">
-        <div class="min-w-0 flex-1 space-y-1.5">
-          <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">بحث سريع</label>
-          <div class="relative">
-            <input v-model="search" type="text" class="filter-input-v2 h-10 text-[11px]" style="padding-right: 2.25rem;" placeholder="ابحث باسم الحملة..." @keydown.enter="loadCampaigns(1)" />
-            <i class="fas fa-search absolute right-3 top-1/2 -translate-y-1/2 text-slate-300 text-[10px] pointer-events-none"></i>
-          </div>
+      <div class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row">
+        <div class="relative flex-1">
+          <input
+            v-model="search"
+            class="h-10 w-full rounded-lg border border-slate-200 px-3 pr-9 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+            placeholder="اسم الحملة..."
+            @keydown.enter="loadCampaigns(1)"
+          />
+          <i class="fas fa-search absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
         </div>
-        <select v-model="statusFilter" class="filter-input-v2 h-10 min-w-[140px] appearance-none text-[11px] font-bold" @change="loadCampaigns(1)">
+        <select v-model="statusFilter" class="h-9 rounded-md border border-slate-200 px-3 text-[11px] font-bold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500" @change="loadCampaigns(1)">
           <option value="">كل الحالات</option>
           <option value="active">نشطة</option>
           <option value="paused">متوقفة</option>
@@ -209,7 +211,7 @@
           :aria-busy="isLoading"
           aria-label="تحديث الحملات"
           title="تحديث الحملات"
-          class="h-10 w-10 shrink-0 rounded-md border border-slate-200 bg-white p-0 text-slate-500 shadow-sm transition-all hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+          class="h-9 w-9 rounded-md border border-slate-200 bg-white p-0 text-slate-500 shadow-sm transition-all hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
           @click="loadCampaigns(1)"
         >
           <i class="fas fa-sync-alt text-xs transition-transform duration-500" :class="{ 'animate-spin': isLoading }" aria-hidden="true"></i>
@@ -314,6 +316,7 @@ import { useBranchStore } from '@/stores/branch/branchStore';
 import { useProductStore } from '@/stores/product/productStore';
 import { useSalesStore } from '@/stores/sales/salesStore';
 import { formatLocalDateDayEnUS } from '@/utils/formatters/date';
+import { fetchAllPaginatedItems } from '@/utils/fetchAllPaginatedItems';
 
 const salesStore = useSalesStore();
 const productStore = useProductStore();
@@ -389,15 +392,22 @@ async function loadCampaigns(nextPage = page.value) {
     total.value = Number(result.meta?.total) || 0;
 
     // KPI: طلبات منفصلة للحصول على أعداد دقيقة بغض النظر عن الصفحة الحالية
-    const [resActive, resPaused, resAll] = await Promise.allSettled([
+    const [resActive, resPaused, allItems] = await Promise.all([
       salesStore.fetchPriceCampaigns({ page: 1, perPage: 1,    query: search.value, status: 'active' }),
       salesStore.fetchPriceCampaigns({ page: 1, perPage: 1,    query: search.value, status: 'paused' }),
-      salesStore.fetchPriceCampaigns({ page: 1, perPage: 1000, query: search.value, status: '' }),
+      fetchAllPaginatedItems(
+        params => salesStore.fetchPriceCampaigns(params),
+        { perPage: 100, query: search.value, status: '' }
+      ),
     ]);
-    const activeTotal = resActive.status === 'fulfilled' ? Number(resActive.value?.meta?.total ?? 0) : 0;
-    const pausedTotal = resPaused.status === 'fulfilled' ? Number(resPaused.value?.meta?.total ?? 0) : 0;
-    const allItems    = resAll.status    === 'fulfilled' && Array.isArray(resAll.value?.data?.items)
-      ? resAll.value.data.items : [];
+    if (resActive.status !== 'success' || resPaused.status !== 'success') {
+      throw new Error(resActive.message || resPaused.message || 'تعذر تحميل مؤشرات الحملات');
+    }
+    const activeTotal = Number(resActive.meta?.total);
+    const pausedTotal = Number(resPaused.meta?.total);
+    if (!Number.isFinite(activeTotal) || !Number.isFinite(pausedTotal)) {
+      throw new Error('تعذر تحميل مؤشرات الحملات');
+    }
 
     kpiCounts.value = {
       active:        activeTotal,
