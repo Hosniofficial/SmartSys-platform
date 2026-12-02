@@ -135,7 +135,7 @@
                 </td>
                 <td class="px-4 py-4">
                   <div class="flex flex-col gap-1">
-                    <span class="text-slate-700 font-bold">{{ session.branchName || 'الفرع الرئيسي' }}</span>
+                    <span class="text-slate-700 font-bold">{{ getSessionBranchName(session) }}</span>
                     <span class="text-[10px] text-blue-500 font-bold uppercase tracking-widest flex items-center gap-1.5">
                       <i class="fas fa-desktop opacity-30"></i> {{ session.terminalName || '-' }}
                     </span>
@@ -367,6 +367,11 @@ const terminalId = ref('');
 const hasVariance = ref('');
 
 const branches = computed(() => branchStore.branches);
+const getSessionBranchName = (session) => {
+  if (session.branchName) return session.branchName;
+  const sessionBranchId = session.branchId ?? session.branch_id;
+  return branches.value.find(branch => String(branch.id) === String(sessionBranchId))?.name || '—';
+};
 const selectedBranch = computed({
   get: () => branchId.value || 'all',
   set: (value) => { branchId.value = value === 'all' ? '' : value; }
@@ -436,7 +441,17 @@ const exportSession = async (session) => {
 };
 
 const getTransactionTypeLabel = (type) => {
-  const types = { 'sale': 'بيع', 'expense': 'مصروف', 'income': 'إيراد', 'returnPayment': 'مرتجع مشتريات', 'returnReceipt': 'مرتجع مبيعات', 'withdrawal': 'سحب', 'deposit': 'إيداع' };
+  const types = {
+    sale: 'بيع',
+    expense: 'مصروف',
+    income: 'إيراد',
+    return_payment: 'رد نقدي لمرتجع مبيعات',
+    returnPayment: 'رد نقدي لمرتجع مبيعات',
+    return_receipt: 'تحصيل مرتجع مشتريات',
+    returnReceipt: 'تحصيل مرتجع مشتريات',
+    withdrawal: 'سحب',
+    deposit: 'إيداع',
+  };
   return types[type] || type;
 };
 

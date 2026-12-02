@@ -11,7 +11,7 @@
         description="مراقبة حية للنشاط النقدي، تصفية الورديات، ومعالجة الفروقات."
         :branches="isExempt ? branches : []"
         :selectedBranch="selectedBranch"
-        @branch-changed="(val) => { selectedBranch.value = val; applyFilters(); }"
+        @branch-changed="onBranchChange"
       >
         <template #controls>
           <button 
@@ -472,6 +472,10 @@ function saveDeviceName() {
 
 function goToNextPage() { if (currentPage.value < totalPages.value) { currentPage.value++; fetchData(); } }
 function goToPreviousPage() { if (currentPage.value > 1) { currentPage.value--; fetchData(); } }
+function onBranchChange(value) {
+  selectedBranch.value = value;
+  applyFilters();
+}
 function applyFilters() { currentPage.value = 1; fetchData(); }
 function resetFilters() { filters.resetFilters(); sessionType.value = ''; deviceFilter.value = ''; hasVariance.value = ''; fetchData(); }
 
@@ -570,11 +574,12 @@ const getbranchName = (id) => branches.value.find(b => b.id === id)?.name || 'ا
 
 const getTransactionTypeLabel = (t) => ({
   sale: 'عملية بيع', expense: 'مصروف', income: 'إيراد إضافي',
-  return: 'مرتجع مبيعات', withdrawal: 'سحب نقدي', deposit: 'إيداع نقدي',
+  return: 'مرتجع مبيعات', return_payment: 'رد نقدي لمرتجع مبيعات',
+  return_receipt: 'تحصيل مرتجع مشتريات', withdrawal: 'سحب نقدي', deposit: 'إيداع نقدي',
   payment: 'دفعة', refund: 'استرداد', discount: 'خصم', tax: 'ضريبة'
 }[t] || t);
 
-const isExpense = (t) => ['expense', 'withdrawal', 'refund'].includes(t);
+const isExpense = (t) => ['expense', 'withdrawal', 'refund', 'return_payment'].includes(t);
 
 onMounted(async () => {
   try {
