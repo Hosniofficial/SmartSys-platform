@@ -1,9 +1,9 @@
 <template>
-  <div class="min-h-screen bg-[#fafafa] text-slate-900 font-sans antialiased" dir="rtl">
+  <div class="min-h-screen bg-[#fafafa] text-slate-900 font-sans antialiased selection:bg-blue-100" dir="rtl">
     
     <PageLoadingBar :active="profileLoading || passwordLoading" />
 
-    <div class="max-w-[1600px] mx-auto p-4 sm:p-6 lg:p-10 space-y-6">
+    <div class="max-w-[1600px] mx-auto p-6 lg:p-10 space-y-8">
       <PageHeader
         :breadcrumb="breadcrumb"
         title="الملف الشخصي"
@@ -62,7 +62,7 @@
                     <input 
                       v-model.trim="profileForm.name" 
                       type="text" 
-                      class="filter-input pr-8" 
+                      class="filter-input"
                       placeholder="أدخل اسمك الكامل" 
                       autocomplete="name" 
                     />
@@ -76,7 +76,7 @@
                     <input 
                       v-model.trim="profileForm.email" 
                       type="email" 
-                      class="filter-input pr-8 font-mono" 
+                      class="filter-input font-mono"
                       placeholder="example@domain.com" 
                       autocomplete="email" 
                     />
@@ -90,8 +90,8 @@
                     <input 
                       v-model.trim="profileForm.phone" 
                       type="text" 
-                      class="filter-input pr-8 font-mono" 
-                      placeholder="05XXXXXXXX" 
+                      class="filter-input font-mono"
+                      placeholder="01XXXXXXXXX"
                       autocomplete="tel" 
                     />
                     <i class="fas fa-phone absolute right-3 top-1/2 -translate-y-1/2 text-slate-300 text-[10px]"></i>
@@ -144,7 +144,7 @@
                     <input
                       v-model="passwordForm.currentPassword"
                       type="password"
-                      class="filter-input pr-8 font-mono"
+                      class="filter-input font-mono"
                       autocomplete="current-password"
                     />
                     <i class="fas fa-key absolute right-3 top-1/2 -translate-y-1/2 text-slate-300 text-[10px]"></i>
@@ -157,7 +157,7 @@
                     <input
                       v-model="passwordForm.newPassword"
                       type="password"
-                      class="filter-input pr-8 font-mono"
+                      class="filter-input font-mono"
                       autocomplete="new-password"
                     />
                     <i class="fas fa-lock absolute right-3 top-1/2 -translate-y-1/2 text-slate-300 text-[10px]"></i>
@@ -170,7 +170,7 @@
                     <input
                       v-model="passwordForm.confirmPassword"
                       type="password"
-                      class="filter-input pr-8 font-mono"
+                      class="filter-input font-mono"
                       autocomplete="new-password" 
                     />
                     <i class="fas fa-lock-open absolute right-3 top-1/2 -translate-y-1/2 text-slate-300 text-[10px]"></i>
@@ -219,7 +219,10 @@ import PageHeader from '@/components/PageHeader.vue'
 
 const authStore = useAuthStore()
 const userStore = useUserStore()
-const breadcrumb = { items: [{ label: 'الملف الشخصي' }] }
+const breadcrumb = {
+  parent: { label: 'الرئيسية', path: '/dashboard' },
+  current: 'الملف الشخصي'
+}
 
 const profileLoading = ref(false)
 const profileMessage = ref('')
@@ -353,6 +356,6 @@ onMounted(() => {
 
 <style scoped>
 .filter-input {
-  @apply h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10;
+  @apply h-9 w-full rounded-md border border-slate-200 bg-white pr-9 pl-4 text-xs font-bold text-slate-700 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10;
 }
 </style>
