@@ -221,6 +221,8 @@ class WarrantyHandler extends BaseHandler
     /** Create a warranty request and any supplied item rows. */
     public function create(Request $request, Response $response): Response
     {
+        $startedTransaction = false;
+
         try {
             $tenantId = $this->extractTenantId($request);
             if (!$tenantId) {
@@ -247,9 +249,29 @@ class WarrantyHandler extends BaseHandler
             }
             $issueDescription = $data['issue_description'] ?? null;
             $purchaseDate = $data['purchase_date'] ?? null;
+            if ($purchaseDate !== null) {
+                if (!is_string($purchaseDate)) {
+                    throw new \InvalidArgumentException('تاريخ الشراء غير صالح.');
+                }
+
+                $purchaseDate = trim($purchaseDate);
+                if ($purchaseDate === '') {
+                    $purchaseDate = null;
+                } else {
+                    $parsedPurchaseDate = \DateTimeImmutable::createFromFormat('!Y-m-d', $purchaseDate);
+                    if (!$parsedPurchaseDate || $parsedPurchaseDate->format('Y-m-d') !== $purchaseDate) {
+                        throw new \InvalidArgumentException('تاريخ الشراء غير صالح.');
+                    }
+                }
+            }
             $productSerial = $data['product_serial'] ?? null;
             $assignedTo = isset($data['assigned_to']) ? (int) $data['assigned_to'] : null;
             $slaDueAt = $data['sla_due_at'] ?? null;
+
+            if (!$this->db->inTransaction()) {
+                $this->db->beginTransaction();
+                $startedTransaction = true;
+            }
 
             $stmt = $this->db->prepare(
                 "INSERT INTO warranty_requests (
@@ -299,10 +321,22 @@ class WarrantyHandler extends BaseHandler
                 }
             }
 
+            if ($startedTransaction) {
+                $this->db->commit();
+            }
+
             return $this->successResponse($response, ['id' => $wrId], 200);
         } catch (\InvalidArgumentException $e) {
+            if ($startedTransaction && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
             return $this->errorResponse($response, $e->getMessage(), 400);
         } catch (Exception $e) {
+            if ($startedTransaction && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
             $this->logger->error('Warranty request creation failed', ['message' => $e->getMessage()]);
             return $this->errorResponse($response, 'فشل في إنشاء طلب الضمان', 500);
         }

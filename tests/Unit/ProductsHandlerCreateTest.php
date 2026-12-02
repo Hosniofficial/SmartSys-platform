@@ -29,6 +29,29 @@ final class ProductsHandlerCreateTest extends TestCase
         self::assertSame('PRD-000001', $product['product_code']);
     }
 
+    public function testCreateStoresBlankOptionalNumericFieldsAsNull(): void
+    {
+        $db = $this->createDatabase();
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('POST', '/api/v1/products')
+            ->withAttribute('tenant_id', 4)
+            ->withParsedBody([
+                'name' => 'Test product',
+                'sale_price' => 10,
+                'purchase_price' => 1,
+                'min_sale_price' => '',
+                'min_quantity' => '',
+                'product_type' => 'stock',
+            ]);
+
+        $response = (new ProductsHandler($db))->create($request, new Response());
+        $product = $db->query('SELECT min_sale_price, min_quantity FROM products WHERE id = 1')->fetch(PDO::FETCH_ASSOC);
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertNull($product['min_sale_price']);
+        self::assertNull($product['min_quantity']);
+    }
+
     public function testSerialTrackedOpeningBalanceCannotAssignOneSerialToMultipleUnits(): void
     {
         $request = (new ServerRequestFactory())

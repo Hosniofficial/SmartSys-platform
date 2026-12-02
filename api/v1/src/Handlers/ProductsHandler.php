@@ -521,6 +521,9 @@ class ProductsHandler extends BaseHandler
                 $startedTransaction = true;
             }
 
+            $nullableNumeric = static fn ($value) =>
+                is_string($value) && trim($value) === '' ? null : $value;
+
             $pendingProductCode = 'TMP-' . bin2hex(random_bytes(16));
             $stmt = $this->db->prepare("
                 INSERT INTO products (
@@ -534,10 +537,10 @@ class ProductsHandler extends BaseHandler
                 $pendingProductCode,
                 $data['name'],
                 $data['sale_price'],
-                $data['purchase_price']  ?? null,
-                $data['min_sale_price']  ?? null,
+                $nullableNumeric($data['purchase_price'] ?? null),
+                $nullableNumeric($data['min_sale_price'] ?? null),
                 $data['fixed_discount_percentage'] ?? 0,
-                $data['min_quantity']    ?? null,
+                $nullableNumeric($data['min_quantity'] ?? null),
                 $data['description']     ?? null,
                 $data['category_id']     ?? null,
                 $data['barcode']         ?? null,
