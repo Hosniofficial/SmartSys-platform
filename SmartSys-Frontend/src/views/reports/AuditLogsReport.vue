@@ -31,9 +31,9 @@
       <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <div v-for="kpi in [
           { label: 'إجمالي العمليات', val: total, icon: 'fa-fingerprint', color: 'text-blue-600', bg: 'bg-blue-50' },
-          { label: 'عمليات الإضافة', val: logs.filter(l => l.action === 'create').length, icon: 'fa-plus-circle', color: 'text-emerald-600', bg: 'bg-emerald-50' },
-          { label: 'عمليات التعديل', val: logs.filter(l => l.action === 'update').length, icon: 'fa-pen-to-square', color: 'text-amber-600', bg: 'bg-amber-50' },
-          { label: 'عمليات الحذف', val: logs.filter(l => l.action === 'delete').length, icon: 'fa-trash-can', color: 'text-rose-600', bg: 'bg-rose-50' }
+          { label: 'عمليات الإضافة', val: logs.filter(l => getAuditActionCategory(l.action) === 'create').length, icon: 'fa-plus-circle', color: 'text-emerald-600', bg: 'bg-emerald-50' },
+          { label: 'عمليات التعديل', val: logs.filter(l => getAuditActionCategory(l.action) === 'update').length, icon: 'fa-pen-to-square', color: 'text-amber-600', bg: 'bg-amber-50' },
+          { label: 'عمليات الحذف', val: logs.filter(l => getAuditActionCategory(l.action) === 'delete').length, icon: 'fa-trash-can', color: 'text-rose-600', bg: 'bg-rose-50' }
         ]" :key="kpi.label" class="bg-white border border-slate-200 p-5 rounded-xl flex items-center justify-between group hover:border-slate-300 transition-all shadow-sm">
           <div>
             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">{{ kpi.label }}</p>
@@ -328,6 +328,7 @@ import { Chart as ChartJS, Title, Tooltip, Legend, BarElement, CategoryScale, Li
 import BaseSkeleton from '@/components/ui/BaseSkeleton.vue';;
 import { getLocalDateISO } from '@/utils';
 import { useCompanyCurrency } from '@/composables/useCompanyCurrency';
+import { getAuditActionCategory } from '@/utils/auditActions';
 
 ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale, ArcElement);
 
@@ -553,7 +554,7 @@ const getActionTypeClass = (a) => ({
     update: 'bg-blue-50 text-blue-700 border-blue-100', 
     delete: 'bg-rose-50 text-rose-700 border-rose-100', 
     login: 'bg-purple-50 text-purple-700 border-purple-100' 
-}[a] || 'bg-slate-50 text-slate-400 border-slate-100');
+}[getAuditActionCategory(a)] || 'bg-slate-50 text-slate-400 border-slate-100');
 
 const fetchLogs = async () => {
     isLoading.value = true; error.value = null;

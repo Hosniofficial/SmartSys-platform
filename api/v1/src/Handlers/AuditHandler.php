@@ -117,8 +117,20 @@ class AuditHandler extends BaseHandler
             }
 
             if (!empty($params['action_type']) && $params['action_type'] !== 'all') {
-                $where[] = 'a.action = :action';
-                $bind[':action'] = $params['action_type'];
+                $actionType = strtolower((string) $params['action_type']);
+                $actionConditions = [
+                    'create' => "(LOWER(a.action) IN ('create', 'add') OR LOWER(a.action) LIKE '%created' OR LOWER(a.action) LIKE '%added')",
+                    'update' => "(LOWER(a.action) = 'update' OR LOWER(a.action) LIKE '%updated')",
+                    'delete' => "(LOWER(a.action) = 'delete' OR LOWER(a.action) LIKE '%deleted')",
+                    'login' => "LOWER(a.action) = 'login'"
+                ];
+
+                if (isset($actionConditions[$actionType])) {
+                    $where[] = $actionConditions[$actionType];
+                } else {
+                    $where[] = 'a.action = :action';
+                    $bind[':action'] = $params['action_type'];
+                }
             }
 
             if (!empty($params['user_id']) && $params['user_id'] !== 'all') {
