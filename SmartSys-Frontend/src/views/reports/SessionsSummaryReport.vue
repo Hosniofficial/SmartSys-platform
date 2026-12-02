@@ -210,9 +210,9 @@
     <BaseModal :show="showTransactionDetails && !!selectedSession" @close="closeSessionDetails" maxWidth="4xl" variant="modern">
       <template #header>
         <div class="flex items-center gap-4">
-          <div class="w-10 h-10 bg-slate-900 rounded-lg flex items-center justify-center text-white shadow-lg shrink-0"><i class="fas fa-receipt text-base"></i></div>
+          <div class="w-10 h-10 rounded-lg border border-blue-100 bg-blue-50 flex items-center justify-center text-blue-600 shadow-sm shrink-0"><i class="fas fa-receipt text-base"></i></div>
           <div>
-            <h3 class="text-sm font-bold text-slate-900 uppercase">تحليل الجلسة المالية #{{ selectedSession?.session.id }}</h3>
+            <h3 class="text-sm font-bold text-slate-700 uppercase">تحليل الجلسة المالية #{{ selectedSession?.session.id }}</h3>
             <p class="text-[9px] text-slate-400 font-mono mt-1 uppercase tracking-tighter">{{ formatDateTime(selectedSession?.session.startTime) }}</p>
           </div>
         </div>
@@ -291,8 +291,7 @@
       </div>
 
       <template #footer>
-        <div class="flex items-center justify-between w-full">
-           <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest"><i class="fas fa-shield-check text-emerald-500 ml-1"></i> تقرير معتمد من نظام تصفية الحسابات</span>
+        <div class="flex items-center justify-end w-full">
            <div class="flex gap-2">
              <button @click="closeSessionDetails" class="px-6 h-9 text-xs font-bold text-slate-500">إغلاق</button>
              <button v-if="selectedSession?.session.status === 'closed'" @click="exportSession(selectedSession?.session)" :disabled="isExporting" class="px-8 h-9 bg-slate-900 text-white rounded-md text-[10px] font-bold uppercase tracking-widest shadow-lg active:scale-95 transition-all flex items-center gap-2">

@@ -16,6 +16,7 @@
       >
         <header class="mb-7">
           <router-link
+            v-if="!hideHeaderLogo"
             to="/"
             class="inline-flex rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/15"
             aria-label="SmartSys - الصفحة الرئيسية"
@@ -23,7 +24,7 @@
             <img src="/favicons/banner-smartsys.png" alt="SmartSys" class="h-10 w-auto object-contain" />
           </router-link>
 
-          <div class="mt-8 text-right">
+          <div :class="hideHeaderLogo ? 'mt-0' : 'mt-8'" class="text-right">
             <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ title }}</h1>
             <p v-if="description" class="mt-2 text-sm font-medium leading-7 text-slate-500">
               {{ description }}
@@ -101,5 +102,6 @@ defineProps({
   description: { type: String, default: '' },
   wide: { type: Boolean, default: false },
   loading: { type: Boolean, default: false },
+  hideHeaderLogo: { type: Boolean, default: false },
 })
 </script>
