@@ -133,9 +133,9 @@
             </div>
           </div>
 
-          <div class="flex items-center gap-3 pt-4 border-t border-slate-50">
-            <button @click="resetFilters" class="h-9 px-4 rounded-md bg-slate-100 text-slate-600 text-[11px] font-bold hover:bg-slate-200 transition-all flex items-center justify-center gap-2">
-              <i class="fas fa-broom text-[10px]"></i> إعادة تعيين الفلاتر
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-4 pt-4 border-t border-slate-50">
+            <button @click="resetFilters" class="h-9 w-full rounded-md bg-slate-100 text-slate-600 text-[11px] font-bold hover:bg-slate-200 transition-all">
+              إعادة تعيين الفلاتر
             </button>
           </div>
         </div>

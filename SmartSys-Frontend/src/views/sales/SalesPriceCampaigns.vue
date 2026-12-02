@@ -190,9 +190,15 @@
             </template>
       </HistoryDetailsModal>
 
-      <div class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row">
-        <input v-model="search" class="h-10 flex-1 rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-blue-400" placeholder="ابحث باسم الحملة..." @keydown.enter="loadCampaigns(1)" />
-        <select v-model="statusFilter" class="h-9 rounded-md border border-slate-200 px-3 text-[11px] font-bold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500" @change="loadCampaigns(1)">
+      <div class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-end">
+        <div class="min-w-0 flex-1 space-y-1.5">
+          <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">بحث سريع</label>
+          <div class="relative">
+            <input v-model="search" type="text" class="filter-input-v2 h-10 text-[11px]" style="padding-right: 2.25rem;" placeholder="ابحث باسم الحملة..." @keydown.enter="loadCampaigns(1)" />
+            <i class="fas fa-search absolute right-3 top-1/2 -translate-y-1/2 text-slate-300 text-[10px] pointer-events-none"></i>
+          </div>
+        </div>
+        <select v-model="statusFilter" class="filter-input-v2 h-10 min-w-[140px] appearance-none text-[11px] font-bold" @change="loadCampaigns(1)">
           <option value="">كل الحالات</option>
           <option value="active">نشطة</option>
           <option value="paused">متوقفة</option>
@@ -203,7 +209,7 @@
           :aria-busy="isLoading"
           aria-label="تحديث الحملات"
           title="تحديث الحملات"
-          class="h-9 w-9 rounded-md border border-slate-200 bg-white p-0 text-slate-500 shadow-sm transition-all hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+          class="h-10 w-10 shrink-0 rounded-md border border-slate-200 bg-white p-0 text-slate-500 shadow-sm transition-all hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
           @click="loadCampaigns(1)"
         >
           <i class="fas fa-sync-alt text-xs transition-transform duration-500" :class="{ 'animate-spin': isLoading }" aria-hidden="true"></i>

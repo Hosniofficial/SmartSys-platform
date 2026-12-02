@@ -649,6 +649,7 @@ import { useBreadcrumb } from '@/composables/useBreadcrumb';
 import PageHeader from '@/components/PageHeader.vue';
 import { isSettingEnabled } from '@/utils';
 import { currencyService } from '@/services/currencies';
+import { stripPreviewScripts } from '@/utils/stripPreviewScripts'
 
 // Core Setup
 const route = useRoute();
@@ -1613,7 +1614,7 @@ function buildPreviewHtml(type = previewType.value) {
 }
 
 function sanitizePreviewHtml(html) {
-  const previewDocument = new DOMParser().parseFromString(html, 'text/html')
+  const previewDocument = new DOMParser().parseFromString(stripPreviewScripts(html), 'text/html')
   previewDocument.querySelectorAll('script, iframe, object, embed, base').forEach(element => element.remove())
 
   previewDocument.querySelectorAll('*').forEach(element => {

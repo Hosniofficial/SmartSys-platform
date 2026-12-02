@@ -52,6 +52,34 @@ final class SalesAnalyticsReturnScopeTest extends TestCase
         self::assertEquals(1200, $data['topCategories'][0]['totalRevenue']);
     }
 
+    public function testReturnOfEarlierSaleAppearsInCurrentPeriodProductAndCategoryRankings(): void
+    {
+        $db = $this->databaseWithPurchaseReturnAndSale();
+        $db->exec("INSERT INTO returns (
+            id, tenant_id, return_type, created_at, return_date, total_amount,
+            tax_amount, grand_total, sale_id, status, branch_id
+        ) VALUES (2, 3, 'sale', '2026-09-29 10:00:00', '2026-09-29', 300, 0, 300, 7, 'approved', 4)");
+        $db->exec('INSERT INTO return_items (
+            id, return_id, tenant_id, product_id, sale_id, unit_id, quantity,
+            unit_price, subtotal, discount_amount
+        ) VALUES (2, 2, 3, 6, 7, 7, 0.3, 1000, 300, 0)');
+
+        $data = $this->analyze($db, [
+            'start_date' => '2026-09-29',
+            'end_date' => '2026-09-30',
+        ]);
+
+        self::assertSame([], $data['dailySales']);
+        self::assertCount(1, $data['topProducts']);
+        self::assertSame(6, (int) $data['topProducts'][0]['id']);
+        self::assertEquals(-0.3, $data['topProducts'][0]['totalQuantity']);
+        self::assertEquals(-300, $data['topProducts'][0]['totalRevenue']);
+        self::assertCount(1, $data['topCategories']);
+        self::assertSame(34, (int) $data['topCategories'][0]['id']);
+        self::assertEquals(-0.3, $data['topCategories'][0]['totalQuantity']);
+        self::assertEquals(-300, $data['topCategories'][0]['totalRevenue']);
+    }
+
     public function testFullyReturnedSaleIsIncludedInGrossTotalsBeforeReturnIsDeducted(): void
     {
         $db = $this->databaseWithPurchaseReturnAndSale();
@@ -355,7 +383,7 @@ final class SalesAnalyticsReturnScopeTest extends TestCase
             id INTEGER PRIMARY KEY, tenant_id INTEGER, name TEXT, product_code TEXT,
             category_id INTEGER, purchase_price REAL, product_type TEXT
         )');
-        $db->exec('CREATE TABLE categories (id INTEGER PRIMARY KEY, name TEXT)');
+        $db->exec('CREATE TABLE categories (id INTEGER PRIMARY KEY, tenant_id INTEGER, name TEXT)');
         $db->exec('CREATE TABLE payments (
             id INTEGER PRIMARY KEY, sale_id INTEGER, tenant_id INTEGER, amount REAL,
             payment_method_id INTEGER, is_draft INTEGER, status TEXT,
@@ -391,7 +419,7 @@ final class SalesAnalyticsReturnScopeTest extends TestCase
         )');
 
         $db->exec("INSERT INTO payment_methods VALUES (5, 3, 'cash', 'Cash')");
-        $db->exec("INSERT INTO categories VALUES (34, 'اختبار')");
+        $db->exec("INSERT INTO categories VALUES (34, 3, 'اختبار')");
         $db->exec("INSERT INTO products VALUES (6, 3, 'منتج 1', 'PRD-000006', 34, 1000, 'stock')");
         $db->exec("INSERT INTO branches VALUES (4, 3, 'الفرع الرئيسي')");
         $db->exec("INSERT INTO purchases VALUES (2, 3, '2026-09-27 10:00:00', 'completed')");

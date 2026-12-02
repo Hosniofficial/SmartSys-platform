@@ -58,7 +58,7 @@
             </div>
           </div>
 
-          <div class="relative group">
+          <div class="relative group max-w-3xl">
             <div class="flex gap-3">
               <div class="relative flex-grow">
                 <input 
@@ -68,16 +68,16 @@
                   aria-controls="product-dropdown"
                   :aria-expanded="showDropdown.toString()"
                   aria-label="البحث عن منتج"
-                  class="w-full h-12 bg-white border border-slate-200 rounded-lg pr-12 pl-4 text-sm font-bold focus:ring-4 focus:ring-blue-500/5 focus:border-blue-500 outline-none transition-all shadow-inner" 
+                  class="filter-input-v2 h-10 w-full pr-10 text-[11px]"
                   v-model="productSearch" 
                   @input="debouncedSearch" 
                   @focus="showDropdown = true"
                   @keydown="handleSearchKeydown"
                   placeholder="اسم المنتج أو الباركود..." 
                 />
-                <i class="fas fa-search absolute right-5 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-blue-500 transition-colors"></i>
+                <i class="fas fa-search absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-300 group-focus-within:text-blue-500 transition-colors"></i>
               </div>
-              <button v-if="selectedProduct" @click="clearProduct" class="w-12 h-12 bg-slate-50 text-slate-400 rounded-lg flex items-center justify-center hover:bg-rose-50 hover:text-rose-500 transition-all border border-slate-200">
+              <button v-if="selectedProduct" @click="clearProduct" class="h-10 w-10 shrink-0 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 flex items-center justify-center hover:bg-rose-50 hover:text-rose-500 transition-all">
                 <i class="fas fa-times"></i>
               </button>
             </div>

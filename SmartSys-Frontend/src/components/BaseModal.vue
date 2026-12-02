@@ -31,11 +31,14 @@
           :class="contentClass"
           role="dialog"
           aria-modal="true"
-          :aria-label="ariaLabel"
+          :aria-labelledby="!ariaLabel && $slots.header ? dialogTitleId : undefined"
+          :aria-label="ariaLabel || (!$slots.header ? 'نافذة منبثقة' : undefined)"
           tabindex="-1"
         >
           <div v-if="$slots.header || showCloseButton" :class="headerClass">
-            <slot name="header"></slot>
+            <div v-if="$slots.header" :id="dialogTitleId">
+              <slot name="header"></slot>
+            </div>
             <button 
               v-if="showCloseButton"
               @click="$emit('close')" 
@@ -60,7 +63,7 @@
 </template>
 
 <script setup>
-import { computed, ref, nextTick, watch, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, nextTick, useId, watch, onMounted, onBeforeUnmount } from 'vue'
 
 // ✅ تعطيل الـ automatic attribute inheritance لأن المكون يستخدم Teleport
 defineOptions({
@@ -107,12 +110,13 @@ const props = defineProps({
   },
   ariaLabel: {
     type: String,
-    default: 'نافذة منبثقة'
+    default: ''
   }
 })
 
 const emit = defineEmits(['close'])
 const dialogRef = ref(null)
+const dialogTitleId = `base-modal-title-${useId()}`
 let previousBodyOverflow = ''
 let previousFocusedElement = null
 

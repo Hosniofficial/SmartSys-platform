@@ -734,7 +734,7 @@ class SalesAnalyticsHandler extends BaseHandler
                 $rankingReturnParams[] = $paymentKind;
             }
 
-            $stmt = $this->db->prepare("SELECT p.id AS product_id, p.category_id, SUM(ri.quantity) AS returned_quantity, SUM(COALESCE(ri.subtotal, ri.quantity * ri.unit_price - COALESCE(ri.discount_amount, 0))) AS returned_revenue FROM returns r JOIN return_items ri ON ri.return_id = r.id AND ri.tenant_id = r.tenant_id JOIN products p ON p.id = ri.product_id AND p.tenant_id = ri.tenant_id WHERE " . implode(' AND ', $rankingReturnWhere) . " GROUP BY p.id, p.category_id");
+            $stmt = $this->db->prepare("SELECT p.id AS product_id, p.name AS product_name, p.product_code, p.category_id, c.name AS category_name, SUM(ri.quantity) AS returned_quantity, SUM(COALESCE(ri.subtotal, ri.quantity * ri.unit_price - COALESCE(ri.discount_amount, 0))) AS returned_revenue FROM returns r JOIN return_items ri ON ri.return_id = r.id AND ri.tenant_id = r.tenant_id JOIN products p ON p.id = ri.product_id AND p.tenant_id = ri.tenant_id LEFT JOIN categories c ON c.id = p.category_id AND c.tenant_id = p.tenant_id WHERE " . implode(' AND ', $rankingReturnWhere) . " GROUP BY p.id, p.name, p.product_code, p.category_id, c.name");
             $stmt->execute($rankingReturnParams);
             $returnedByProduct = [];
             $returnedByCategory = [];
@@ -742,11 +742,17 @@ class SalesAnalyticsHandler extends BaseHandler
                 $returnedByProduct[(int) $row['product_id']] = [
                     'quantity' => (float) $row['returned_quantity'],
                     'revenue' => (float) $row['returned_revenue'],
+                    'name' => (string) $row['product_name'],
+                    'product_code' => $row['product_code'],
                 ];
                 if ($row['category_id'] !== null) {
                     $categoryId = (int) $row['category_id'];
                     if (!isset($returnedByCategory[$categoryId])) {
-                        $returnedByCategory[$categoryId] = ['quantity' => 0.0, 'revenue' => 0.0];
+                        $returnedByCategory[$categoryId] = [
+                            'quantity' => 0.0,
+                            'revenue' => 0.0,
+                            'name' => (string) ($row['category_name'] ?? ''),
+                        ];
                     }
                     $returnedByCategory[$categoryId]['quantity'] += (float) $row['returned_quantity'];
                     $returnedByCategory[$categoryId]['revenue'] += (float) $row['returned_revenue'];
@@ -756,24 +762,55 @@ class SalesAnalyticsHandler extends BaseHandler
             $stmt = $this->db->prepare("SELECT p.id, p.name, p.product_code, COUNT(DISTINCT s.id) as order_count, SUM(si.quantity) as total_quantity, SUM(COALESCE(si.net_total, si.quantity * si.sale_price)) as total_revenue FROM sales s JOIN sales_items si ON si.sale_id = s.id AND si.tenant_id = s.tenant_id JOIN products p ON p.id = si.product_id AND p.tenant_id = si.tenant_id {$clauseSales} GROUP BY p.id, p.name, p.product_code");
             $stmt->execute($paramsSales);
             $topProducts = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            $rankedProductIds = [];
             foreach ($topProducts as &$product) {
-                $returned = $returnedByProduct[(int) $product['id']] ?? ['quantity' => 0.0, 'revenue' => 0.0];
+                $productId = (int) $product['id'];
+                $rankedProductIds[$productId] = true;
+                $returned = $returnedByProduct[$productId] ?? ['quantity' => 0.0, 'revenue' => 0.0];
                 $product['total_quantity'] = (float) $product['total_quantity'] - $returned['quantity'];
                 $product['total_revenue'] = round((float) $product['total_revenue'] - $returned['revenue'], 2);
             }
             unset($product);
+            foreach ($returnedByProduct as $productId => $returned) {
+                if (isset($rankedProductIds[$productId])) {
+                    continue;
+                }
+                $topProducts[] = [
+                    'id' => $productId,
+                    'name' => $returned['name'],
+                    'product_code' => $returned['product_code'],
+                    'order_count' => 0,
+                    'total_quantity' => -$returned['quantity'],
+                    'total_revenue' => round(-$returned['revenue'], 2),
+                ];
+            }
             usort($topProducts, static fn (array $a, array $b): int => (float) $b['total_quantity'] <=> (float) $a['total_quantity']);
             $topProducts = array_slice($topProducts, 0, 10);
 
             $stmt = $this->db->prepare("SELECT c.id, c.name, COUNT(DISTINCT s.id) as order_count, SUM(si.quantity) as total_quantity, SUM(COALESCE(si.net_total, si.quantity * si.sale_price)) as total_revenue FROM sales s JOIN sales_items si ON si.sale_id = s.id AND si.tenant_id = s.tenant_id JOIN products p ON p.id = si.product_id AND p.tenant_id = si.tenant_id JOIN categories c ON c.id = p.category_id {$clauseSales} GROUP BY c.id, c.name");
             $stmt->execute($paramsSales);
             $topCategories = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            $rankedCategoryIds = [];
             foreach ($topCategories as &$category) {
-                $returned = $returnedByCategory[(int) $category['id']] ?? ['quantity' => 0.0, 'revenue' => 0.0];
+                $categoryId = (int) $category['id'];
+                $rankedCategoryIds[$categoryId] = true;
+                $returned = $returnedByCategory[$categoryId] ?? ['quantity' => 0.0, 'revenue' => 0.0];
                 $category['total_quantity'] = (float) $category['total_quantity'] - $returned['quantity'];
                 $category['total_revenue'] = round((float) $category['total_revenue'] - $returned['revenue'], 2);
             }
             unset($category);
+            foreach ($returnedByCategory as $categoryId => $returned) {
+                if (isset($rankedCategoryIds[$categoryId])) {
+                    continue;
+                }
+                $topCategories[] = [
+                    'id' => $categoryId,
+                    'name' => $returned['name'],
+                    'order_count' => 0,
+                    'total_quantity' => -$returned['quantity'],
+                    'total_revenue' => round(-$returned['revenue'], 2),
+                ];
+            }
             usort($topCategories, static fn (array $a, array $b): int => (float) $b['total_quantity'] <=> (float) $a['total_quantity']);
 
             $stmt = $this->db->prepare("SELECT COALESCE(SUM(COALESCE(s.net_total_amount, s.total_amount)),0) AS total_sales_amount, COALESCE(SUM(s.tax_amount),0) AS total_tax_amount, COALESCE(SUM(COALESCE(s.net_total_amount, s.total_amount) + s.tax_amount),0) AS grand_total FROM sales s {$clauseSales}");

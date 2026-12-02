@@ -10,7 +10,7 @@ import { useSubscriptionStore } from '@/stores/subscriptions/subscriptionStore'
 import { useTenantContextStore } from '@/stores/tenantContext/tenantContextStore'
 import { checkAccessForPath } from '@/config/menuConfig'
 import setupService from '@/services/setup'
-import { isSettingEnabled } from '@/utils'
+import { fetchSetupCompletion } from '@/utils/setupStatus'
 
 const routes = [
   {
@@ -667,18 +667,14 @@ router.beforeEach(async (to, from, next) => {
   } else if (requiresAuth && authStore.isAuthenticated) {
     // Check setup status from API for owners (not from cached user data)
     if (authStore.isOwner) {
-      try {
-        const setupResponse = await setupService.getStatus();
-        const setupData = setupResponse.data?.data || {};
-        const setupTenant = setupData.tenant || setupData;
-        const isSetupComplete = isSettingEnabled(
-          setupTenant.isSetupComplete ?? setupTenant.is_setup_complete
-        );
-        
+      const setupStatus = await fetchSetupCompletion(() => setupService.getStatus())
+
+      if (setupStatus.state === 'complete' || setupStatus.state === 'incomplete') {
+        const isSetupComplete = setupStatus.state === 'complete'
+
         if (import.meta.env.DEV) {
           logger.debug('[Router Guard] Setup status response:', {
             isComplete: isSetupComplete,
-            setupData,
           });
         }
         
@@ -696,11 +692,12 @@ router.beforeEach(async (to, from, next) => {
           next('/setup');
           return;
         }
-      } catch (error) {
+
+      } else if (setupStatus.state === 'unavailable') {
         if (import.meta.env.DEV) {
-          console.error('[Router Guard] Failed to check setup status:', error);
+          console.error('[Router Guard] Setup status unavailable; preserving requested route:', setupStatus.error);
         }
-        const responseData = error?.response?.data;
+        const responseData = setupStatus.error?.response?.data;
         const errorCode = responseData?.errors?.code
           || responseData?.errors?.errorCode
           || responseData?.code;
@@ -709,12 +706,8 @@ router.beforeEach(async (to, from, next) => {
           next({ name: 'VerifyEmail', query: email ? { email } : {} });
           return;
         }
-        if (to.path !== '/setup') {
-          next('/setup');
-          return;
-        }
-        next();
-        return;
+      } else if (import.meta.env.DEV) {
+        logger.warn('[Router Guard] Setup status response omitted the completion flag; preserving requested route.');
       }
     }
     

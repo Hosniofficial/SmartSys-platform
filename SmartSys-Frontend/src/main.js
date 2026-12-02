@@ -11,6 +11,9 @@ import apiClient from './config/axios'
 import { useAuthStore, setStoreRouter } from '@/stores/auth/authStore'
 import logger from './services/logger'
 import { validateMenuConfig } from '@/config/menuConfig'
+import { installVitePreloadRecovery } from '@/utils/vitePreloadRecovery'
+
+installVitePreloadRecovery(router)
 
 // Create app
 const app = createApp(App)

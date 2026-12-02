@@ -61,16 +61,16 @@
 
           <div class="pt-6 border-t border-slate-100 space-y-3">
             <label class="metadata-label">تصفية حسب صنف محدد</label>
-            <div class="relative max-w-2xl group">
+            <div class="relative max-w-xl group">
               <input 
                 type="text" 
                 v-model="productQuery" 
-                class="w-full h-11 pr-11 pl-4 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold focus:ring-4 focus:ring-blue-500/5 focus:bg-white focus:border-blue-500 outline-none transition-all shadow-inner" 
+                class="filter-input-v2 h-10 w-full pr-10 text-[11px]"
                 placeholder="ابحث بالاسم أو الباركود..." 
                 @input="onProductInput" 
                 @focus="onProductFocus"
               />
-              <i class="fas fa-box absolute right-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-blue-500 transition-colors"></i>
+              <i class="fas fa-box absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-300 group-focus-within:text-blue-500 transition-colors"></i>
               
               <button v-if="selectedProduct" @click="clearSelectedProduct" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 hover:text-rose-500 transition-colors">
                 <i class="fas fa-times-circle"></i>
