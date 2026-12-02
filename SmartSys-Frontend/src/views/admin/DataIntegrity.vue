@@ -14,9 +14,9 @@
       >
         <template #controls>
           <LoadingButton
-            text="تحديث"
+            text="تحديث البيانات"
             :isLoading="loading"
-            loadingText="جارٍ التحديث..."
+            loadingText="جارٍ تحديث البيانات..."
             icon="fas fa-sync-alt"
             variant="secondary"
             class="h-9 px-4 rounded-md border border-slate-200 bg-white text-slate-600 text-xs shadow-sm hover:bg-slate-50"
@@ -81,7 +81,7 @@
                 <i class="fas fa-sync-alt text-xs" :class="{ 'animate-spin': loadingCustomers }" aria-hidden="true"></i>
               </button>
               <LoadingButton
-                text="إصلاح الربط الجماعي"
+                text="إصلاح الربط"
                 :isLoading="bulkCustomersInProgress"
                 :loadingText="`جاري المعالجة (${bulkCustomersDone}/${bulkCustomersTotal})`"
                 :disabled="loadingCustomers || customers.length === 0"
@@ -176,7 +176,7 @@
                 <i class="fas fa-sync-alt text-xs" :class="{ 'animate-spin': loadingSuppliers }" aria-hidden="true"></i>
               </button>
               <LoadingButton
-                text="إصلاح الربط الجماعي"
+                text="إصلاح الربط"
                 :isLoading="bulkSuppliersInProgress"
                 :loadingText="`جاري المعالجة (${bulkSuppliersDone}/${bulkSuppliersTotal})`"
                 :disabled="loadingSuppliers || suppliers.length === 0"

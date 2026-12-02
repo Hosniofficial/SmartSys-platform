@@ -16,7 +16,7 @@
             class="h-9 px-4 rounded-md border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             @click="load"
           >
-            تحديث
+            تحديث البيانات
           </button>
         </template>
       </PageHeader>

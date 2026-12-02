@@ -16,8 +16,8 @@
       >
         <template #controls>
           <LoadingButton
-            text="تحديث البيانات"
-            loadingText="جاري التحديث..."
+            text="تحديث التقرير"
+            loadingText="جارٍ تحديث التقرير..."
             icon="fas fa-sync-alt"
             :isLoading="isLoading"
             variant="secondary"

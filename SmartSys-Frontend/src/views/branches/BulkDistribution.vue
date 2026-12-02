@@ -13,7 +13,7 @@
         <template #controls>
           <LoadingButton
             text="تحديث البيانات"
-            loadingText="جاري التحديث..."
+            loadingText="جارٍ تحديث البيانات..."
             icon="fas fa-sync-alt"
             :isLoading="isRefreshing"
             variant="secondary"

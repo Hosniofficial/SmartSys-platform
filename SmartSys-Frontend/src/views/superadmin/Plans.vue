@@ -15,8 +15,8 @@
         <template #controls>
           <div class="flex items-center gap-2">
             <LoadingButton
-              text="تحديث"
-              loadingText="جاري التحميل..."
+              text="تحديث البيانات"
+              loadingText="جارٍ تحديث البيانات..."
               icon="fas fa-rotate"
               :isLoading="loading"
               variant="secondary"

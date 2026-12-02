@@ -45,7 +45,7 @@
 
         <LoadingButton
           text="تحديث القوائم"
-          loadingText="جاري التحديث..."
+          loadingText="جارٍ تحديث القوائم..."
           icon="fas fa-sync-alt"
           :isLoading="isReloading"
           variant="secondary"

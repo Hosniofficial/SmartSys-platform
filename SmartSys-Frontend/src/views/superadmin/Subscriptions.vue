@@ -16,7 +16,7 @@
           <div class="flex items-center gap-2">
             <LoadingButton
               text="تحديث البيانات"
-              loadingText="جاري التحميل..."
+              loadingText="جارٍ تحديث البيانات..."
               icon="fas fa-sync-alt"
               :isLoading="loading"
               variant="secondary"

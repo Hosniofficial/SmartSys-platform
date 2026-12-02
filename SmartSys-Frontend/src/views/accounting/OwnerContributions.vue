@@ -74,8 +74,8 @@
           تطبيق الفلاتر
         </button>
         <LoadingButton
-          text="تحديث"
-          loadingText="جاري التحديث..."
+          text="تحديث البيانات"
+          loadingText="جارٍ تحديث البيانات..."
           icon="fas fa-sync-alt"
           :isLoading="loading"
           variant="secondary"

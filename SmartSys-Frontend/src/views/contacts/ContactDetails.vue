@@ -91,7 +91,7 @@
                 </p>
                 <LoadingButton
                   text="تحديث النتائج"
-                  loadingText="جاري التحديث..."
+                  loadingText="جارٍ تحديث النتائج..."
                   icon="fas fa-sync-alt"
                   :isLoading="isLoading || statementLoading"
                   variant="secondary"

@@ -84,7 +84,7 @@
         <div class="flex flex-col gap-3 border-b border-slate-100 bg-slate-50/50 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div class="flex items-center gap-2">
             <i class="fas fa-list-ul text-slate-400" aria-hidden="true"></i>
-            <h3 class="text-sm font-bold text-slate-900">الأجهزة المعرّفة في النظام</h3>
+            <h3 class="text-sm font-bold text-slate-900">الأجهزة المسجلة</h3>
             <span class="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-bold text-slate-600">{{ terminals.length }}</span>
           </div>
           <LoadingButton

@@ -155,7 +155,7 @@
                     </div>
                     <LoadingButton
                       text="تحديث الأسعار"
-                      loadingText="جاري التحديث..."
+                      loadingText="جارٍ تحديث الأسعار..."
                       icon="fas fa-sync-alt"
                       :isLoading="currencyRatesLoading"
                       variant="secondary"

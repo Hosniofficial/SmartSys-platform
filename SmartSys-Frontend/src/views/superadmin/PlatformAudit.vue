@@ -11,7 +11,7 @@
       >
         <template #controls>
           <button type="button" class="h-9 rounded-md border border-slate-200 bg-white px-4 text-xs font-bold disabled:opacity-50" :disabled="loading" @click="load">
-            تحديث السجل
+            تحديث السجلات
           </button>
         </template>
       </PageHeader>
