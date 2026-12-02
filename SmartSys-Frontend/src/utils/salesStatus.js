@@ -1,0 +1,51 @@
+const statusLabels = {
+  draft: 'مسودة',
+  pending_approval: 'بانتظار الاعتماد',
+  pendingPayment: 'قيد الدفع',
+  pending_payment: 'قيد الدفع',
+  paid: 'مدفوعة',
+  canceled: 'ملغاة',
+  cancelled: 'ملغاة',
+  settled: 'مسددة',
+  unpaid: 'غير مدفوعة',
+  due: 'مستحقة',
+  partial: 'مدفوعة جزئياً',
+  returned: 'مرتجعة',
+  rejected: 'مرفوضة',
+  settledByReturn: 'مسددة',
+  settled_by_return: 'مسددة',
+  closedByReturn: 'مرتجعة',
+  closed_by_return: 'مرتجعة',
+  settledByCredit: 'مسوّاة بمرتجع',
+  settled_by_credit: 'مسوّاة بمرتجع',
+  settledMixed: 'مسوّاة نقدي/إشعار دائن',
+  settled_mixed: 'مسوّاة نقدي/إشعار دائن',
+}
+
+const statusClasses = {
+  draft: 'status-unpaid-v2',
+  pending_approval: 'status-partial-v2',
+  pendingPayment: 'status-partial-v2',
+  pending_payment: 'status-partial-v2',
+  paid: 'status-paid-v2',
+  canceled: 'status-unpaid-v2',
+  cancelled: 'status-unpaid-v2',
+  settled: 'status-paid-v2',
+  unpaid: 'status-unpaid-v2',
+  due: 'status-unpaid-v2',
+  partial: 'status-partial-v2',
+  returned: 'status-unpaid-v2',
+  rejected: 'status-unpaid-v2',
+  settledByReturn: 'status-paid-v2',
+  settled_by_return: 'status-paid-v2',
+  closedByReturn: 'status-unpaid-v2',
+  closed_by_return: 'status-unpaid-v2',
+  settledByCredit: 'status-paid-v2',
+  settled_by_credit: 'status-paid-v2',
+  settledMixed: 'status-paid-v2',
+  settled_mixed: 'status-paid-v2',
+}
+
+export const getSaleStatusLabel = (status) => statusLabels[status] || status
+
+export const getSaleStatusClass = (status) => statusClasses[status] || 'status-partial-v2'

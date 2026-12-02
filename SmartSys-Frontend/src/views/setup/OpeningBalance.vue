@@ -16,7 +16,7 @@
           <button @click="preview" :disabled="loading" class="h-9 px-4 rounded-md border border-slate-200 bg-white text-slate-600 text-xs font-bold hover:bg-slate-50 transition-all flex items-center gap-2">
             <i class="fas fa-magnifying-glass text-[10px]"></i> تحقق / Preview
           </button>
-          <button @click="commit" :disabled="loading || items.length === 0" class="h-9 px-6 rounded-md bg-emerald-600 text-white text-xs font-bold shadow-lg shadow-emerald-900/20 hover:bg-emerald-700 transition-all active:scale-95 flex items-center gap-2">
+          <button @click="commit" :disabled="loading || !canCommit" :title="canCommit ? undefined : 'أكمل بيانات كل صف قبل الترحيل'" class="h-9 px-6 rounded-md bg-emerald-600 text-white text-xs font-bold shadow-lg shadow-emerald-900/20 hover:bg-emerald-700 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 flex items-center gap-2">
             <i class="fas fa-check-double text-[10px]"></i> ترحيل السجل نهائياً
           </button>
         </template>
@@ -366,6 +366,7 @@ import AlertService from '@/services/AlertService'
 import { useBranchStore } from '@/stores/branch/branchStore'
 import { useBreadcrumb } from '@/composables/useBreadcrumb';
 import PageHeader from '@/components/PageHeader.vue';
+import { canCommitOpeningBalanceRows } from '@/utils/openingBalanceValidation'
 
 // Stores
 const productStore = useProductStore();
@@ -414,6 +415,7 @@ const changeLog = ref([])
 
 const totalQuantity = computed(() => items.value.reduce((s, r) => s + (Number(r.quantity) || 0), 0))
 const totalCost = computed(() => items.value.reduce((s, r) => s + ((Number(r.quantity) || 0) * (Number(r.cost) || 0)), 0))
+const canCommit = computed(() => canCommitOpeningBalanceRows(items.value))
 
 // Row Factory
 
@@ -1008,6 +1010,14 @@ async function preview() {
 }
 
 async function commit() {
+  if (!canCommit.value) {
+    await AlertService.warning(
+      'أكمل اختيار الفرع والمنتج وأدخل كمية أكبر من صفر وتكلفة غير سالبة لكل صف.',
+      'بيانات غير مكتملة'
+    )
+    return
+  }
+
   // Double confirmation as in original
   const firstConfirm = await AlertService.confirm(
     'هل أنت متأكد من ترحيل الرصيد الافتتاحي؟ هذه العملية لا يمكن التراجع عنها.',

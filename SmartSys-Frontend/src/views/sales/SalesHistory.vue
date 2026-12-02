@@ -672,6 +672,7 @@
 </template>
 
 <script setup>
+import { getSaleStatusClass, getSaleStatusLabel } from '@/utils/salesStatus'
 import logger from '@/utils/services/logger'
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import HistoryDetailsModal from '@/components/HistoryDetailsModal.vue';
@@ -1046,23 +1047,7 @@ const formatDateTime = (dateTimeString) => {
   });
 };
 
-const getStatusLabel = (status) => {
-  const map = {
-    paid: 'مدفوعة',
-    canceled: 'ملغاة',
-    cancelled: 'ملغاة',
-    settled: 'مسددة',
-    unpaid: 'غير مدفوعة',
-    partial: 'مدفوعة جزئياً',
-    pendingPayment: 'قيد الدفع',
-    returned: 'مرتجعة',
-    settledByReturn: 'مسددة',
-    closedByReturn: 'مرتجعة',
-    settledByCredit: 'مسوّاة بمرتجع',
-    settledMixed: 'مسوّاة نقدي/إشعار دائن',
-  };
-  return map[status] || status;
-};
+const getStatusLabel = getSaleStatusLabel
 
 const getStatusMessage = (status) => {
   const messages = {
@@ -1073,23 +1058,7 @@ const getStatusMessage = (status) => {
   return messages[status] || null;
 };
 
-const getDynamicStatusClass = (status) => {
-  const classMap = {
-    paid: 'status-paid-v2',
-    canceled: 'status-unpaid-v2',
-    cancelled: 'status-unpaid-v2',
-    settled: 'status-paid-v2',
-    unpaid: 'status-unpaid-v2',
-    partial: 'status-partial-v2',
-    pendingPayment: 'status-partial-v2',
-    returned: 'status-unpaid-v2',
-    settledByReturn: 'status-paid-v2',
-    closedByReturn: 'status-unpaid-v2',
-    settledByCredit: 'status-paid-v2',
-    settledMixed: 'status-paid-v2',
-  };
-  return classMap[status] || 'status-partial-v2';
-};
+const getDynamicStatusClass = getSaleStatusClass
 
 const getSaleGross = (s) => {
   if (!s) return 0;
@@ -1122,7 +1091,7 @@ const getPaymentMethodName = (id) => {
 };
 
 const getAgeBadge = (sale) => {
-  if (!sale || isSaleCanceled(sale) || ['paid', 'returned', 'settled_by_return', 'closed_by_return', 'settled_by_credit', 'settled_mixed'].includes(sale.dynamicStatus)) return null;
+  if (!sale || !isSalePaymentEligible(sale)) return null;
   const base = sale.dueDate || sale.createdAt;
   if (!base) return null;
   const days = Math.max(0, Math.floor((Date.now() - new Date(base).getTime()) / (1000 * 60 * 60 * 24)));

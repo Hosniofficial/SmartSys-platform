@@ -84,8 +84,8 @@
            <h3 class="text-xs font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2">
              <i class="fas fa-list-ul text-slate-400"></i> تفاصيل تقييم المخزون المادي
            </h3>
-           <span class="text-[10px] font-bold text-slate-400 bg-white border border-slate-200 px-3 py-1 rounded-full uppercase tracking-tighter">
-             Total Branches: {{ rows.length }}
+           <span class="text-[10px] font-bold text-slate-400 bg-white border border-slate-200 px-3 py-1 rounded-full tracking-tighter">
+             عدد الفروع: {{ rows.length }}
            </span>
         </div>
 
@@ -115,13 +115,20 @@
                 </td>
               </tr>
 
-              <tr v-for="r in rows" :key="r.branchName" class="hover:bg-blue-50/20 transition-all group border-r-4 border-r-transparent hover:border-r-blue-600">
+              <tr v-for="r in rows" :key="r.branchId ?? `${r.branchName}-${r.branchLocation}`" class="hover:bg-blue-50/20 transition-all group border-r-4 border-r-transparent hover:border-r-blue-600">
                 <td class="px-6 py-4 whitespace-nowrap">
                   <div class="flex items-center gap-3">
                     <div class="w-8 h-8 rounded-lg bg-slate-50 flex items-center justify-center text-slate-400 group-hover:text-blue-600 transition-colors border border-slate-100 group-hover:border-blue-100">
                       <i class="fas fa-store text-xs"></i>
                     </div>
-                    <span class="text-xs font-bold text-slate-900 group-hover:text-blue-600 transition-colors">{{ r.branchName }}</span>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-slate-900 group-hover:text-blue-600 transition-colors">{{ r.branchName }}</span>
+                        <span v-if="r.branchId" class="text-[9px] font-mono text-slate-400">#{{ r.branchId }}</span>
+                        <span v-if="!r.isActive" class="text-[9px] font-bold text-amber-700 bg-amber-50 border border-amber-100 rounded px-1.5 py-0.5">غير نشط</span>
+                      </div>
+                      <p v-if="r.branchLocation" class="text-[10px] text-slate-400 mt-0.5">{{ r.branchLocation }}</p>
+                    </div>
                   </div>
                 </td>
                 <td class="px-4 py-4 text-center">
@@ -166,6 +173,7 @@ import { useCompanyCurrency } from '@/composables/useCompanyCurrency';
 import { useBranchStore } from '@/stores/branch/branchStore';
 import PageHeader from '@/components/PageHeader.vue';
 import BaseSpinner from '@/components/ui/BaseSpinner.vue';
+import { normalizeInventoryValueBranchRow } from '@/utils/inventoryValueByBranch'
 
 ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale)
 
@@ -201,16 +209,7 @@ const loadData = async () => {
                 : (Array.isArray(payload?.items)
                     ? payload.items
                     : [])))
-      rows.value = list.map(row => ({
-        ...row,
-        branchId: row.branchId ?? row.branchId,
-        branchName: row.branchName ?? row.branchName ?? '—',
-        itemsCount: Number(row.itemsCount ?? row.itemsCount ?? 0),
-        lowStockCount: Number(row.lowStockCount ?? row.lowStockCount ?? 0),
-        outOfStockCount: Number(row.outOfStockCount ?? row.outOfStockCount ?? 0),
-        totalQty: Number(row.totalQty ?? row.totalQty ?? 0),
-        totalValue: Number(row.totalValue ?? row.totalValue ?? 0)
-      }))
+      rows.value = list.map(normalizeInventoryValueBranchRow)
       totals.value = apiResponse?.totals || payload?.totals || {}
     } else {
       rows.value = []

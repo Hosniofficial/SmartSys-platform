@@ -499,7 +499,7 @@ class BranchInventoryReportHandler extends BaseHandler
             $label    = $useCost ? 'purchase_price' : 'sale_price';
 
             $stmt = $this->db->prepare("
-                SELECT b.id AS branch_id, b.name AS branch_name,
+                SELECT b.id AS branch_id, b.name AS branch_name, b.location AS branch_location, b.active,
                        COUNT(DISTINCT wp.product_id) AS items_count,
                        SUM(CASE WHEN wp.quantity = 0 THEN 1 ELSE 0 END) AS out_of_stock_count,
                        SUM(CASE WHEN p.min_quantity IS NOT NULL AND wp.quantity > 0 AND wp.quantity <= p.min_quantity THEN 1 ELSE 0 END) AS low_stock_count,
@@ -514,7 +514,7 @@ class BranchInventoryReportHandler extends BaseHandler
                 LEFT JOIN branch_products wp ON wp.branch_id  = b.id AND wp.tenant_id = b.tenant_id
                 LEFT JOIN products p          ON p.id         = wp.product_id AND p.tenant_id = b.tenant_id
                 WHERE b.tenant_id = ?
-                GROUP BY b.id, b.name
+                GROUP BY b.id, b.name, b.location, b.active
                 ORDER BY b.name ASC
             ");
             $stmt->execute([$label === 'sale_price' ? 'sale' : 'cost', $tenantId]);
