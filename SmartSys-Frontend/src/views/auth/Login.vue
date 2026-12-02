@@ -1,7 +1,7 @@
 <template>
   <AuthLayout
     wide
-    title="أهلاً بعودتك # 👋"
+    title="أهلاً بعودتك 👋"
     hide-header-logo
     description="سجّل الدخول إلى حسابك لمتابعة وإدارة عملياتك التجارية والمحاسبية."
   >
