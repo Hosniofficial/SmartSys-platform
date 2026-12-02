@@ -245,6 +245,7 @@ import { useCompanyCurrency } from '@/composables/useCompanyCurrency';
 import { useBreadcrumb } from '@/composables/useBreadcrumb';
 import { useBranchStore } from '@/stores/branch/branchStore';
 import PageHeader from '@/components/PageHeader.vue';
+import { shouldWarnAboutMissingCogs } from '@/utils/salesSummaryWarnings';
 
 ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale, ArcElement);
 
@@ -392,7 +393,7 @@ const fetchSalesSummary = async () => {
 };
 
 const viewYesterday = () => { const y = new Date(selectedDate.value); y.setDate(y.getDate() - 1); selectedDate.value = getLocalDateISO(y); };
-const shouldShowCostWarning = computed(() => !hideCostWarning.value && Number(salesSummary.value.kpis.totalSales) > 0 && Number(salesSummary.value.kpis.cogsTotal) === 0);
+const shouldShowCostWarning = computed(() => !hideCostWarning.value && shouldWarnAboutMissingCogs(salesSummary.value.kpis));
 
 watch([selectedDate, selectedBranch], () => { posIds.value = []; loadPosOptions(); fetchSalesSummary(); });
 onMounted(async () => { await Promise.all([fetchSettings(), branchStore.fetchBranches().catch(() => {}), loadPosOptions(), fetchSalesSummary()]); });
