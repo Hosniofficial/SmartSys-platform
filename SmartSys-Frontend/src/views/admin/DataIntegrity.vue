@@ -87,7 +87,7 @@
                 :disabled="loadingCustomers || customers.length === 0"
                 icon="fas fa-magic"
                 variant="primary"
-                class="h-9 min-w-[180px] flex-1 px-4 sm:flex-none"
+                class="h-9 min-w-[150px] flex-1 px-3 text-xs sm:flex-none"
                 @click="fixAllCustomers"
               />
             </div>
@@ -182,7 +182,7 @@
                 :disabled="loadingSuppliers || suppliers.length === 0"
                 icon="fas fa-magic"
                 variant="primary"
-                class="h-9 min-w-[180px] flex-1 px-4 sm:flex-none"
+                class="h-9 min-w-[150px] flex-1 px-3 text-xs sm:flex-none"
                 @click="fixAllSuppliers"
               />
             </div>

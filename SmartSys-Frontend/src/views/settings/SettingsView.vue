@@ -1,19 +1,6 @@
 <template>
   <div class="min-h-screen bg-[#fafafa] text-slate-900 font-sans antialiased selection:bg-blue-100" dir="rtl">
     
-    <Transition name="fade">
-      <div v-if="isLoading" class="fixed inset-0 bg-slate-900/40 backdrop-blur-md flex items-center justify-center z-[110]">
-        <div class="bg-white p-8 rounded-xl shadow-2xl flex flex-col items-center border border-slate-200">
-          <div class="flex items-center gap-1">
-            <div class="w-3 h-3 rounded-full bg-blue-500 animate-pulse"></div>
-            <div class="w-3 h-3 rounded-full bg-blue-500 animate-pulse" style="animation-delay: 0.2s"></div>
-            <div class="w-3 h-3 rounded-full bg-blue-500 animate-pulse" style="animation-delay: 0.4s"></div>
-          </div>
-          <p class="text-slate-500 mt-4 font-bold uppercase tracking-widest text-[10px] animate-pulse">مزامنة إعدادات النظام...</p>
-        </div>
-      </div>
-    </Transition>
-
     <Transition name="slide-up">
       <div v-if="isDirty" class="fixed bottom-8 inset-x-0 flex justify-center z-[100] px-4">
         <div class="bg-slate-900 border border-white/10 shadow-2xl rounded-2xl sm:rounded-full px-4 sm:px-6 py-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-8 max-w-2xl w-full backdrop-blur-md bg-opacity-95">

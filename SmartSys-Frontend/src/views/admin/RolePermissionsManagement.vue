@@ -257,7 +257,7 @@
                 :isLoading="isSaving"
                 :disabled="!reason.trim() || !hasUnsavedChanges"
                 @click="saveRolePermissions"
-                class="h-10 rounded-md px-6 text-xs shadow-sm shadow-blue-900/20"
+                class="h-9 rounded-md px-4 text-[11px] shadow-sm"
               />
             </div>
           </div>

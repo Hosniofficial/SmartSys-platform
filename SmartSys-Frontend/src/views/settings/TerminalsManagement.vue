@@ -75,17 +75,18 @@
             icon="fas fa-save"
             variant="primary"
             @click="saveTerminal"
-            class="h-9 px-8 rounded-md text-[11px] font-bold uppercase tracking-widest shadow-lg shadow-slate-200"
+            class="h-9 rounded-md px-4 text-xs font-bold shadow-sm"
           />
         </div>
       </section>
 
       <section class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm relative min-h-[400px]">
-        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-          <h3 class="text-xs font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2">
-            <i class="fas fa-list-ul text-slate-400"></i>
-            الأجهزة المعرّفة في النظام
-          </h3>
+        <div class="flex flex-col gap-3 border-b border-slate-100 bg-slate-50/50 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div class="flex items-center gap-2">
+            <i class="fas fa-list-ul text-slate-400" aria-hidden="true"></i>
+            <h3 class="text-sm font-bold text-slate-900">الأجهزة المعرّفة في النظام</h3>
+            <span class="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-bold text-slate-600">{{ terminals.length }}</span>
+          </div>
           <LoadingButton
             text=""
             loadingText=""
@@ -93,7 +94,7 @@
             icon="fas fa-sync-alt"
             :isLoading="isLoading"
             variant="secondary"
-            class="h-8 w-8 rounded-lg border border-slate-200 bg-white p-0 text-slate-400 shadow-sm hover:text-blue-600"
+            class="h-8 w-8 self-end rounded-md border border-slate-200 bg-white p-0 text-slate-500 shadow-sm hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600 sm:self-auto"
             aria-label="تحديث الأجهزة"
             @click="loadTerminals"
           />

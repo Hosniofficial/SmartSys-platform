@@ -136,7 +136,7 @@
             icon="fas fa-check-double"
             variant="primary"
             @click="saveAll"
-            class="relative z-10 h-12 px-10"
+            class="relative z-10 h-9 rounded-md px-4 text-xs shadow-sm"
           />
         </footer>
       </div>
