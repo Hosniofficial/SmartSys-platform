@@ -184,14 +184,11 @@
       :close-on-click-outside="false"
     >
       <template #header>
-        <div class="flex items-center gap-3">
-          <div class="w-8 h-8 bg-slate-900 rounded-lg flex items-center justify-center text-white">
-            <i :class="[modal.mode === 'create' ? 'fas fa-user-plus' : 'fas fa-user-edit', 'text-xs']"></i>
-          </div>
-          <h3 class="text-sm font-bold text-slate-900 uppercase tracking-tight">
-            {{ modal.mode === 'create' ? 'تسجيل موظف جديد' : 'تحديث ملف الموظف' }}
-          </h3>
-        </div>
+        <ModalHeading
+          :title="modal.mode === 'create' ? 'تسجيل موظف جديد' : 'تحديث ملف الموظف'"
+          :description="modal.mode === 'create' ? 'أدخل بيانات الموظف وحدد دوره وصلاحياته.' : 'حدّث بيانات الموظف ودوره وصلاحياته.'"
+          :icon="modal.mode === 'create' ? 'fas fa-user-plus' : 'fas fa-user-edit'"
+        />
       </template>
 
       <div class="space-y-6" dir="rtl">
@@ -414,6 +411,7 @@
 import { ref, computed, onMounted, reactive } from 'vue'
 import LoadingButton from '@/components/ui/LoadingButton.vue'
 import BaseModal from '@/components/BaseModal.vue'
+import ModalHeading from '@/components/ModalHeading.vue'
 import PaginationControls from '@/components/ui/PaginationControls.vue'
 import { useAuthStore } from '@/stores/auth/authStore'
 import { useBranchStore } from '@/stores/branch/branchStore'

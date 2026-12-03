@@ -3,15 +3,11 @@
     <div class="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-lg overflow-hidden animate-modalIn border border-white flex flex-col text-right" dir="rtl" @click.stop>
       
       <div class="px-8 py-6 border-b border-slate-50 bg-slate-50/50 flex items-center justify-between shrink-0">
-        <div class="flex items-center gap-4">
-          <div class="w-12 h-12 bg-blue-600 rounded-2xl flex items-center justify-center shadow-lg shadow-blue-200 text-white">
-            <i class="fas fa-exchange-alt text-xl"></i>
-          </div>
-          <div>
-            <h3 class="text-xl font-black text-slate-800 leading-none">نقل مخزون بين الفروع</h3>
-            <p class="text-[10px] text-slate-400 mt-2 font-bold uppercase tracking-widest">تحويل الكميات بين الفروع والمخازن</p>
-          </div>
-        </div>
+        <ModalHeading
+          title="نقل مخزون بين الفروع"
+          description="حدد الفرع المستلم والكمية المراد تحويلها."
+          icon="fas fa-exchange-alt"
+        />
         <button @click="closeModal" class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-400 hover:bg-rose-50 hover:text-rose-500 transition-all">
           <i class="fas fa-times text-xl"></i>
         </button>
@@ -142,6 +138,7 @@ import inventoryService from '@/services/inventory';
 import { useToast } from '@/composables/useToast';
 import LoadingButton from '@/components/ui/LoadingButton.vue'
 import { useBranchStore } from '@/stores/branch/branchStore';
+import ModalHeading from '@/components/ModalHeading.vue';
 
 const props = defineProps({
   product: { type: Object, required: true },

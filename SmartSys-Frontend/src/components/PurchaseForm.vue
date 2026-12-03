@@ -8,16 +8,12 @@
     :showCloseButton="false"
   >
     <template #header>
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center text-white text-sm shadow-lg shadow-indigo-100">
-          <i :class="editMode ? 'fas fa-edit' : 'fas fa-plus-circle'"></i>
-        </div>
-        <div>
-          <h3 class="text-sm font-bold text-slate-900 uppercase tracking-tight">{{ editMode ? 'تعديل فاتورة مشتريات' : 'تسجيل فاتورة شراء جديدة' }}</h3>
-          <p class="text-[10px] text-slate-500 mt-1">تسجيل وإدارة فواتير المشتريات</p>
-          <p v-if="localForm.invoiceNumber" class="text-[10px] text-slate-400 font-mono mt-1">رقم الفاتورة: {{ localForm.invoiceNumber }}</p>
-        </div>
-      </div>
+      <ModalHeading
+        :title="editMode ? 'تعديل فاتورة مشتريات' : 'تسجيل فاتورة شراء جديدة'"
+        :description="editMode ? 'حدّث بيانات المورد والأصناف وتفاصيل الفاتورة.' : 'أدخل بيانات المورد والأصناف لتسجيل فاتورة الشراء.'"
+        :metadata="localForm.invoiceNumber ? `رقم الفاتورة: ${localForm.invoiceNumber}` : ''"
+        :icon="editMode ? 'fas fa-edit' : 'fas fa-plus-circle'"
+      />
       <button @click="$emit('close')" class="text-slate-400 hover:text-rose-500 transition-colors absolute top-5 left-6"><i class="fas fa-times text-lg"></i></button>
     </template>
     
@@ -273,8 +269,8 @@ import { ref, computed, watch } from 'vue';
 import { useToast } from '@/composables/useToast';
 
 import { useCompanyCurrency } from '@/composables/useCompanyCurrency';
-
 import BaseModal from '@/components/BaseModal.vue';
+import ModalHeading from '@/components/ModalHeading.vue';
 
 import LoadingButton from '@/components/ui/LoadingButton.vue';
 

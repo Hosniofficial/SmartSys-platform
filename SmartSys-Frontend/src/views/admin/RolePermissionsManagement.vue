@@ -28,10 +28,11 @@
         <div v-if="isCreateRoleOpen" class="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/40 p-4" dir="rtl" role="dialog" aria-modal="true">
           <div class="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-xl bg-white shadow-2xl">
           <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-            <div>
-              <h2 class="text-sm font-bold text-slate-800">إنشاء دور مخصص</h2>
-              <p class="mt-1 text-[10px] text-slate-500">الدور سيظهر داخل المنشأة الحالية فقط.</p>
-            </div>
+            <ModalHeading
+              title="إنشاء دور مخصص"
+              description="يظهر الدور الجديد في المنشأة الحالية فقط."
+              icon="fas fa-user-shield"
+            />
             <button type="button" class="text-slate-400 hover:text-slate-700" @click="closeCreateRole"><i class="fas fa-xmark"></i></button>
           </div>
           <div class="space-y-4 p-6">
@@ -279,6 +280,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
+import ModalHeading from '@/components/ModalHeading.vue'
 import LoadingButton from '@/components/ui/LoadingButton.vue'
 import { useAuthStore } from '@/stores/auth/authStore'
 import { useRoleStore } from '@/stores/role/roleStore'

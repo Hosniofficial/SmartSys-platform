@@ -12,15 +12,11 @@
       >
       
       <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50/50">
-        <div class="flex items-center gap-3">
-          <div class="w-8 h-8 bg-amber-500 rounded-lg flex items-center justify-center text-white text-xs shadow-sm">
-            <i class="fas fa-sliders"></i>
-          </div>
-          <div>
-            <h3 class="text-sm font-bold text-slate-900 uppercase">تسوية المخزون</h3>
-            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">تعديل يدوي للكميات في المخزون</p>
-          </div>
-        </div>
+        <ModalHeading
+          title="تسوية المخزون"
+          description="راجع الكمية الحالية ثم أدخل مقدار التسوية وسببها."
+          icon="fas fa-sliders"
+        />
         <button
           @click="closeModal"
           class="w-7 h-7 rounded-md border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 transition-all flex items-center justify-center"
@@ -169,6 +165,7 @@ import { ref, computed, onMounted, watch } from 'vue';
 import { useToast } from '@/composables/useToast';
 import { adjustStock } from '@/services/BranchInventoryService';
 import LoadingButton from '@/components/ui/LoadingButton.vue';
+import ModalHeading from '@/components/ModalHeading.vue';
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },

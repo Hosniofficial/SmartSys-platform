@@ -168,10 +168,11 @@
       <div v-if="showCreate" class="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md">
         <div class="bg-white w-full max-w-2xl rounded-xl shadow-2xl overflow-hidden border border-slate-200 animate-modalIn flex flex-col max-h-[90vh]">
           <div class="px-8 py-5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white"><i class="fas fa-plus text-xs"></i></div>
-              <h3 class="text-sm font-bold text-slate-900 uppercase">إصدار وسيلة دفع جديدة</h3>
-            </div>
+            <ModalHeading
+              title="إصدار وسيلة دفع جديدة"
+              description="أضف اسم الوسيلة وحدد نوعها لاستخدامها في العمليات."
+              icon="fas fa-plus"
+            />
             <button @click="closeCreate" class="text-slate-400 hover:text-slate-900 transition-colors"><i class="fas fa-times text-lg"></i></button>
           </div>
 
@@ -268,6 +269,7 @@ import LoadingButton from '@/components/ui/LoadingButton.vue';
 import BaseSkeleton from '@/components/ui/BaseSkeleton.vue';;
 import { useBreadcrumb } from '@/composables/useBreadcrumb';
 import PageHeader from '@/components/PageHeader.vue';
+import ModalHeading from '@/components/ModalHeading.vue';
 
 const { breadcrumb } = useBreadcrumb();
 const paymentStore = usePaymentStore();

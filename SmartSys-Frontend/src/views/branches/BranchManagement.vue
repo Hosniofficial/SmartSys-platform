@@ -166,15 +166,11 @@
 
     <BaseModal :show="showFormModal" @close="showFormModal = false" maxWidth="lg">
       <template #header>
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white shadow-sm">
-            <i :class="[selectedBranch ? 'fas fa-edit' : 'fas fa-plus', 'text-xs']"></i>
-          </div>
-          <div>
-            <h3 class="text-sm font-bold text-slate-900 uppercase tracking-tight">{{ selectedBranch ? 'تحديث بيانات الفرع / المستودع' : 'إضافة فرع / مستودع' }}</h3>
-            <p class="text-[11px] text-slate-500 mt-0.5">إدارة وتعديل الفروع والمستودعات</p>
-			</div>
-        </div>
+        <ModalHeading
+          :title="selectedBranch ? 'تحديث بيانات الفرع / المستودع' : 'إضافة فرع / مستودع'"
+          :description="selectedBranch ? 'حدّث بيانات الفرع أو المستودع وموقعه.' : 'أدخل بيانات الفرع أو المستودع وموقعه.'"
+          :icon="selectedBranch ? 'fas fa-edit' : 'fas fa-plus'"
+        />
       </template>
       <BranchForm :branch="selectedBranch" @success="handleFormSuccess" @cancel="showFormModal = false" />
     </BaseModal>
@@ -184,6 +180,7 @@
 <script setup>
 import { ref, onMounted, computed, watch } from 'vue';
 import BaseModal from '@/components/BaseModal.vue';
+import ModalHeading from '@/components/ModalHeading.vue';
 import { useToast } from '@/composables/useToast';
 import BaseSkeleton from '@/components/ui/BaseSkeleton.vue';
 

@@ -24,7 +24,7 @@
             <transition name="dropdown">
               <div v-if="showPickerPanel" class="absolute left-0 top-full mt-2 w-80 bg-white rounded-lg shadow-2xl border border-slate-200 z-50 overflow-hidden animate-fadeIn" @click.stop>
                 <div class="p-3 bg-slate-50 border-b border-slate-100">
-                  <input v-model="pickerSearch" autofocus placeholder="بحث سريع عن صنف..." class="w-full h-8 rounded-md border border-slate-200 bg-white px-3 text-[11px] font-bold outline-none focus:border-blue-500" />
+                  <input ref="pickerSearchInputRef" v-model="pickerSearch" placeholder="بحث سريع عن صنف..." class="w-full h-8 rounded-md border border-slate-200 bg-white px-3 text-[11px] font-bold outline-none focus:border-blue-500" />
                 </div>
                 <div class="max-h-64 overflow-y-auto custom-scroll">
                   <div v-for="item in pickerItems" :key="item.productId ?? item.id" @click="openAdjustFromPicker(item)" class="flex items-center justify-between px-4 py-3 hover:bg-blue-50 cursor-pointer border-b border-slate-50 last:border-0 group transition-colors">
@@ -227,10 +227,11 @@
 
     <BaseModal :show="showTransferModal" @close="showTransferModal = false" maxWidth="md" align="center">
       <template #header>
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 bg-emerald-600 rounded-lg flex items-center justify-center text-white"><i class="fas fa-exchange-alt text-xs"></i></div>
-          <h3 class="text-sm font-bold text-slate-900 uppercase">نقل مخزون داخلي</h3>
-        </div>
+        <ModalHeading
+          title="نقل مخزون داخلي"
+          description="اختر الفرع المستلم وحدد الكمية المراد نقلها."
+          icon="fas fa-exchange-alt"
+        />
       </template>
 
       <form @submit.prevent="submitTransfer" class="space-y-6">
@@ -403,10 +404,11 @@
     <!-- Opening Balance Modal -->
     <BaseModal :show="showOpeningBalanceModal" @close="showOpeningBalanceModal = false" maxWidth="md" align="center">
       <template #header>
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 bg-emerald-600 rounded-lg flex items-center justify-center text-white"><i class="fas fa-balance-scale text-xs"></i></div>
-          <h3 class="text-sm font-bold text-slate-900 uppercase">الرصيد الافتتاحي</h3>
-        </div>
+        <ModalHeading
+          title="الرصيد الافتتاحي"
+          description="سجّل كمية البداية وتكلفة الوحدة لإثبات الرصيد الافتتاحي."
+          icon="fas fa-balance-scale"
+        />
       </template>
 
       <form @submit.prevent="handleOpeningBalanceSubmit" class="space-y-6">
@@ -471,9 +473,10 @@
 
 <script setup>
 import logger from '@/utils/services/logger'
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import { ref, computed, nextTick, onMounted, onUnmounted, watch } from 'vue';
 import BaseModal from '@/components/BaseModal.vue';
 import HistoryDetailsModal from '@/components/HistoryDetailsModal.vue';
+import ModalHeading from '@/components/ModalHeading.vue';
 import { useRoute } from 'vue-router';
 import { useCompanyCurrency } from '@/composables/useCompanyCurrency';
 import { useToast } from '@/composables/useToast';
@@ -547,6 +550,13 @@ const productDetails = ref(null);
 const isLoadingDetails = ref(false);
 const showPickerPanel = ref(false);
 const pickerSearch = ref('');
+const pickerSearchInputRef = ref(null);
+
+watch(showPickerPanel, (isOpen) => {
+  if (isOpen) {
+    nextTick(() => pickerSearchInputRef.value?.focus({ preventScroll: true }));
+  }
+});
 
 const showActivateModal = ref(false);
 const showOpeningBalanceModal = ref(false);

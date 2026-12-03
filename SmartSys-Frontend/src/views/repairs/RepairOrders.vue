@@ -197,6 +197,7 @@
       :show="showCreate"
       @close="showCreate = false"
       title="استلام جهاز للصيانة"
+      subtitle="سجّل بيانات الجهاز والعميل لفتح أمر الصيانة."
       icon="fas fa-tools"
       maxWidth="3xl"
     >

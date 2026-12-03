@@ -2,19 +2,13 @@
 
   <BaseModal :show="show" @close="$emit('close')" maxWidth="2xl" :showCloseButton="false">
     <template #header>
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white text-sm shadow-lg shadow-blue-900/20">
-          <i :class="editMode ? 'fas fa-pen-to-square' : 'fas fa-plus-circle'"></i>
-        </div>
-        <div>
-          <h3 class="text-sm font-bold text-slate-900 uppercase tracking-tight">{{ editMode ? 'تعديل سند مالي' : 'إصدار سند جديد' }}</h3>
-
-            <p class="text-[10px] text-slate-400 font-mono mt-1">{{ localForm.referenceNumber || 'سند مالي معتمد' }}</p>
-
-          </div>
-
-        </div>
-      </template>
+      <ModalHeading
+        :title="editMode ? 'تعديل سند مالي' : 'إصدار سند جديد'"
+        :description="editMode ? 'حدّث بيانات السند ومبلغه وحسابه.' : 'أدخل بيانات السند ومبلغه وحسابه قبل الحفظ.'"
+        :metadata="localForm.referenceNumber ? `رقم السند: ${localForm.referenceNumber}` : ''"
+        :icon="editMode ? 'fas fa-pen-to-square' : 'fas fa-plus-circle'"
+      />
+    </template>
 
       <form @submit.prevent="handleSave" class="space-y-8" dir="rtl">
 
@@ -285,6 +279,7 @@
 
 import { ref, computed, watch } from 'vue';
 import BaseModal from '@/components/BaseModal.vue';
+import ModalHeading from '@/components/ModalHeading.vue';
 import BaseSpinner from '@/components/ui/BaseSpinner.vue';
 import LoadingButton from '@/components/ui/LoadingButton.vue';
 

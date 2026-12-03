@@ -13,8 +13,8 @@ export const setupService = {
     return apiClient.post('/setup/opening-balance/preview', { items });
   },
 
-  commitOpeningBalance(items) {
-    return apiClient.post('/setup/opening-balance/commit', { items });
+  commitOpeningBalance(items, options = {}) {
+    return apiClient.post('/setup/opening-balance/commit', { items, ...options });
   },
 };
 

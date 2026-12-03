@@ -65,14 +65,16 @@ export const useSetupStore = defineStore('setup', () => {
       return {
         status: response.data?.status || 'success',
         data: response.data?.data,
-        message: response.data?.message || ''
+        message: response.data?.message || '',
+        errors: response.data?.errors || []
       };
     } catch (err) {
       error.value = err.response?.data?.message || 'Failed to preview';
       return {
         status: 'error',
         data: null,
-        message: err.response?.data?.message || err.message || 'فشل معاينة الرصيد الافتتاحي'
+        message: err.response?.data?.message || err.message || 'فشل معاينة الرصيد الافتتاحي',
+        errors: err.response?.data?.errors || []
       };
     } finally {
       loading.value = false;
@@ -80,11 +82,11 @@ export const useSetupStore = defineStore('setup', () => {
   };
 
   // commit (Opening Balance)
-  const commit = async (payload) => {
+  const commit = async (payload, options = {}) => {
     loading.value = true;
     error.value   = null;
     try {
-      const response = await setupService.commitOpeningBalance(payload);
+      const response = await setupService.commitOpeningBalance(payload, options);
       return {
         status: response.data?.status || 'success',
         data: response.data?.data,

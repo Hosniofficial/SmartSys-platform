@@ -177,15 +177,11 @@
 
     <BaseModal :show="showFormModal" @close="showFormModal = false" maxWidth="4xl">
       <template #header>
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 bg-slate-900 rounded-lg flex items-center justify-center text-white shadow-lg shadow-slate-200">
-            <i :class="[selectedProduct ? 'fas fa-edit' : 'fas fa-plus', 'text-xs']"></i>
-          </div>
-          <div>
-            <h3 class="text-sm font-bold text-slate-900 uppercase tracking-tight">{{ selectedProduct ? 'تحديث بيانات الصنف' : 'إضافة صنف جديد للمخزن' }}</h3>
-            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-[0.2em] mt-0.5">بيانات الصنف والتفاصيل المالية والمخزنية</p>
-          </div>
-        </div>
+        <ModalHeading
+          :title="selectedProduct ? 'تحديث بيانات الصنف' : 'إضافة صنف جديد للمخزن'"
+          :description="selectedProduct ? 'حدّث بيانات الصنف ووحدته وتصنيفه.' : 'أدخل بيانات الصنف ووحدته وتصنيفه لإضافته إلى المخزون.'"
+          :icon="selectedProduct ? 'fas fa-edit' : 'fas fa-plus'"
+        />
       </template>
       <ProductForm
         ref="productFormRef"
@@ -217,6 +213,7 @@
 <script setup>
 import { ref, onMounted, computed, watch } from 'vue';
 import BaseModal from '@/components/BaseModal.vue';
+import ModalHeading from '@/components/ModalHeading.vue';
 import LoadingButton from '@/components/ui/LoadingButton.vue';
 import { useToast } from '@/composables/useToast';
 import { useTableFilters } from '@/composables/useTableFilters';

@@ -6,15 +6,7 @@
     variant="standard"
   >
     <template #header>
-      <div class="flex min-w-0 items-center gap-3">
-        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-sm text-white shadow-sm">
-          <i :class="icon"></i>
-        </div>
-        <div class="min-w-0">
-          <h3 class="truncate text-sm font-bold text-slate-900">{{ title }}</h3>
-          <p v-if="subtitle" class="mt-1 text-[10px] font-medium text-slate-500">{{ subtitle }}</p>
-        </div>
-      </div>
+      <ModalHeading :title="title" :description="subtitle" :icon="icon" />
     </template>
 
     <slot />
@@ -27,6 +19,7 @@
 
 <script setup>
 import BaseModal from '@/components/BaseModal.vue'
+import ModalHeading from '@/components/ModalHeading.vue'
 
 defineProps({
   show: { type: Boolean, default: false },

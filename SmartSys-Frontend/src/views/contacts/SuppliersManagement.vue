@@ -180,13 +180,11 @@
       <div v-if="showFormModal" class="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md">
         <div class="bg-white w-full max-w-xl rounded-xl shadow-2xl overflow-hidden border border-slate-200 animate-modalIn flex flex-col max-h-[90vh]">
           <div class="px-8 py-5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center text-white"><i :class="selectedContact?.id ? 'fas fa-edit' : 'fas fa-truck-fast'" class="text-xs"></i></div>
-              <div>
-                <h3 class="text-sm font-bold text-slate-900">{{ selectedContact?.id ? 'تحديث ملف المورد' : 'إضافة مورد جديد' }}</h3>
-                <p class="text-[10px] text-slate-400 mt-1">أدخل بيانات المورد الأساسية</p>
-              </div>
-            </div>
+            <ModalHeading
+              :title="selectedContact?.id ? 'تحديث ملف المورد' : 'إضافة مورد جديد'"
+              :description="selectedContact?.id ? 'حدّث بيانات المورد الأساسية ووسائل التواصل.' : 'أدخل بيانات المورد الأساسية ووسائل التواصل.'"
+              :icon="selectedContact?.id ? 'fas fa-edit' : 'fas fa-truck-fast'"
+            />
             <button type="button" @click="showFormModal = false" aria-label="إغلاق النافذة" class="w-8 h-8 rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors active:scale-95 shadow-none"><i class="fas fa-times text-sm"></i></button>
           </div>
           <form @submit.prevent="handleFormSubmit(selectedContact)" class="p-8 space-y-6 overflow-y-auto">
@@ -332,6 +330,7 @@ import { usePurchaseStore } from '@/stores/purchase/purchaseStore';
 import { useStatementStore } from '@/stores/statement/statementStore';
 import PageHeader from '@/components/PageHeader.vue';
 import LoadingButton from '@/components/ui/LoadingButton.vue';
+import ModalHeading from '@/components/ModalHeading.vue';
 
 // Logic Initialization
 const { formatCurrencyLocale, fetchSettings } = useCompanyCurrency();

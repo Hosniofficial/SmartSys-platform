@@ -186,11 +186,11 @@
             <div v-if="previewResult.data?.summary" class="grid grid-cols-3 gap-4">
               <div class="p-4 bg-blue-50 border border-blue-100 rounded-lg text-center">
                 <p class="text-[9px] font-bold text-blue-600 uppercase mb-1">الأصناف</p>
-                <p class="text-2xl font-bold text-blue-900">{{ previewResult.data.summary.totalQuantity || 0 }}</p>
+                <p class="text-2xl font-bold text-blue-900">{{ previewResult.data.summary.total_quantity ?? previewResult.data.summary.totalQuantity ?? 0 }}</p>
               </div>
               <div class="p-4 bg-emerald-50 border border-emerald-100 rounded-lg text-center">
                 <p class="text-[9px] font-bold text-emerald-600 uppercase mb-1">التكلفة الإجمالية</p>
-                <p class="text-2xl font-bold text-emerald-900 font-mono">{{ formatMoney(previewResult.data.summary.totalCost || 0) }}</p>
+                <p class="text-2xl font-bold text-emerald-900 font-mono">{{ formatMoney(previewResult.data.summary.total_cost ?? previewResult.data.summary.totalCost ?? 0) }}</p>
               </div>
               <div class="p-4 bg-indigo-50 border border-indigo-100 rounded-lg text-center">
                 <p class="text-[9px] font-bold text-indigo-600 uppercase mb-1">عدد الصفوف</p>
@@ -213,9 +213,9 @@
                  <thead><tr class="bg-slate-50 border-b border-slate-200 text-slate-400 font-bold uppercase text-[9px]"><th class="px-4 py-2">المخزن</th><th class="px-4 py-2">المنتج</th><th class="px-4 py-2 text-center">الوحدة</th><th class="px-4 py-2 text-center">الكمية</th><th class="px-4 py-2 text-center">التكلفة</th><th class="px-4 py-2 text-left">الإجمالي</th><th class="px-4 py-2">الملاحظات</th></tr></thead>
                  <tbody class="divide-y divide-slate-100 font-bold">
                    <tr v-for="(r, i) in previewItems" :key="i" class="text-slate-600">
-                     <td class="px-4 py-2">{{ r.branchCode || r.branchId }}</td>
-                     <td class="px-4 py-2">{{ r.productCode || r.barcode || r.productId }}</td>
-                     <td class="px-4 py-2 text-center font-mono text-slate-500">{{ r.unitCode || '—' }}</td>
+                     <td class="px-4 py-2">{{ r.branch_code || r.branch_id }}</td>
+                     <td class="px-4 py-2">{{ r.product_code || r.barcode || r.product_id }}</td>
+                     <td class="px-4 py-2 text-center font-mono text-slate-500">{{ r.unit_code || '—' }}</td>
                      <td class="px-4 py-2 text-center font-mono">{{ formatNumber(r.quantity) }}</td>
                      <td class="px-4 py-2 text-center font-mono">{{ formatMoney(r.cost) }}</td>
                      <td class="px-4 py-2 text-left font-mono text-emerald-600">{{ formatMoney(r.subtotal) }}</td>
@@ -367,6 +367,7 @@ import { useBranchStore } from '@/stores/branch/branchStore'
 import { useBreadcrumb } from '@/composables/useBreadcrumb';
 import PageHeader from '@/components/PageHeader.vue';
 import { canCommitOpeningBalanceRows } from '@/utils/openingBalanceValidation'
+import { toOpeningBalanceApiItem } from '@/utils/openingBalancePayload'
 
 // Stores
 const productStore = useProductStore();
@@ -978,29 +979,21 @@ THIRD,SKU-008,PCS,12,22.75,seasonal stock`
 
 async function preview() {
   previewResult.value = null; previewItems.value = []; previewWarnings.value = []
+  if (items.value.length === 0) {
+    previewResult.value = { status: 'error', message: 'أضف صفًا واحدًا على الأقل لمعاينة الرصيد الافتتاحي.' }
+    return
+  }
+
   loading.value = true
   try {
-    const payload = items.value.map(r => ({
-      branchId: r.branchId ?? null,
-      productId: r.productId ?? null,
-      unitId: r.unitId ?? null,
-      branchCode: r.branchCode || undefined,
-      productCode: (r.productCode || r.productCodeOrBarcode)?.match(/\D/)
-        ? (r.productCode || r.productCodeOrBarcode) : undefined,
-      barcode: (r.barcode || r.productCodeOrBarcode)?.match(/^\d+$/)
-        ? (r.barcode || r.productCodeOrBarcode) : undefined,
-      unitCode: r.unitCode || undefined,
-      quantity: r.quantity,
-      cost: r.cost,
-      notes: r.notes || ''
-    }))
+    const payload = items.value.map(toOpeningBalanceApiItem)
     const res = await setupStore.preview(payload)
     if (res.status === 'success') {
-      previewResult.value = res.data
-      previewItems.value = res.data?.data?.items || []
-      previewWarnings.value = res.data?.data?.warnings || []
+      previewResult.value = { status: 'success', data: res.data }
+      previewItems.value = res.data?.items || []
+      previewWarnings.value = res.data?.warnings || []
     } else {
-      previewResult.value = { status: 'error', message: res.message }
+      previewResult.value = { status: 'error', message: res.message, errors: res.errors || [] }
     }
   } catch (e) {
     previewResult.value = e?.response?.data || { status: 'error', message: e.message }
@@ -1036,24 +1029,11 @@ async function commit() {
 
   loading.value = true
   try {
-    const payload = items.value.map(r => ({
-      branchId: r.branchId ?? null,
-      productId: r.productId ?? null,
-      unitId: r.unitId ?? null,
-      branchCode: r.branchCode || undefined,
-      productCode: (r.productCode || r.productCodeOrBarcode)?.match(/\D/)
-        ? (r.productCode || r.productCodeOrBarcode) : undefined,
-      barcode: (r.barcode || r.productCodeOrBarcode)?.match(/^\d+$/)
-        ? (r.barcode || r.productCodeOrBarcode) : undefined,
-      unitCode: r.unitCode || undefined,
-      quantity: r.quantity,
-      cost: r.cost,
-      notes: r.notes,
-      setPurchasePrice: setPurchasePriceIfZero.value,
-      purchasesOnly: purchasesOnly.value,
-      postAccounting: postAccounting.value
-    }))
-    const res = await setupStore.commit(payload)
+    const payload = items.value.map(toOpeningBalanceApiItem)
+    const res = await setupStore.commit(payload, {
+      set_purchase_price_if_zero: setPurchasePriceIfZero.value,
+      post_accounting: postAccounting.value,
+    })
     if (res.status === 'success') {
       await AlertService.success(res.message || 'تم الترحيل بنجاح', 'نجاح')
       clearAutoSave()

@@ -177,7 +177,7 @@
       :show="showCreate"
       @close="showCreate = false; resetForm()"
       title="فتح تذكرة ضمان جديدة"
-      subtitle="تسجيل طلب صيانة وضمان جديد"
+      subtitle="سجّل بيانات الجهاز والعميل لبدء متابعة طلب الضمان."
       icon="fas fa-shield-halved"
       maxWidth="4xl"
     >

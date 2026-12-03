@@ -144,7 +144,11 @@
     <div v-if="showCreate && hasTenantContext" class="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/50 p-4" @click.self="closeCreate">
       <section class="max-h-[92vh] w-full max-w-2xl overflow-auto rounded-xl bg-white p-6 shadow-2xl">
         <div class="mb-5 flex items-center justify-between">
-          <h2 class="text-lg font-bold">تسجيل مساهمة مالك</h2>
+          <ModalHeading
+            title="تسجيل مساهمة مالك"
+            description="سجّل نوع المساهمة والمبلغ والحساب المالي المرتبط."
+            icon="fas fa-hand-holding-dollar"
+          />
           <button class="text-slate-400 hover:text-slate-900" :disabled="saving" @click="closeCreate" aria-label="إغلاق">✕</button>
         </div>
         <div v-if="formError" role="alert" class="mb-4 rounded-md bg-rose-50 p-3 text-xs font-bold text-rose-700">{{ formError }}</div>
@@ -275,6 +279,7 @@ import { useCompanyCurrency } from '@/composables/useCompanyCurrency';
 import { isSettingEnabled } from '@/utils';
 import PageHeader from '@/components/PageHeader.vue';
 import LoadingButton from '@/components/ui/LoadingButton.vue';
+import ModalHeading from '@/components/ModalHeading.vue';
 
 const permissionNames = {
   create: 'accounting.owner_contribution.create',

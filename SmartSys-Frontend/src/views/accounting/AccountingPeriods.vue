@@ -108,10 +108,11 @@
         <div v-if="showCreate" class="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md" @click.self="showCreate = false">
           <div class="bg-white w-full max-w-md rounded-xl shadow-2xl overflow-hidden border border-slate-200 animate-modalIn flex flex-col">
             <div class="px-8 py-5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white"><i class="fas fa-calendar-plus text-xs"></i></div>
-                <h3 class="text-sm font-bold text-slate-900 uppercase">دورة محاسبية جديدة</h3>
-              </div>
+              <ModalHeading
+                title="دورة محاسبية جديدة"
+                description="حدد اسم الدورة والفترة الزمنية قبل بدء تسجيل العمليات."
+                icon="fas fa-calendar-plus"
+              />
               <button @click="showCreate = false" class="text-slate-400 hover:text-slate-900 transition-colors"><i class="fas fa-times text-lg"></i></button>
             </div>
 
@@ -201,6 +202,7 @@ import logger from '@/utils/services/logger'
 import BaseSpinner from '@/components/ui/BaseSpinner.vue'
 import LoadingButton from '@/components/ui/LoadingButton.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import ModalHeading from '@/components/ModalHeading.vue'
 import AlertService from '@/services/AlertService'
 
 const periods   = ref([])

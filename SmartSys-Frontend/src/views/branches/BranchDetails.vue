@@ -471,15 +471,11 @@
 
     <BaseModal :show="showBranchEditModal" @close="showBranchEditModal = false" maxWidth="lg">
       <template #header>
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-            <i class="fas fa-edit text-xs"></i>
-          </div>
-          <div>
-            <h3 class="text-sm font-bold text-slate-900">تعديل بيانات الفرع</h3>
-            <p class="text-[10px] text-slate-500 mt-0.5">{{ branch?.name }}</p>
-          </div>
-        </div>
+        <ModalHeading
+          title="تعديل بيانات الفرع"
+          :metadata="branch?.name || ''"
+          icon="fas fa-edit"
+        />
       </template>
       <BranchForm
         v-if="branch"
@@ -622,10 +618,11 @@
     <!-- GL Opening Balance Modal: Unified with Opening Balance Modal in Inventory Page -->
     <BaseModal :show="showBranchOpeningBalanceModal" @close="showBranchOpeningBalanceModal = false" maxWidth="md" align="center">
       <template #header>
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 bg-emerald-600 rounded-lg flex items-center justify-center text-white"><i class="fas fa-balance-scale text-xs"></i></div>
-          <h3 class="text-sm font-bold text-slate-900 uppercase">الرصيد الافتتاحي للفرع</h3>
-        </div>
+        <ModalHeading
+          title="الرصيد الافتتاحي للفرع"
+          description="أدخل كمية وتكلفة الصنف لإثبات رصيده في هذا الفرع."
+          icon="fas fa-balance-scale"
+        />
       </template>
 
       <form @submit.prevent="handleBranchOpeningBalanceSubmit" class="space-y-6">
@@ -714,6 +711,7 @@
 import { ref, onMounted, computed, watch } from 'vue';
 import PageHeader from '@/components/PageHeader.vue';
 import BaseModal from '@/components/BaseModal.vue';
+import ModalHeading from '@/components/ModalHeading.vue';
 import BranchForm from '@/components/BranchForm.vue';
 import { useRoute } from 'vue-router';
 import { getLocalDateISO } from '@/utils';
