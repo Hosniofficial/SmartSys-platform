@@ -122,22 +122,21 @@
               </div>
             </div>
 
-            <!-- Balance Card: Dark Professional Accent -->
-            <div v-if="canViewSensitiveData" class="p-5 sm:p-8 bg-slate-900 text-white w-full min-w-0 lg:w-[320px] lg:min-w-[320px] relative flex flex-col justify-center text-center">
-              <div class="absolute top-0 left-0 w-32 h-32 bg-white/5 rounded-full -translate-x-12 -translate-y-12"></div>
-              <p class="text-[10px] font-bold text-blue-400 uppercase tracking-[0.2em] mb-3 relative z-10">الرصيد الختامي للحساب</p>
+            <div v-if="canViewSensitiveData" class="p-5 sm:p-8 bg-slate-50 border-r border-slate-200 text-slate-900 w-full min-w-0 lg:w-[320px] lg:min-w-[320px] relative flex flex-col justify-center text-center">
+              <div class="absolute top-0 left-0 w-32 h-32 bg-blue-100/60 rounded-full -translate-x-12 -translate-y-12"></div>
+              <p class="text-[10px] font-bold text-blue-700 mb-3 relative z-10">الرصيد الختامي للحساب</p>
               <div class="flex items-baseline justify-center gap-2 relative z-10">
                 <span class="text-4xl font-bold tracking-tighter font-mono">{{ formatPrice(Math.abs(contact.balance)) }}</span>
-                <span class="text-xs font-bold text-white/30 uppercase">{{ currencySymbol }}</span>
+                <span class="text-xs font-bold text-slate-500 uppercase">{{ currencySymbol }}</span>
               </div>
-              <p :class="[type === 'customers' ? (Number(contact.balance) > 0 ? 'text-rose-400' : 'text-emerald-400') : (Number(contact.balance) > 0 ? 'text-emerald-400' : 'text-rose-400')]"
-                 class="mt-4 text-[10px] font-bold uppercase tracking-widest relative z-10">
+              <p :class="[type === 'customers' ? (Number(contact.balance) > 0 ? 'text-rose-700' : 'text-emerald-700') : (Number(contact.balance) > 0 ? 'text-emerald-700' : 'text-rose-700')]"
+                 class="mt-4 text-[10px] font-bold relative z-10">
                 <i class="fas fa-info-circle ml-1"></i>
                 {{ type === 'customers' ? (contact.balance > 0 ? 'مديونية مستحقة' : 'رصيد دائن') : (contact.balance > 0 ? 'ذمم دائنة (للمورد)' : 'رصيد مدين لنا') }}
               </p>
             </div>
-            <div v-else class="p-5 sm:p-8 bg-slate-900 text-white w-full min-w-0 lg:w-[320px] lg:min-w-[320px] flex items-center justify-center">
-               <p class="text-xs font-bold text-white/30 uppercase tracking-[0.2em]">🔒 بيانات خاصة</p>
+            <div v-else class="p-5 sm:p-8 bg-slate-50 border-r border-slate-200 text-slate-600 w-full min-w-0 lg:w-[320px] lg:min-w-[320px] flex items-center justify-center">
+               <p class="text-xs font-bold">🔒 بيانات خاصة</p>
             </div>
           </div>
         </section>

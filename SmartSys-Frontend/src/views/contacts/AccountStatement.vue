@@ -128,7 +128,7 @@
                 </div>
                 <div>
                   <h2 class="text-lg font-bold text-slate-900 leading-none">{{ companyInfo.name || 'المؤسسة' }}</h2>
-                  <p class="text-[9px] text-slate-400 mt-1 uppercase tracking-[0.2em] font-bold">كشف حساب مالي رسمي</p>
+                  <p class="text-[9px] text-slate-500 mt-1 font-bold">كشف حساب {{ isCustomer ? 'العميل' : 'المورد' }}</p>
                 </div>
               </div>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-[10px] font-bold text-slate-500">
@@ -137,16 +137,16 @@
               </div>
             </div>
 
-            <div class="p-8 bg-slate-900 text-white min-w-[340px] relative">
-              <div class="absolute top-0 left-0 w-32 h-32 bg-white/5 rounded-full -translate-x-12 -translate-y-12"></div>
+            <div class="p-8 bg-slate-50 border-r border-slate-200 text-slate-900 min-w-[340px] relative">
+              <div class="absolute top-0 left-0 w-32 h-32 bg-blue-100/60 rounded-full -translate-x-12 -translate-y-12"></div>
               <div class="relative z-10 space-y-5">
                 <div>
-                  <p class="text-[9px] font-bold text-blue-400 uppercase tracking-[0.2em] mb-1">الجهة المعنية</p>
+                  <p class="text-[9px] font-bold text-blue-700 mb-1">{{ isCustomer ? 'بيانات العميل' : 'بيانات المورد' }}</p>
                   <h3 class="text-xl font-bold">{{ partyInfo.name || data.account?.name }}</h3>
                 </div>
-                <div class="grid grid-cols-2 gap-6 pt-4 border-t border-white/5">
-                   <div><p class="text-[8px] text-white/30 uppercase mb-1">رقم الحساب</p><p class="text-xs font-mono font-bold">{{ data.account?.code }}</p></div>
-                   <div><p class="text-[8px] text-white/30 uppercase mb-1">حالة الحساب</p><p class="text-[10px] font-bold text-emerald-400">نشط</p></div>
+                <div class="grid grid-cols-2 gap-6 pt-4 border-t border-slate-200">
+                   <div><p class="text-[8px] text-slate-500 mb-1">رقم الحساب</p><p class="text-xs font-mono font-bold text-slate-800">{{ data.account?.code }}</p></div>
+                   <div><p class="text-[8px] text-slate-500 mb-1">حالة الحساب</p><p class="text-[10px] font-bold text-emerald-700">نشط</p></div>
                 </div>
               </div>
             </div>
@@ -1745,7 +1745,7 @@ const exportPdf = async () => {
             <body>
                 <header>
                     <div>
-                        <div class="company">${logoHtml}<div><h1>${escapeHtml(companyInfo.value.name || 'المؤسسة')}</h1><p>كشف حساب مالي رسمي</p></div></div>
+                        <div class="company">${logoHtml}<div><h1>${escapeHtml(companyInfo.value.name || 'المؤسسة')}</h1><p>${escapeHtml(`كشف حساب ${isCustomer.value ? 'العميل' : 'المورد'}`)}</p></div></div>
                         <p>${escapeHtml(companyInfo.value.address || '')}${companyInfo.value.phone ? ` • ${escapeHtml(companyInfo.value.phone)}` : ''}</p>
                     </div>
                     <div>

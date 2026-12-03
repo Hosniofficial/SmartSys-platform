@@ -13,9 +13,9 @@
         :selected-branch="null"
       >
         <template #controls>
-          <button @click="showCreate = true" class="h-9 px-6 rounded-md bg-indigo-600 text-white text-xs font-bold shadow-sm hover:bg-indigo-700 transition-all active:scale-95 flex items-center gap-2">
-            <i class="fas fa-plus-circle text-[10px]"></i>
-            إنشاء دورة جديدة
+          <button @click="showCreate = true" class="h-9 px-4 rounded-md bg-blue-600 text-white text-xs font-bold shadow-sm hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20 transition-all active:scale-95 flex items-center gap-2">
+            <i class="fas fa-calendar-plus text-[11px]" aria-hidden="true"></i>
+            إنشاء دورة محاسبية
           </button>
         </template>
       </PageHeader>
@@ -137,11 +137,12 @@
               <button @click="showCreate = false" class="flex-1 h-10 text-xs font-bold text-slate-500">إلغاء</button>
               <LoadingButton
                 text="إنشاء الدورة"
+                loadingText="جارٍ إنشاء الدورة..."
                 :isLoading="saving"
-                loadingText="جاري المعالجة..."
                 :disabled="saving"
                 variant="primary"
-                class="flex-2 h-10"
+                icon="fas fa-calendar-check"
+                class="h-10 flex-[2] rounded-md px-4 text-xs shadow-sm"
                 @click="doCreate"
               />
             </div>
