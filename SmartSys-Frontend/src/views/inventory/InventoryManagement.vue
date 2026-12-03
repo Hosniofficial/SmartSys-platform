@@ -505,7 +505,7 @@ const productStore = useProductStore();
 const inventoryStore = useInventoryStore();
 
 const route = useRoute();
-const { formatCurrencyLocale, fetchSettings } = useCompanyCurrency();
+const { formatCurrencyLocale, fetchCurrencySettings } = useCompanyCurrency();
 const { showToast } = useToast();
 const { ensureLoaded: ensureExemptionLoaded, isExempt } = useSessionExemption();
 const { ensureBranchSelected, setRequiredBranch } = useRequiredBranch();
@@ -1335,7 +1335,7 @@ const checkPendingOpeningBalance = async () => {
 };
 
 onMounted(async () => {
-  await fetchSettings();
+  await fetchCurrencySettings();
   await ensureExemptionLoaded();
   await branchStore.fetchBranches();
   if (isExempt.value) await ensureBranchSelected();

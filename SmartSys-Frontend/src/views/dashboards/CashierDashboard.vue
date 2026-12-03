@@ -64,7 +64,7 @@
                 {{ sessionStatus.text }}
               </span>
               <button
-                v-if="!activeSessionId"
+                v-if="!activeSessionId && canAccessTerminals"
                 @click="triggerOpenSession"
                 class="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-xs font-bold text-white shadow-sm transition-colors hover:bg-emerald-700"
               >
@@ -404,6 +404,7 @@ import { localDateRangeToUTC, getLocalDateISO } from '@/utils';
 import { formatTimeUsingNativeLocale } from '@/utils/formatters/date';
 import { compactNumberFormatArEG, formatNumberEnUS } from '@/utils/formatters/numbers';
 import { useRequiredBranch } from '@/composables/useRequiredBranch';
+import { hasMenuPermission } from '@/config/menuConfig';
 
 Chart.register(Filler);
 
@@ -416,6 +417,14 @@ const branchStore = useBranchStore();
 const terminalStore = useTerminalStore();
 const { ensureBranchSelected, setRequiredBranch } = useRequiredBranch();
 const canSelectBranches = computed(() => authStore.isAdmin);
+const canAccessTerminals = computed(() =>
+  authStore.isAdmin || hasMenuPermission(
+    { permissions: ['pos.session.open', 'pos.terminal.manage'] },
+    authStore.user?.role || 'employee',
+    authStore.user?.permissions || [],
+    authStore.user || {}
+  )
+);
 const sessionStore = useSessionStore();
 const shiftStore = useShiftStore();
 const analyticsStore = useAnalyticsStore();
@@ -1022,6 +1031,11 @@ const getUser = () => {
 };
 
 const triggerOpenSession = async () => {
+  if (!canAccessTerminals.value) {
+    showToast('ليست لديك صلاحية فتح جلسة نقطة البيع.', 'error');
+    return;
+  }
+
   try {
     const user = getUser();
     const userId = user?.id || null;
@@ -1283,16 +1297,18 @@ onMounted(async () => {
     } catch {}
   }
 
-  try {
-    const wid = effectiveBranchId.value;
-    if (wid) {
-      const loadedTerminals = await terminalStore.fetchTerminals(wid);
-      if (!selectedTerminalId.value && loadedTerminals && loadedTerminals.length) {
-        selectedTerminalId.value = loadedTerminals[0].id;
+  if (canAccessTerminals.value) {
+    try {
+      const wid = effectiveBranchId.value;
+      if (wid) {
+        const loadedTerminals = await terminalStore.fetchTerminals(wid);
+        if (!selectedTerminalId.value && loadedTerminals && loadedTerminals.length) {
+          selectedTerminalId.value = loadedTerminals[0].id;
+        }
       }
+    } catch (e) {
+      // ignore
     }
-  } catch (e) {
-    // ignore
   }
 
   try {
