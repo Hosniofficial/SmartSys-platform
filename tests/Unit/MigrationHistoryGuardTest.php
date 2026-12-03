@@ -24,6 +24,20 @@ final class MigrationHistoryGuardTest extends TestCase
         MigrationHistoryGuard::assertFreshDatabase([]);
     }
 
+    public function testScalabilityIndexesMigrationIsRegisteredAfterPurchaseSerialMigration(): void
+    {
+        $runner = file_get_contents(dirname(__DIR__, 2) . '/database/migrate.php');
+
+        self::assertNotFalse($runner);
+        self::assertSame(
+            1,
+            preg_match(
+                "/'052_create_purchase_item_serials',\\s*'053_add_scalability_indexes',/",
+                $runner
+            )
+        );
+    }
+
     public function testRefusesToAdoptAnExistingDatabaseWithoutHistory(): void
     {
         $this->expectException(RuntimeException::class);
