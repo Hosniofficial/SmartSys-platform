@@ -164,10 +164,30 @@ export const useSalesStore = defineStore('sales', () => {
     sort,
     order,
     includeTotals = false,
+    cursorMode = false,
+    cursorAt = null,
+    cursorId = null,
+    cursorDirection = 'next',
     force         = false,
   } = {}) => {
     try {
-      const cacheKey = `${branchId || 'all'}_${page}_${perPage}_${status || 'all'}_${customerId || 'all'}_${dateFrom || 'all'}_${dateTo || 'all'}_totals-${includeTotals ? 'yes' : 'no'}`;
+      const cacheKey = JSON.stringify({
+        branchId: branchId || null,
+        page,
+        perPage,
+        status: status || null,
+        customerId: customerId || null,
+        dateFrom: dateFrom || null,
+        dateTo: dateTo || null,
+        search: search || null,
+        sort: sort || null,
+        order: order || null,
+        includeTotals,
+        cursorMode,
+        cursorAt,
+        cursorId,
+        cursorDirection,
+      });
       const cached   = salesList.value[cacheKey];
       const cachedAt = salesListFetchedAt.value[cacheKey];
 
@@ -200,11 +220,18 @@ export const useSalesStore = defineStore('sales', () => {
           if (sort)          params.sort           = sort;
           if (order)         params.order          = order;
           if (includeTotals) params.includeTotals = '1';
+          if (cursorMode) {
+            params.cursor = '1';
+            params.cursorDirection = cursorDirection;
+            if (cursorAt) params.cursorAt = cursorAt;
+            if (cursorId) params.cursorId = String(cursorId);
+          }
 
           const response = await salesService.list(params);
           const data     = response?.data?.data || [];
           const list     = Array.isArray(data) ? data : (data?.items || []);
           const meta     = response?.data?.meta || {};
+          const total    = data.total ?? meta.total ?? data.count ?? null;
           const summary  = data.summary || {};
           const kpiSum = pick([
   data.sumGrossTotal,
@@ -218,8 +245,9 @@ export const useSalesStore = defineStore('sales', () => {
             items:       list,
             page:        parseInt(data.page || meta.page || meta.currentPage || page),
             perPage:     parseInt(data.perPage || meta.perPage || perPage),
-            total:       parseInt(data.total || meta.total || data.count || list.length),
+            total:       total === null ? null : parseInt(total),
             summary,
+            pagination:  meta,
             kpiSum,
             kpiTax,
             kpiDiscount,

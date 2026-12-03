@@ -567,7 +567,6 @@ class SalesAnalyticsHandler extends BaseHandler
                 "r.return_type = 'sale'",
                 "LOWER(COALESCE(r.status, '')) NOT IN ('canceled', 'cancelled', 'rejected')",
             ];
-            $queryParams  = [];
             $hasStartDate = !empty($filters['start_date']);
             $hasEndDate = !empty($filters['end_date']);
             $from = $toExclusive = null;
@@ -581,21 +580,30 @@ class SalesAnalyticsHandler extends BaseHandler
                 if ($hasStartDate) {
                     $whereSales[] = SaleWorkflowPolicy::REPORT_DATE_SQL . ' >= ?';
                     $whereReturns[] = 'r.created_at >= ?';
-                    $queryParams[] = $from;
                 }
                 if ($hasEndDate) {
                     $whereSales[] = SaleWorkflowPolicy::REPORT_DATE_SQL . ' < ?';
                     $whereReturns[] = 'r.created_at < ?';
-                    $queryParams[] = $toExclusive;
                 }
             }
+            $itemFilterConditions = [];
             if (!empty($filters['product_id'])) {
-                $whereSales[] = 'si.product_id = ?';
-                $queryParams[] = $filters['product_id'];
+                $itemFilterConditions[] = 'filter_si.product_id = ?';
             }
             if (!empty($filters['category_id'])) {
-                $whereSales[] = 'p.category_id = ?';
-                $queryParams[] = $filters['category_id'];
+                $itemFilterConditions[] = 'filter_p.category_id = ?';
+            }
+            if ($itemFilterConditions) {
+                $whereSales[] = 'EXISTS (
+                    SELECT 1
+                    FROM sales_items filter_si
+                    JOIN products filter_p
+                      ON filter_p.id = filter_si.product_id
+                     AND filter_p.tenant_id = filter_si.tenant_id
+                    WHERE filter_si.sale_id = s.id
+                      AND filter_si.tenant_id = s.tenant_id
+                      AND ' . implode(' AND ', $itemFilterConditions) . '
+                )';
             }
 
             $posIds = [];
@@ -610,15 +618,11 @@ class SalesAnalyticsHandler extends BaseHandler
             if (!empty($posIds)) {
                 $whereSales[] = 's.branch_id IN (' . implode(',', array_fill(0, count($posIds), '?')) . ')';
                 $whereReturns[] = 'r.branch_id IN (' . implode(',', array_fill(0, count($posIds), '?')) . ')';
-                foreach ($posIds as $pid) {
-                    $queryParams[] = $pid;
-                }
             }
 
             $paymentKind = !empty($params['payment_kind']) ? strtolower(trim((string) $params['payment_kind'])) : null;
             if ($paymentKind) {
                 $whereSales[] = "EXISTS (SELECT 1 FROM payments p LEFT JOIN payment_methods pm ON pm.id = p.payment_method_id AND pm.tenant_id = s.tenant_id WHERE p.sale_id = s.id AND p.is_draft = 0 AND p.status = 'completed' AND LOWER(pm.kind) = ?)";
-                $queryParams[] = $paymentKind;
             }
 
             $whereSales[]   = 's.tenant_id = ?';

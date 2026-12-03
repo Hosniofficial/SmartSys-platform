@@ -42,10 +42,10 @@
 
       <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
         <div v-for="kpi in [
-          { label: 'عدد الفواتير', val: filters.total.value, icon: 'fa-clipboard-list', color: 'text-blue-600', bg: 'bg-blue-50', show: true },
-          { label: 'إجمالي المبيعات شامل الضريبة', val: formatPrice(filters.kpiSum.value), icon: 'fa-file-invoice-dollar', color: 'text-emerald-600', bg: 'bg-emerald-50', show: true },
-          { label: 'إجمالي ضريبة المبيعات', val: formatPrice(filters.kpiTax.value), icon: 'fa-percent', color: 'text-indigo-600', bg: 'bg-indigo-50', show: filters.kpiTax.value != null },
-          { label: 'إجمالي الخصومات', val: formatPrice(filters.kpiDiscount.value), icon: 'fa-tags', color: 'text-rose-600', bg: 'bg-rose-50', show: filters.kpiDiscount.value != null }
+          { label: isCursorPagination ? 'الفواتير في الصفحة' : 'عدد الفواتير', val: isCursorPagination ? sales.length : filters.total.value, icon: 'fa-clipboard-list', color: 'text-blue-600', bg: 'bg-blue-50', show: true },
+          { label: isCursorPagination ? 'المبيعات في الصفحة' : 'إجمالي المبيعات شامل الضريبة', val: formatPrice(filters.kpiSum.value), icon: 'fa-file-invoice-dollar', color: 'text-emerald-600', bg: 'bg-emerald-50', show: true },
+          { label: 'إجمالي ضريبة المبيعات', val: formatPrice(filters.kpiTax.value), icon: 'fa-percent', color: 'text-indigo-600', bg: 'bg-indigo-50', show: !isCursorPagination && filters.kpiTax.value != null },
+          { label: 'إجمالي الخصومات', val: formatPrice(filters.kpiDiscount.value), icon: 'fa-tags', color: 'text-rose-600', bg: 'bg-rose-50', show: !isCursorPagination && filters.kpiDiscount.value != null }
         ].filter(k => k.show)" :key="kpi.label" class="bg-white border border-slate-200 p-5 rounded-xl flex items-center justify-between group hover:border-slate-300 transition-all">
           <div>
             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">{{ kpi.label }}</p>
@@ -226,9 +226,16 @@
 
         <div class="px-6 py-4 bg-slate-50/50 border-t border-slate-200 flex items-center justify-between">
           <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-            صفحة <span class="text-slate-900">{{ filters.page.value }}</span> من <span class="text-slate-900">{{ totalPages }}</span>
-            <span class="mx-2 text-slate-200">|</span>
-            إجمالي <span class="text-slate-900">{{ filters.total.value }}</span> فاتورة
+            <template v-if="isCursorPagination">
+              صفحة <span class="text-slate-900">{{ filters.page.value }}</span>
+              <span class="mx-2 text-slate-200">|</span>
+              عرض <span class="text-slate-900">{{ sales.length }}</span> فاتورة
+            </template>
+            <template v-else>
+              صفحة <span class="text-slate-900">{{ filters.page.value }}</span> من <span class="text-slate-900">{{ totalPages }}</span>
+              <span class="mx-2 text-slate-200">|</span>
+              إجمالي <span class="text-slate-900">{{ filters.total.value }}</span> فاتورة
+            </template>
           </div>
           <div class="flex items-center gap-3">
              <div class="flex items-center gap-2">
@@ -241,9 +248,10 @@
              </div>
              <PaginationControls
                :page="filters.page.value"
-               :total-pages="totalPages"
-               @previous="filters.previousPage()"
-               @next="filters.nextPage(totalPages)"
+               :total-pages="isCursorPagination ? (cursorPagination.hasNext ? filters.page.value + 1 : filters.page.value) : totalPages"
+               :show-page-indicator="!isCursorPagination"
+               @previous="goToPreviousSalesPage"
+               @next="goToNextSalesPage"
              />
           </div>
         </div>
@@ -752,6 +760,7 @@ const onBranchChange = (newBranchId) => {
   if (!canSelectBranch.value) return;
   branchStore.setSelectedBranch(newBranchId);
   userChoseBranch.value = true;
+  resetSalesCursor();
   filters.page.value = 1;
   fetchSalesHistory(true);  // ✅ force=true لإعادة جلب البيانات عند تغيير الفرع
 };
@@ -771,6 +780,47 @@ const statusOptions = [
 
 const filters = useHistoryFilters('sales_hist_filters');
 filters.loadFromLocalStorage();
+
+const cursorPagination = ref({
+  hasNext: false,
+  hasPrevious: false,
+  nextCursor: null,
+  previousCursor: null,
+});
+const isCursorPagination = computed(() => ['created_at', 'id'].includes(filters.sortKey.value));
+let activeSalesCursor = null;
+let pendingSalesCursor = null;
+
+const resetSalesCursor = () => {
+  activeSalesCursor = null;
+  pendingSalesCursor = null;
+  cursorPagination.value = {
+    hasNext: false,
+    hasPrevious: false,
+    nextCursor: null,
+    previousCursor: null,
+  };
+};
+
+const goToNextSalesPage = () => {
+  if (!isCursorPagination.value) {
+    filters.nextPage(totalPages.value);
+    return;
+  }
+  if (!cursorPagination.value.hasNext || !cursorPagination.value.nextCursor) return;
+  pendingSalesCursor = { ...cursorPagination.value.nextCursor, direction: 'next' };
+  filters.page.value += 1;
+};
+
+const goToPreviousSalesPage = () => {
+  if (!isCursorPagination.value) {
+    filters.previousPage();
+    return;
+  }
+  if (!cursorPagination.value.hasPrevious || !cursorPagination.value.previousCursor) return;
+  pendingSalesCursor = { ...cursorPagination.value.previousCursor, direction: 'previous' };
+  filters.page.value = Math.max(1, filters.page.value - 1);
+};
 
 const filteredCustomers = computed(() => {
   const q = (filters.customerSearch.value || '').toLowerCase();
@@ -1105,7 +1155,20 @@ const fetchSalesHistory = async (forceRefresh = false) => {
   listAbortCtrl = new AbortController();
   isLoadingList.value = true;
   try {
-    const params = filters.getApiParams({ includeTotals: true, force: forceRefresh });
+    const cursorMode = isCursorPagination.value;
+    const cursorRequest = pendingSalesCursor || activeSalesCursor;
+    pendingSalesCursor = null;
+    if (cursorMode) activeSalesCursor = cursorRequest;
+    else resetSalesCursor();
+    const params = filters.getApiParams({ includeTotals: !cursorMode, force: forceRefresh });
+    if (cursorMode) {
+      params.cursorMode = true;
+      params.cursorDirection = cursorRequest?.direction || 'next';
+      if (cursorRequest) {
+        params.cursorAt = cursorRequest.at;
+        params.cursorId = cursorRequest.id;
+      }
+    }
     if (!canSelectBranch.value) {
       try {
         const wid = branchIsolation.getRequiredBranchId();
@@ -1127,13 +1190,25 @@ const fetchSalesHistory = async (forceRefresh = false) => {
     });
     
     const response = await salesStore.fetchSalesList(params);
+    if (response?.status === 'error') {
+      throw new Error(response.message || 'تعذر تحديث سجل المبيعات');
+    }
     const resData = response?.data || response;
     if (resData) {
       sales.value = resData.items || [];
-      filters.total.value = resData.total || 0;
+      filters.total.value = resData.total ?? 0;
       filters.kpiSum.value = resData.kpiSum || 0;
       filters.kpiTax.value = resData.kpiTax ?? null;
       filters.kpiDiscount.value = resData.kpiDiscount ?? null;
+      if (cursorMode) {
+        const pagination = resData.pagination || {};
+        cursorPagination.value = {
+          hasNext: Boolean(pagination.hasNext),
+          hasPrevious: Boolean(pagination.hasPrevious),
+          nextCursor: pagination.nextCursor || null,
+          previousCursor: pagination.previousCursor || null,
+        };
+      }
       isDataStale.value = false;
       lastSuccessfulUpdate.value = new Date();
     } else {
@@ -1404,6 +1479,7 @@ const toggleSort = (key) => {
   if (filters.sortKey.value === key) filters.sortAsc.value = !filters.sortAsc.value;
   else { filters.sortKey.value = key; filters.sortAsc.value = true; }
   try { localStorage.setItem('sales_hist_sortKey', filters.sortKey.value); localStorage.setItem('sales_hist_sortAsc', filters.sortAsc.value ? '1' : '0'); } catch {}
+  resetSalesCursor();
   filters.page.value = 1; fetchSalesHistory();
 };
 
@@ -1529,6 +1605,7 @@ let isMounting = true;
 
 watch([() => filters.dateFrom.value, () => filters.dateTo.value, () => filters.statusFilter.value, () => filters.customerFilter.value, () => filters.perPage.value], () => {
   if (isMounting) return;
+  resetSalesCursor();
   try {
     localStorage.setItem('sales_hist_dateFrom', filters.dateFrom.value || '');
     localStorage.setItem('sales_hist_dateTo', filters.dateTo.value || '');
@@ -1536,6 +1613,7 @@ watch([() => filters.dateFrom.value, () => filters.dateTo.value, () => filters.s
     localStorage.setItem('sales_hist_customer', filters.customerFilter.value || '');
     localStorage.setItem('sales_hist_perPage', filters.perPage.value.toString());
   } catch {}
+  resetSalesCursor();
   filters.page.value = 1; fetchSalesHistory();
 });
 
@@ -1550,6 +1628,7 @@ watch(() => filters.page.value, () => {
 
 watch(() => filters.searchQuery.value, () => {
   if (isMounting) return;
+  resetSalesCursor();
   if (searchTimer) clearTimeout(searchTimer);
   filters.page.value = 1; searchTimer = setTimeout(() => fetchSalesHistory(), 400);
 });
@@ -1614,6 +1693,7 @@ onMounted(async () => {
   
   const selected = customers.value.find(c => String(c.id) === String(filters.customerFilter.value));
   filters.customerSearch.value = selected ? (selected.name || selected.customerName || '') : '';
+  resetSalesCursor();
   filters.page.value = 1;
   isMounting = false;
   fetchSalesHistory();

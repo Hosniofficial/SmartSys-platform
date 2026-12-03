@@ -229,6 +229,21 @@ final class SalesAnalyticsReturnScopeTest extends TestCase
         self::assertEquals(500, $decoded['data']['grossProfit']);
     }
 
+    public function testAnalyzeSalesProductAndCategoryFiltersUseInvoiceScopedExists(): void
+    {
+        $db = $this->databaseWithPurchaseReturnAndSale();
+        $db->exec('INSERT INTO sales_items VALUES (3, 7, 3, 6, 7, 0.5, 100, 100, 1, NULL)');
+
+        $productData = $this->analyze($db, ['product_id' => 6]);
+        $categoryData = $this->analyze($db, ['category_id' => 34]);
+        $combinedData = $this->analyze($db, ['product_id' => 6, 'category_id' => 34]);
+
+        foreach ([$productData, $categoryData, $combinedData] as $data) {
+            self::assertEquals(1500, $data['totalSalesAmount']);
+            self::assertSame(1, (int) $data['invoicesCount']);
+        }
+    }
+
     public function testPendingApprovalSaleIsExcludedFromAnalyticsAndDailySummary(): void
     {
         $db = $this->databaseWithPurchaseReturnAndSale();

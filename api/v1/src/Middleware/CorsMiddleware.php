@@ -24,6 +24,7 @@ class CorsMiddleware implements MiddlewareInterface
     private int $maxAge;
     private array $allowedMethods;
     private array $allowedHeaders;
+    private array $exposedHeaders;
     private bool $allowCredentials;
     private $logger;
 
@@ -44,6 +45,12 @@ class CorsMiddleware implements MiddlewareInterface
 
         // Headers (ensure common defaults if not provided)
         $this->allowedHeaders = $corsConfig['headers'] ?? ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Tenant-ID'];
+        $configuredExposedHeaders = $corsConfig['exposed_headers'] ?? [];
+        $this->exposedHeaders = array_values(array_unique(array_merge(
+            $this->allowedHeaders,
+            ['X-Result-Truncated'],
+            $configuredExposedHeaders
+        )));
 
         // Max age and credentials
         $this->maxAge = isset($corsConfig['max_age']) ? (int)$corsConfig['max_age'] : 86400;
@@ -126,8 +133,8 @@ class CorsMiddleware implements MiddlewareInterface
                 $response = $response->withHeader('Access-Control-Allow-Credentials', 'true');
             }
 
-            if (!empty($this->allowedHeaders)) {
-                $response = $response->withHeader('Access-Control-Expose-Headers', implode(', ', $this->allowedHeaders));
+            if (!empty($this->exposedHeaders)) {
+                $response = $response->withHeader('Access-Control-Expose-Headers', implode(', ', $this->exposedHeaders));
             }
         }
 
@@ -173,8 +180,8 @@ class CorsMiddleware implements MiddlewareInterface
             $response = $response->withHeader('Access-Control-Allow-Credentials', 'true');
         }
 
-        if (!empty($this->allowedHeaders)) {
-            $response = $response->withHeader('Access-Control-Expose-Headers', implode(', ', $this->allowedHeaders));
+        if (!empty($this->exposedHeaders)) {
+            $response = $response->withHeader('Access-Control-Expose-Headers', implode(', ', $this->exposedHeaders));
         }
 
         if ($response->hasHeader('Vary')) {

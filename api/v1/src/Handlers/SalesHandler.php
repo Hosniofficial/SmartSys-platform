@@ -216,6 +216,52 @@ class SalesHandler extends BaseHandler
 
             $sortCol = $allowedSort[$sort] ?? 's.created_at';
 
+            $cursorMode = isset($qp['cursor']) && (string) $qp['cursor'] === '1';
+            $cursorDirection = strtolower((string) ($qp['cursor_direction'] ?? 'next'));
+            $cursorAt = isset($qp['cursor_at']) ? trim((string) $qp['cursor_at']) : null;
+            $rawCursorId = $qp['cursor_id'] ?? null;
+            $cursorId = $rawCursorId === null
+                ? null
+                : filter_var($rawCursorId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            $hasCursorAnchor = $cursorAt !== null || $rawCursorId !== null;
+
+            if ($cursorMode) {
+                if (!in_array($sort, ['created_at', 'id'], true)) {
+                    return $this->errorResponse($response, 'Cursor pagination supports created_at or id sorting.', 400);
+                }
+                if (!in_array($cursorDirection, ['next', 'previous'], true)) {
+                    return $this->errorResponse($response, 'Invalid cursor direction.', 400);
+                }
+                if ($hasCursorAnchor && ($cursorId === false || $cursorId === null)) {
+                    return $this->errorResponse($response, 'Invalid sales cursor.', 400);
+                }
+                if (
+                    $sort === 'created_at'
+                    && $hasCursorAnchor
+                    && ($cursorAt === null || !preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?$/D', $cursorAt))
+                ) {
+                    return $this->errorResponse($response, 'Invalid sales cursor date.', 400);
+                }
+                if ($cursorDirection === 'previous' && !$hasCursorAnchor) {
+                    return $this->errorResponse($response, 'A cursor is required for previous-page navigation.', 400);
+                }
+
+                if ($hasCursorAnchor) {
+                    $comparison = (
+                        ($cursorDirection === 'next' && $order === 'ASC')
+                        || ($cursorDirection === 'previous' && $order === 'DESC')
+                    ) ? '>' : '<';
+
+                    if ($sort === 'id') {
+                        $where[] = "s.id {$comparison} ?";
+                        $params[] = (int) $cursorId;
+                    } else {
+                        $where[] = "(s.created_at {$comparison} ? OR (s.created_at = ? AND s.id {$comparison} ?))";
+                        array_push($params, $cursorAt, $cursorAt, (int) $cursorId);
+                    }
+                }
+            }
+
             $from = "
                 FROM sales s
                 LEFT JOIN customers c ON s.customer_id = c.id AND c.tenant_id = s.tenant_id
@@ -224,9 +270,21 @@ class SalesHandler extends BaseHandler
 
             $whereSql = " WHERE " . implode(' AND ', $where) . " ";
 
-            $stmt = $this->db->prepare("SELECT COUNT(*)" . $from . $whereSql);
-            $stmt->execute($params);
-            $total = (int) $stmt->fetchColumn();
+            $total = null;
+            if (!$cursorMode) {
+                $stmt = $this->db->prepare("SELECT COUNT(*)" . $from . $whereSql);
+                $stmt->execute($params);
+                $total = (int) $stmt->fetchColumn();
+            }
+
+            $queryOrder = $cursorMode && $cursorDirection === 'previous'
+                ? ($order === 'ASC' ? 'DESC' : 'ASC')
+                : $order;
+            $orderBy = $cursorMode && $sort === 'created_at'
+                ? "s.created_at {$queryOrder}, s.id {$queryOrder}"
+                : "{$sortCol} {$queryOrder}";
+            $queryLimit = $cursorMode ? (int) $perPage + 1 : (int) $perPage;
+            $queryOffset = $cursorMode ? '' : " OFFSET {$offset}";
 
             $stmt = $this->db->prepare(
                 "SELECT s.*,
@@ -258,11 +316,51 @@ class SalesHandler extends BaseHandler
                          WHERE r.sale_id = s.id AND r.tenant_id = s.tenant_id
                            AND r.return_type = 'sale') AS return_ids
                  " . $from . $whereSql . "
-                 ORDER BY {$sortCol} {$order}
-                 LIMIT {$perPage} OFFSET {$offset}"
+                 ORDER BY {$orderBy}
+                 LIMIT {$queryLimit}{$queryOffset}"
             );
             $stmt->execute($params);
             $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            $cursorHasExtra = false;
+            if ($cursorMode && count($rows) > $perPage) {
+                array_pop($rows);
+                $cursorHasExtra = true;
+            }
+            if ($cursorMode && $cursorDirection === 'previous') {
+                $rows = array_reverse($rows);
+            }
+
+            $cursorMeta = null;
+            if ($cursorMode) {
+                $firstRow = $rows[0] ?? null;
+                $lastRow = $rows ? $rows[count($rows) - 1] : null;
+                $hasNext = $cursorDirection === 'previous'
+                    ? $hasCursorAnchor
+                    : $cursorHasExtra;
+                $hasPrevious = $cursorDirection === 'previous'
+                    ? $cursorHasExtra
+                    : $hasCursorAnchor;
+                $toCursor = static function (?array $row): ?array {
+                    if ($row === null) {
+                        return null;
+                    }
+
+                    return [
+                        'at' => (string) ($row['created_at'] ?? ''),
+                        'id' => (int) $row['id'],
+                    ];
+                };
+                $cursorMeta = [
+                    'mode' => 'cursor',
+                    'page' => $page,
+                    'per_page' => $perPage,
+                    'has_next' => $hasNext,
+                    'has_previous' => $hasPrevious,
+                    'next_cursor' => $hasNext ? $toCursor($lastRow) : null,
+                    'previous_cursor' => $hasPrevious ? $toCursor($firstRow) : null,
+                ];
+            }
+
             $items = [];
             foreach ($rows as $row) {
                 $grandTotal    = round((float)($row['net_total_amount'] ?? 0) + (float)($row['tax_amount'] ?? 0), 2);
@@ -295,7 +393,9 @@ class SalesHandler extends BaseHandler
             }
 
             $summary = null;
-            $includeTotals = isset($qp['include_totals']) && (string) $qp['include_totals'] !== '0';
+            $includeTotals = !$cursorMode
+                && isset($qp['include_totals'])
+                && (string) $qp['include_totals'] !== '0';
 
             if ($includeTotals) {
                 $stmt = $this->db->prepare(
@@ -323,12 +423,18 @@ class SalesHandler extends BaseHandler
                 ];
             }
 
-            return $this->successResponse($response, [
+            $responseData = [
                 'items'      => $items,
-                'total'      => $total,
                 'summary'    => $summary,
-                'pagination' => PaginationHelper::buildMeta($total, $page, $perPage),
-            ], 200);
+            ];
+            if ($cursorMode) {
+                $responseData['pagination'] = $cursorMeta;
+            } else {
+                $responseData['total'] = $total;
+                $responseData['pagination'] = PaginationHelper::buildMeta((int) $total, $page, $perPage);
+            }
+
+            return $this->successResponse($response, $responseData, 200);
         } catch (\DomainException $e) {
             return $this->errorResponse($response, $e->getMessage(), (int) $e->getCode() ?: 403);
         } catch (\Throwable $e) {

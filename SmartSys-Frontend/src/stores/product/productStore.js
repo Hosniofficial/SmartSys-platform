@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import productsService from '@/services/products';
 import inventoryService from '@/services/inventory';
+import { useUiStore } from '@/stores/ui/uiStore';
 
 const nowMs = () => Date.now();
 
@@ -19,6 +20,8 @@ export const useProductStore = defineStore('product', () => {
   const products          = ref({});
   const productsFetchedAt = ref({});
   const productsInFlight  = ref({});
+  const productsTruncated = ref({});
+  const truncationWarningShown = ref({});
 
   const searchCache          = ref({});
   const searchCacheFetchedAt = ref({});
@@ -46,6 +49,7 @@ export const useProductStore = defineStore('product', () => {
         return {
           status: 'success',
           data: cached,
+          truncated: Boolean(productsTruncated.value[cacheKey]),
           message: null
         };
       }
@@ -54,7 +58,8 @@ export const useProductStore = defineStore('product', () => {
         const result = await productsInFlight.value[cacheKey];
         return {
           status: 'success',
-          data: result,
+          data: result.products,
+          truncated: result.truncated,
           message: null
         };
       }
@@ -67,10 +72,14 @@ export const useProductStore = defineStore('product', () => {
           const response    = await productsService.list(params);
           const list        = response?.data?.data || [];
           const newProducts = Array.isArray(list) ? list : (list?.items || []);
+          const responseTruncated = response?.headers?.get?.('x-result-truncated')
+            ?? response?.headers?.['x-result-truncated'];
+          const truncated = String(responseTruncated || '').toLowerCase() === 'true';
 
           products.value[cacheKey]          = newProducts;
           productsFetchedAt.value[cacheKey] = nowMs();
-          return newProducts;
+          productsTruncated.value[cacheKey] = truncated;
+          return { products: newProducts, truncated };
         } finally {
           if (productsInFlight.value?.[cacheKey])
             delete productsInFlight.value[cacheKey];
@@ -80,10 +89,19 @@ export const useProductStore = defineStore('product', () => {
       if (!productsInFlight.value) productsInFlight.value = {};
       productsInFlight.value[cacheKey] = promise;
       const result = await promise;
+      if (result.truncated && !truncationWarningShown.value[cacheKey]) {
+        truncationWarningShown.value[cacheKey] = true;
+        useUiStore().addToast(
+          'قائمة المنتجات كبيرة وتم تحميل جزء منها فقط؛ قد لا تظهر كل الأصناف في هذه الشاشة. استخدم البحث المخصص إن توفر.',
+          'warning',
+          6000
+        );
+      }
       
       return {
         status: 'success',
-        data: result,
+        data: result.products,
+        truncated: result.truncated,
         message: null
       };
     } catch (error) {
@@ -447,6 +465,8 @@ export const useProductStore = defineStore('product', () => {
     products.value          = {};
     productsFetchedAt.value = {};
     productsInFlight.value  = {};
+    productsTruncated.value = {};
+    truncationWarningShown.value = {};
     searchCache.value          = {};
     searchCacheFetchedAt.value = {};
     inventoryCache.value          = {};
@@ -486,10 +506,14 @@ export const useProductStore = defineStore('product', () => {
     // امسح products list للفرع الخاص
     delete products.value[bid];
     delete productsFetchedAt.value[bid];
+    delete productsTruncated.value[bid];
+    delete truncationWarningShown.value[bid];
 
     // امسح 'all' branches cache
     delete products.value['all'];
     delete productsFetchedAt.value['all'];
+    delete productsTruncated.value['all'];
+    delete truncationWarningShown.value['all'];
 
     // امسح search cache (جميع searches متعلقة بالفرع ده)
     Object.keys(searchCache.value).forEach(key => {
@@ -524,6 +548,7 @@ export const useProductStore = defineStore('product', () => {
   return {
     // State
     products,
+    productsTruncated,
 
     // Read Actions
     fetchProducts,
