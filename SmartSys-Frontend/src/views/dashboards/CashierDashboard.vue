@@ -403,7 +403,6 @@ import { Filler } from 'chart.js';
 import { localDateRangeToUTC, getLocalDateISO } from '@/utils';
 import { formatTimeUsingNativeLocale } from '@/utils/formatters/date';
 import { compactNumberFormatArEG, formatNumberEnUS } from '@/utils/formatters/numbers';
-import { useBranchIsolation } from '@/composables/useBranchIsolation';
 import { useRequiredBranch } from '@/composables/useRequiredBranch';
 
 Chart.register(Filler);
@@ -415,9 +414,8 @@ const { formatCurrencyLocale, fetchCurrencySettings } = useCompanyCurrency();
 const authStore = useAuthStore();
 const branchStore = useBranchStore();
 const terminalStore = useTerminalStore();
-const branchIsolation = useBranchIsolation();
 const { ensureBranchSelected, setRequiredBranch } = useRequiredBranch();
-const canSelectBranches = branchIsolation.isExempt;
+const canSelectBranches = computed(() => authStore.isAdmin);
 const sessionStore = useSessionStore();
 const shiftStore = useShiftStore();
 const analyticsStore = useAnalyticsStore();
@@ -428,9 +426,9 @@ const currentDate = ref('');
 const branches = computed(() => branchStore.branches);
 
 const effectiveBranchId = computed(() => {
-  return canSelectBranches.value
-    ? branchStore.selectedBranchId  // للأدمن: الفرع المختار من القائمة العلوية
-    : branchIsolation.currentBranchId.value;  // للكاشير: فرعه الثابت
+  return authStore.isAdmin
+    ? branchStore.selectedBranchId
+    : authStore.user?.branchId ?? null;
 });
 
 const terminals = computed(() => {
@@ -1056,8 +1054,8 @@ const triggerOpenSession = async () => {
         return;
       }
     } else {
-      // ✅ للكاشيرين، استخدم currentBranchId (آمن)
-      targetBranchId = branchIsolation.currentBranchId.value;
+      // الموظفون غير الإداريين مقيدون بالفرع المعيّن لحسابهم.
+      targetBranchId = effectiveBranchId.value;
       if (!targetBranchId) {
         showToast('لم يتم تعيين فرع لحسابك', 'error');
         return;
@@ -1115,8 +1113,8 @@ const confirmOpenSession = async () => {
         return;
       }
     } else {
-      // ✅ للكاشيرين، استخدم currentBranchId (آمن)
-      wid = branchIsolation.currentBranchId.value;
+      // الموظفون غير الإداريين مقيدون بالفرع المعيّن لحسابهم.
+      wid = effectiveBranchId.value;
       if (!wid) {
         showToast('لم يتم تعيين فرع لحسابك', 'error');
         isOpeningSession.value = false;

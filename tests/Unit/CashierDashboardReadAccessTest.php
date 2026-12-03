@@ -80,6 +80,36 @@ final class CashierDashboardReadAccessTest extends TestCase
         self::assertSame(403, $response->getStatusCode());
     }
 
+    public function testBranchManagerCanReadAssignedBranchButNotAnotherBranch(): void
+    {
+        $db = $this->terminalDatabase();
+        $db->exec("INSERT INTO users (id, tenant_id, branch_id) VALUES (11, 7, 3)");
+        $db->exec("INSERT INTO terminals (id, tenant_id, branch_id, code, name, status) VALUES
+            (1, 7, 3, 'A', 'Assigned Branch', 'active'),
+            (2, 7, 4, 'B', 'Other Branch', 'active')");
+
+        $handler = new TerminalsHandler($db);
+        $responseFactory = new ResponseFactory();
+        $user = ['id' => 11, 'tenant_id' => 7, 'role' => 'manager'];
+
+        $assignedRequest = (new ServerRequestFactory())
+            ->createServerRequest('GET', '/api/v1/terminals')
+            ->withAttribute('tenant_id', 7)
+            ->withAttribute('user', $user)
+            ->withQueryParams(['branchId' => '3', 'status' => 'active']);
+        $assignedResponse = $handler->list($assignedRequest, $responseFactory->createResponse());
+
+        $otherBranchRequest = (new ServerRequestFactory())
+            ->createServerRequest('GET', '/api/v1/terminals')
+            ->withAttribute('tenant_id', 7)
+            ->withAttribute('user', $user)
+            ->withQueryParams(['branchId' => '4', 'status' => 'active']);
+        $otherBranchResponse = $handler->list($otherBranchRequest, $responseFactory->createResponse());
+
+        self::assertSame(200, $assignedResponse->getStatusCode());
+        self::assertSame(403, $otherBranchResponse->getStatusCode());
+    }
+
     private function terminalDatabase(): PDO
     {
         $db = new PDO('sqlite::memory:');
