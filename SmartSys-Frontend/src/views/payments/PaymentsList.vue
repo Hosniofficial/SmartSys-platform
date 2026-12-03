@@ -525,10 +525,12 @@ function prevPage() { if (page.value > 1) { page.value -= 1; load(); } }
 const cleanup = ref(() => {});
 
 onMounted(async () => {
-  try {
-    await branchStore.fetchBranches();
-  } catch (e) {
-    console.error('[PaymentsList] Failed to load branches', e);
+  if (branchIsolation.isExempt.value) {
+    try {
+      await branchStore.fetchBranches();
+    } catch (e) {
+      console.error('[PaymentsList] Failed to load branches', e);
+    }
   }
 
   // Use bootstrap API to fetch all required data in a single request
