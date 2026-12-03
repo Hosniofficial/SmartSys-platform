@@ -74,6 +74,35 @@ export function useCompanyCurrency() {
     }
   }
 
+  async function fetchCurrencySettings() {
+    loading.value = true;
+    error.value = null;
+
+    try {
+      const response = await settingsService.getCurrency();
+      const currencySettings = response?.data?.data || {};
+      const parsedSettings = {
+        'company.currency_code': currencySettings['company.currency_code'] || 'EGP',
+        'company.currency_symbol': currencySettings['company.currency_symbol'] || '',
+      };
+
+      settings.value = parsedSettings;
+      return parsedSettings;
+    } catch (err) {
+      console.error('Failed to fetch company currency:', err);
+      error.value = err.message || 'Failed to fetch currency';
+
+      const defaults = {
+        'company.currency_code': 'EGP',
+        'company.currency_symbol': 'ج.م',
+      };
+      settings.value = defaults;
+      return defaults;
+    } finally {
+      loading.value = false;
+    }
+  }
+
   /**
    * Get the company currency code (e.g., 'EGP', 'USD', 'SAR')
    */
@@ -182,6 +211,7 @@ export function useCompanyCurrency() {
     currencySymbol,
     currencyName,
     fetchSettings,
+    fetchCurrencySettings,
     formatCurrency,
     formatCurrencyLocale,
     clearCache,

@@ -393,7 +393,6 @@ import { useCompanyCurrency } from '@/composables/useCompanyCurrency';
 import { useAuthStore } from '@/stores/auth/authStore';
 import { useBranchStore } from '@/stores/branch/branchStore';
 import { useTerminalStore } from '@/stores/terminal/terminalStore';
-import { usePaymentStore } from '@/stores/payment/paymentStore';
 import { useSessionStore } from '@/stores/session/sessionStore';
 import { useShiftStore } from '@/stores/shift/shiftStore';
 import { useAnalyticsStore } from '@/stores/analytics/analyticsStore';
@@ -412,14 +411,13 @@ Chart.register(Filler);
 // Composables
 const router = useRouter();
 const { showToast } = useToast();
-const { formatCurrencyLocale, fetchSettings } = useCompanyCurrency();
+const { formatCurrencyLocale, fetchCurrencySettings } = useCompanyCurrency();
 const authStore = useAuthStore();
 const branchStore = useBranchStore();
 const terminalStore = useTerminalStore();
 const branchIsolation = useBranchIsolation();
 const { ensureBranchSelected, setRequiredBranch } = useRequiredBranch();
 const canSelectBranches = branchIsolation.isExempt;
-const paymentStore = usePaymentStore();
 const sessionStore = useSessionStore();
 const shiftStore = useShiftStore();
 const analyticsStore = useAnalyticsStore();
@@ -451,7 +449,6 @@ const terminals = computed(() => {
 });
 
 const selectedTerminalId = ref(null);
-const paymentMethods = computed(() => paymentStore.paymentMethods);
 const activeSessionId = ref(null);
 const openSessionModal = ref(false);
 const isOpeningSession = ref(false);
@@ -1236,14 +1233,6 @@ const handleActivityClick = (activity) => {
 
 const handleRefresh = () => fetchDashboardData();
 
-const loadPaymentMethods = async () => {
-  try {
-    await paymentStore.fetchPaymentMethods();
-  } catch (e) {
-    console.error('Failed to load payment methods for dashboard', e);
-  }
-};
-
 const ensureCashierSession = async () => {
   try {
     const user = getUser();
@@ -1287,7 +1276,7 @@ onMounted(async () => {
   const stored = localStorage.getItem('user');
   if (stored) { try { const u = JSON.parse(stored); cashierName.value = u.name || u.username || 'مستخدم'; } catch {} }
 
-  await fetchSettings();
+  await fetchCurrencySettings();
 
   if (canSelectBranches.value) {
     try {
@@ -1318,7 +1307,6 @@ onMounted(async () => {
     currentShift.value = null;
   }
 
-  await loadPaymentMethods();
   await ensureCashierSession();
   await fetchDashboardData();
 });

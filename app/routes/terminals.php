@@ -16,7 +16,10 @@ return function (RouteCollectorProxy $group, Container $container): void {
     $group->group('/terminals', function (RouteCollectorProxy $group) use ($handler, $db) {
 
         $group->get('', [$handler, 'list'])
-            ->add(PermissionMiddleware::require(Permissions::POS_TERMINAL_MANAGE, $db));
+            ->add(PermissionMiddleware::anyOf([
+                Permissions::POS_TERMINAL_MANAGE,
+                Permissions::POS_SESSION_OPEN,
+            ], $db)->orOwner());
 
         $group->post('', [$handler, 'create'])
             ->add(PermissionMiddleware::require(Permissions::POS_TERMINAL_MANAGE, $db));

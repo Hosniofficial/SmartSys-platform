@@ -123,6 +123,43 @@ class AdminSettingsHandler extends BaseHandler
         }
     }
 
+    /** Return only currency display values to authenticated tenant users. */
+    public function getCurrencySettings(Request $request, Response $response): Response
+    {
+        $userData = $request->getAttribute('user');
+        $userData = is_object($userData) ? (array) $userData : (is_array($userData) ? $userData : []);
+        if (empty($userData['id'])) {
+            return $this->errorResponse($response, 'يجب تسجيل الدخول لعرض العملة.', 401);
+        }
+
+        $tenantId = $this->extractTenantId($request);
+        if (!$tenantId) {
+            return $this->errorResponse($response, 'مطلوب معرف المستأجر (Tenant ID).', 403);
+        }
+
+        try {
+            $currencyCode = $this->settingsHandler->get('company.currency_code', null, $tenantId);
+            if (!is_string($currencyCode) || trim($currencyCode) === '') {
+                $currencyCode = $this->settingsHandler->get('company.currency', 'EGP', $tenantId);
+            }
+
+            $currencySymbol = $this->settingsHandler->get('company.currency_symbol', '', $tenantId);
+
+            return $this->successResponse($response, [
+                'company.currency_code' => (string) $currencyCode,
+                'company.currency_symbol' => (string) $currencySymbol,
+            ], 200);
+        } catch (Throwable $e) {
+            $this->logger->error('Failed to retrieve currency display settings', [
+                'message' => $e->getMessage(),
+                'tenant_id' => $tenantId,
+                'user_id' => $userData['id'],
+            ]);
+
+            return $this->errorResponse($response, 'فشل في جلب إعدادات العملة', 500);
+        }
+    }
+
     /** Return effective print settings for an authenticated user's tenant branch. */
     public function getBranchPrintSettings(Request $request, Response $response): Response
     {

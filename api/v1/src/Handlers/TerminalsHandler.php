@@ -36,8 +36,32 @@ class TerminalsHandler extends BaseHandler
             }
 
             $q = $request->getQueryParams();
-            $branchId = $q['branch_id'] ?? null;
+            $branchId = $q['branch_id'] ?? $q['branchId'] ?? null;
             $status = $q['status'] ?? 'active';
+            $user = $request->getAttribute('user');
+            $user = is_object($user) ? (array) $user : (is_array($user) ? $user : []);
+
+            if (!SuperAdminHelper::isAdminOrAbove($user)) {
+                if (empty($user['id'])) {
+                    return $this->errorResponse($response, 'يجب تسجيل الدخول لعرض أجهزة نقطة البيع.', 401);
+                }
+
+                $assignment = $this->db->prepare(
+                    'SELECT branch_id FROM users WHERE id = ? AND tenant_id = ? LIMIT 1'
+                );
+                $assignment->execute([(int) $user['id'], $tenantId]);
+                $assignedBranchId = $assignment->fetchColumn();
+
+                if ($assignedBranchId === false || $assignedBranchId === null || (int) $assignedBranchId <= 0) {
+                    return $this->errorResponse($response, 'لا يوجد فرع مخصص لهذا الحساب.', 403);
+                }
+
+                if ($branchId !== null && $branchId !== '' && (string) $branchId !== (string) $assignedBranchId) {
+                    return $this->errorResponse($response, 'لا يمكنك الوصول إلى أجهزة فرع غير مخصص لحسابك.', 403);
+                }
+
+                $branchId = (int) $assignedBranchId;
+            }
 
             $this->logger->info('Terminals list request', [
                 'tenant_id' => $tenantId,

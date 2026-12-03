@@ -20,6 +20,10 @@ export const settingsService = {
     })
   },
 
+  getCurrency() {
+    return apiClient.get('/settings/currency', { meta: { skipLoader: true } })
+  },
+
   getBranchPrintSettings(branchId) {
     return apiClient.get('/settings/print', { params: { branchId: branchId } });
   },

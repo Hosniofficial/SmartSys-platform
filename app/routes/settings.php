@@ -23,6 +23,9 @@ return function (RouteCollectorProxy $group, Container $container): void {
         $group->delete('/print', [$handler, 'resetBranchPrintSettings'])
             ->add(PermissionMiddleware::require(Permissions::SETTINGS_MANAGE, $db));
 
+        // Currency display values are non-sensitive and needed by the cashier UI.
+        $group->get('/currency', [$handler, 'getCurrencySettings']);
+
         // Read — requires view OR manage, OR tenant owner (for initial setup)
         $group->get('', [$handler, 'getSettings'])
             ->add(PermissionMiddleware::anyOf([
