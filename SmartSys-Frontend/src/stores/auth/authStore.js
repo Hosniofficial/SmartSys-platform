@@ -144,6 +144,7 @@ export const useAuthStore = defineStore('auth', () => {
         if (userData) {
           user.value = userData;
           localStorage.setItem('user', JSON.stringify(userData));
+          notifyAuthContextChanged(userData);
         }
         
         return newAccessToken;

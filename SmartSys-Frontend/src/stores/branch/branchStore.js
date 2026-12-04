@@ -84,6 +84,7 @@ export const useBranchStore = defineStore('branch', () => {
       syncUserScope(event.detail || null);
     });
   }
+  syncUserScope();
 
   const resolveDefaultBranchId = (list) => {
     if (!Array.isArray(list) || list.length === 0) return null;
