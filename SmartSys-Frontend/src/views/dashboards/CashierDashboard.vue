@@ -417,6 +417,9 @@ const branchStore = useBranchStore();
 const terminalStore = useTerminalStore();
 const { ensureBranchSelected, setRequiredBranch } = useRequiredBranch();
 const userPermissions = computed(() => authStore.user?.permissions || []);
+const canViewSalesAnalytics = computed(() =>
+  authStore.isAdmin || userPermissions.value.includes('report.sales')
+);
 const canOpenSession = computed(() =>
   authStore.isAdmin || userPermissions.value.includes('pos.session.open') || userPermissions.value.includes('pos.session.manage')
 );
@@ -947,14 +950,16 @@ const fetchDashboardData = async () => {
     // Top products
     try {
       const { startDate, endDate } = resolveQueryRange(today);
-      const salesResp = await analyticsStore.fetchSalesAnalytics({
-        startDate,
-        endDate,
-        sessionId: activeSessionId.value,
-        branchId: wid,
-        force: true,
-        signal: requestController.signal
-      });
+      const salesResp = canViewSalesAnalytics.value
+        ? await analyticsStore.fetchSalesAnalytics({
+          startDate,
+          endDate,
+          sessionId: activeSessionId.value,
+          branchId: wid,
+          force: true,
+          signal: requestController.signal
+        })
+        : null;
       const sData = salesResp?.data || salesResp || {};
       const hourlyRows = Array.isArray(data.hourlySales) ? data.hourlySales : [];
       const hourlyTotals = new Map(hourlyRows.map(row => [String(row.hour).slice(0, 2), Number(row.totalSales) || 0]));
