@@ -197,9 +197,9 @@ const { showToast } = useToast();
 const { breadcrumb } = useBreadcrumb();
 const branchStore = useBranchStore();
 const authStore = useAuthStore();
-const canCreateBranch = computed(() => authStore.isAdmin || authStore.isSuperAdmin || authStore.hasPermission('branch.create'));
-const canEditBranch = computed(() => authStore.isAdmin || authStore.isSuperAdmin || authStore.hasPermission('branch.edit'));
-const canDeleteBranch = computed(() => authStore.isAdmin || authStore.isSuperAdmin || authStore.hasPermission('branch.delete'));
+const canCreateBranch = computed(() => authStore.isAdmin || authStore.isSuperAdmin || authStore.user?.permissions?.includes('branch.create') === true);
+const canEditBranch = computed(() => authStore.isAdmin || authStore.isSuperAdmin || authStore.user?.permissions?.includes('branch.edit') === true);
+const canDeleteBranch = computed(() => authStore.isAdmin || authStore.isSuperAdmin || authStore.user?.permissions?.includes('branch.delete') === true);
 
 const branches = computed(() => branchStore.branches);
 

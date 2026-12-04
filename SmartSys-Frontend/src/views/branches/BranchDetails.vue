@@ -742,7 +742,7 @@ const productStore = useProductStore();
 const branchIsolation = useBranchIsolation();
 const authStore = useAuthStore();
 const canEditBranch = computed(() =>
-  authStore.isAdmin || authStore.isSuperAdmin || authStore.hasPermission('branch.edit')
+  authStore.isAdmin || authStore.isSuperAdmin || authStore.user?.permissions?.includes('branch.edit') === true
 );
 
 const branch = ref(null);
