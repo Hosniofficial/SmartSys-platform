@@ -95,6 +95,11 @@ final class BranchScopedBootstrapDataTest extends TestCase
         $db->exec("INSERT INTO cashier_sessions VALUES
             (7, 4, 1, 10, 'open', '2026-01-02 09:00:00'),
             (8, 4, 1, 11, 'open', '2026-01-02 10:00:00')");
+        $db->exec("INSERT INTO settings VALUES
+            (4, 'tax.tax_enabled', '1', '2026-01-01'),
+            (4, 'tax.tax_rate', '14', '2026-01-01'),
+            (4, 'invoice.show_tax_in_price', '0', '2026-01-01'),
+            (4, 'pos.require_approval', '1', '2026-01-01')");
 
         $request = (new ServerRequestFactory())
             ->createServerRequest('GET', '/api/v1/bootstrap/pos')
@@ -109,5 +114,9 @@ final class BranchScopedBootstrapDataTest extends TestCase
         self::assertSame('success', $body['status'] ?? null);
         self::assertSame(7, $body['data']['currentSession']['id'] ?? null);
         self::assertSame(10, $body['data']['currentSession']['cashierId'] ?? null);
+        self::assertSame('1', $body['data']['settings']['tax.tax_enabled'] ?? null);
+        self::assertSame('14', $body['data']['settings']['tax.tax_rate'] ?? null);
+        self::assertSame('0', $body['data']['settings']['invoice.show_tax_in_price'] ?? null);
+        self::assertSame('1', $body['data']['settings']['pos.require_approval'] ?? null);
     }
 }

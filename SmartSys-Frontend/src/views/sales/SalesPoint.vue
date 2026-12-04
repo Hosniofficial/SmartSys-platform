@@ -1036,6 +1036,7 @@ import { resolvePrintOptions } from '@/utils/printTemplates/branchPrintSettings'
 import { useCashierSessionGuard } from '@/composables/useCashierSessionGuard';
 import { useToast } from '@/composables/useToast';
 import { useCompanyCurrency } from '@/composables/useCompanyCurrency';
+import { settingsService } from '@/services/settings.js';
 import { useSessionStore } from '@/stores/session/sessionStore';
 import { useAuthStore } from '@/stores/auth/authStore';
 import { useBranchStore } from '@/stores/branch/branchStore';
@@ -1066,7 +1067,7 @@ const inventoryStore = useInventoryStore();
 const salesStore = useSalesStore();
 const bootstrapStore = useBootstrapStore();
 const { ensureOpenSession } = useCashierSessionGuard();
-const { formatCurrencyLocale, fetchSettings, currencyCode } = useCompanyCurrency();
+const { formatCurrencyLocale, fetchCurrencySettings, currencyCode } = useCompanyCurrency();
 const formatPrice = formatCurrencyLocale;
 const userChoseBranch = ref(localStorage.getItem('selectedBranchId') !== null && localStorage.getItem('selectedBranchId') !== 'all');
 
@@ -1093,7 +1094,7 @@ const sessionsMode = ref('');
 const sessionsEnforcementEnabled = ref(false);
 const settingsLoaded = ref(false);
 const sessionLimitReached = ref(false);
-const enforceForRoles = ref([]);
+const currentUserRequiresSession = ref(false);
 
 const sessionsEnabled = computed(() => sessionsEnforcementEnabled.value);
 const sessionsModeLabel = computed(() => {
@@ -1105,8 +1106,7 @@ const sessionsModeLabel = computed(() => {
   }
 });
 const enforceSessionForMe = computed(() => {
-  const rid = authStore.user?.roleId;
-  return Array.isArray(enforceForRoles.value) && enforceForRoles.value.map(n => Number(n)).includes(Number(rid));
+  return currentUserRequiresSession.value;
 });
 const currentTerminalLabel = computed(() => {
   const sid = currentSession.value?.terminalId;
@@ -1589,7 +1589,17 @@ const isExpiringSoon = (expiryDate) => {
 const formatDate = (date) => formatDateUsingNativeLocale(date, 'en-US') || '-';
 const loadAllSettings = async () => {
   try {
-    const settings = await fetchSettings();
+    const posData = await bootstrapStore.fetchPosData();
+    if (Array.isArray(posData?.branches)) branchStore.branches = posData.branches;
+
+    const [currencySettings, sessionPolicyResponse] = await Promise.all([
+      fetchCurrencySettings(),
+      settingsService.getCashSessionPolicy().catch((error) => {
+        console.error('[SalesPoint] Failed to fetch cashier session policy:', error);
+        return null;
+      }),
+    ]);
+    const settings = { ...(posData?.settings || {}), ...(currencySettings || {}) };
     
     if (settings) {
       // ✅ Tax Settings
@@ -1599,23 +1609,23 @@ const loadAllSettings = async () => {
         ? true
         : isSettingEnabled(settings['invoice.show_tax_in_price']);
       taxValue.value = taxEnabled.value ? taxRate.value : 0;
-      requireApproval.value = settings['pos.require_approval'] === '1' || settings['pos.require_approval'] === 1 || settings['pos.require_approval'] === true;
+      requireApproval.value = isSettingEnabled(settings['pos.require_approval']);
       
       // ✅ POS Session Settings
-      sessionsEnforcementEnabled.value = isSettingEnabled(settings['pos.sessions.enabled']);
+      const sessionPolicy = sessionPolicyResponse?.data?.data || {};
+      sessionsEnforcementEnabled.value = isSettingEnabled(sessionPolicy.sessionsEnabled);
       sessionsMode.value = (settings['pos.sessions.mode'] || '').toString();
-      const raw = settings['pos.sessions.enforce_for_roles'];
-      let parsed = [];
-      if (Array.isArray(raw)) parsed = raw;
-      else if (typeof raw === 'string') {
-        try { parsed = raw.trim().startsWith('[') ? JSON.parse(raw) : raw.split(',').map(x => Number(x.trim())).filter(n => !isNaN(n)); } catch {}
-      }
-      enforceForRoles.value = parsed.map(n => Number(n)).filter(n => !isNaN(n));
+      currentUserRequiresSession.value =
+        sessionPolicy.enforceForCurrentUser === true && sessionPolicy.currentUserExempt !== true;
     }
-  } catch { 
+  } catch (error) {
+    console.error('[SalesPoint] Failed to load POS bootstrap settings:', error);
     taxEnabled.value = false; 
     taxRate.value = 0; 
     taxValue.value = 0; 
+    requireApproval.value = false;
+    sessionsEnforcementEnabled.value = false;
+    currentUserRequiresSession.value = false;
   } finally {
     settingsLoaded.value = true;
   }
@@ -2541,7 +2551,7 @@ onMounted(async () => {
 
   try {
     branchStore.loadFromStorage();
-    if (!branchStore.branches || branchStore.branches.length === 0) {
+    if (canSelectBranch.value && (!branchStore.branches || branchStore.branches.length === 0)) {
       await branchStore.fetchBranches();
     }
   } catch {}

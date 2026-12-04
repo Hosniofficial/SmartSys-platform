@@ -107,6 +107,10 @@ class BootstrapHandler extends BaseHandler
 
             $settingsRepo = $this->getSettingsRepo();
             $settings = [
+                'tax.tax_enabled'              => $settingsRepo->get($tenantId, 'tax.tax_enabled',              'false'),
+                'tax.tax_rate'                 => $settingsRepo->get($tenantId, 'tax.tax_rate',                 '0'),
+                'invoice.show_tax_in_price'    => $settingsRepo->get($tenantId, 'invoice.show_tax_in_price',    'true'),
+                'pos.require_approval'         => $settingsRepo->get($tenantId, 'pos.require_approval',         'false'),
                 'sales.tax_rate'              => $settingsRepo->get($tenantId, 'sales.tax_rate',              '0'),
                 'sales.require_approval'      => $settingsRepo->get($tenantId, 'sales.require_approval',      'false'),
                 'pos.sessions.enabled'        => $settingsRepo->get($tenantId, 'pos.sessions.enabled',        'false'),
