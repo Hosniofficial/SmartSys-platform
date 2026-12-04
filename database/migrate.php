@@ -94,6 +94,7 @@ $migrations = [
     '051_reconcile_email_token_and_notification_json_constraints',
     '052_create_purchase_item_serials',
     '053_add_scalability_indexes',
+    '054_grant_finance_voucher_reference_read_permissions',
 ];
 
 // معالجة الأوامر

@@ -306,10 +306,11 @@ import { useBreadcrumb } from '@/composables/useBreadcrumb';
 import { useSessionStore } from '@/stores/session/sessionStore';
 import { useProductStore } from '@/stores/product/productStore';
 import { useCostCenterStore } from '@/stores/costCenter/costCenterStore';
+import { settingsService } from '@/services/settings';
 import VoucherFormModal from '@/components/VoucherForm.vue';
 import LoadingButton from '@/components/ui/LoadingButton.vue';
 import BaseSkeleton from '@/components/ui/BaseSkeleton.vue';
-import { getLocalDateISO, isSettingEnabled } from '@/utils';
+import { getLocalDateISO } from '@/utils';
 import PageHeader from '@/components/PageHeader.vue';
 import PaginationControls from '@/components/ui/PaginationControls.vue';
 
@@ -352,7 +353,7 @@ const sessionStore = useSessionStore();
 const productStore = useProductStore();
 const costCenterStore = useCostCenterStore();
 const { isExempt, ensureLoaded: ensureExemptionLoaded } = useSessionExemption();
-const { formatCurrencyLocale, fetchSettings, currencySymbol, currencyCode } = useCompanyCurrency();
+const { formatCurrencyLocale, fetchCurrencySettings, currencySymbol, currencyCode } = useCompanyCurrency();
 const {
   page: currentPage, perPage: pageSize, totalCount, dateFrom, dateTo, dateFromRef, dateToRef,
   selectedBranch, branchId, handleBranchChange, previousPage, nextPage, loadFromLocalStorage
@@ -541,9 +542,11 @@ const isCashPayment = (pmId) => {
 };
 const ensureCashierSessionForCash = async (payload) => {
   if (!(Number(payload.amount) > 0 && isCashPayment(payload.paymentMethodId))) return true;
-  const settings = await fetchSettings(true);
-  const sessionsEnabled = isSettingEnabled(settings?.['pos.sessions.enabled']);
-  if (!sessionsEnabled || isExempt.value) return true;
+  const { data } = await settingsService.getCashSessionPolicy();
+  if (data?.status !== 'success' || !data.data) {
+    throw new Error(data?.message || 'تعذر تحميل سياسة جلسات الكاشير.');
+  }
+  if (!data.data.sessionsEnabled || data.data.currentUserExempt || isExempt.value) return true;
   try {
     const { deviceId: device_id } = getDeviceIdentity();
     const result = await sessionStore.getCurrentSession(payload.branchId || undefined, undefined, device_id);
@@ -725,7 +728,7 @@ watch(() => route.query.id, (id) => {
   voucherDetailsRequestId++;
 });
 onMounted(async () => {
-  await Promise.all([branchStore.initialize(), ensureExemptionLoaded(), fetchSettings()]);
+  await Promise.all([branchStore.initialize(), ensureExemptionLoaded(), fetchCurrencySettings()]);
   loadFromLocalStorage();
   if (!canSelectBranch.value && authStore.user?.branchId) branchStore.setSelectedBranch(authStore.user.branchId);
   await fetchLists();

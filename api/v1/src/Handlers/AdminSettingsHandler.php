@@ -160,6 +160,40 @@ class AdminSettingsHandler extends BaseHandler
         }
     }
 
+    /** Return only the effective cashier-session policy for the authenticated user. */
+    public function getCashSessionPolicy(Request $request, Response $response): Response
+    {
+        $userData = $request->getAttribute('user');
+        $userData = is_object($userData) ? (array) $userData : (is_array($userData) ? $userData : []);
+        if (empty($userData['id'])) {
+            return $this->errorResponse($response, 'يجب تسجيل الدخول لعرض سياسة جلسات الكاشير.', 401);
+        }
+
+        $request = $request->withAttribute('user', $userData);
+        $tenantId = $this->extractTenantId($request);
+        if (!$tenantId) {
+            return $this->errorResponse($response, 'مطلوب معرف المستأجر (Tenant ID).', 403);
+        }
+
+        $roleId = (int) ($userData['role_id'] ?? $userData['roleId'] ?? 0);
+        $enforcedRoles = $this->getSetting($tenantId, 'pos.sessions.enforce_for_roles') ?? '';
+        $parsedRoles = json_decode($enforcedRoles, true);
+        if (!is_array($parsedRoles)) {
+            $parsedRoles = array_filter(array_map('trim', explode(',', $enforcedRoles)), 'strlen');
+        }
+        $enforceForCurrentUser = $roleId > 0 && in_array(
+            $roleId,
+            array_map('intval', $parsedRoles),
+            true
+        );
+
+        return $this->successResponse($response, [
+            'sessionsEnabled' => $this->isSessionsEnabled($tenantId),
+            'enforceForCurrentUser' => $enforceForCurrentUser,
+            'currentUserExempt' => $this->isCashierSessionExempt($request),
+        ]);
+    }
+
     /** Return effective print settings for an authenticated user's tenant branch. */
     public function getBranchPrintSettings(Request $request, Response $response): Response
     {

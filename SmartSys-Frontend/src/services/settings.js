@@ -24,6 +24,10 @@ export const settingsService = {
     return apiClient.get('/settings/currency', { meta: { skipLoader: true } })
   },
 
+  getCashSessionPolicy() {
+    return apiClient.get('/settings/cash-session-policy', { meta: { skipLoader: true } })
+  },
+
   getBranchPrintSettings(branchId) {
     return apiClient.get('/settings/print', { params: { branchId: branchId } });
   },

@@ -1,8 +1,8 @@
-import { ref, computed } from 'vue';
+import { ref } from 'vue';
 import { SessionsService } from '@/services/sessions';
 import { useAuthStore } from '@/stores/auth/authStore';
 import { settingsService } from '@/services/settings';
-import { getDeviceIdentity, isSettingEnabled } from '@/utils';
+import { getDeviceIdentity } from '@/utils';
 import AlertService from '@/services/AlertService';
 
 /**
@@ -19,36 +19,23 @@ export function useCashierSessionGuard() {
   const error = ref(null);
   const authStore = useAuthStore();
   const sessionsEnabled = ref(false);
-  const enforceForRoles = ref([]); // array of role_ids that must work within sessions
-  const enforceSessionForMe = computed(() => {
-    const rid = authStore?.user?.roleId;
-    return Array.isArray(enforceForRoles.value) && enforceForRoles.value.map(n=>Number(n)).includes(Number(rid));
-  });
+  const enforceSessionForMe = ref(false);
+  let policyLoaded = false;
 
   const loadSettingsOnce = (() => {
     let done = false;
     return async () => {
       if (done) return;
       try {
-        const { data } = await settingsService.getSettings({ skipLoader: true });
-        if (data && data.status === 'success') {
-          const s = data.data || {};
-          sessionsEnabled.value = isSettingEnabled(s['pos.sessions.enabled']);
-          const raw = s['pos.sessions.enforce_for_roles'];
-          let parsed = [];
-          if (Array.isArray(raw)) parsed = raw;
-          else if (typeof raw === 'string') {
-            const t = raw.trim();
-            try {
-              if (t.startsWith('[')) parsed = JSON.parse(t);
-              else if (t.length) parsed = t.split(',').map(x => Number(String(x).trim())).filter(n => !isNaN(n));
-            } catch (_) { /* ignore */ }
-          }
-          enforceForRoles.value = (parsed || []).map(n => Number(n)).filter(n => !isNaN(n));
+        const { data } = await settingsService.getCashSessionPolicy();
+        if (data?.status !== 'success' || !data.data) {
+          throw new Error(data?.message || 'تعذر تحميل سياسة جلسات الكاشير.');
         }
-      } catch (_) {
-        sessionsEnabled.value = false;
-        enforceForRoles.value = [];
+        sessionsEnabled.value = Boolean(data.data.sessionsEnabled);
+        enforceSessionForMe.value = Boolean(data.data.enforceForCurrentUser);
+        policyLoaded = true;
+      } catch (e) {
+        error.value = e?.response?.data?.message || e?.message || 'تعذر تحميل سياسة جلسات الكاشير.';
       } finally {
         done = true;
       }
@@ -66,6 +53,10 @@ export function useCashierSessionGuard() {
   ) => {
     error.value = null;
     await loadSettingsOnce();
+    if (!policyLoaded) {
+      error.value = error.value || 'تعذر تحميل سياسة جلسات الكاشير.';
+      return false;
+    }
     if (!sessionsEnabled.value) return true;
     const cashierId = authStore?.user?.id || null;
     if (!branchId && enforceSessionForMe.value) {
@@ -160,22 +151,11 @@ export function useSessionExemption() {
           done = true;
           return;
         }
-        const { data } = await settingsService.getSettings({ skipLoader: true });
-        const s = (data && data.status === 'success') ? (data.data || {}) : {};
-        const usersCsv = String(s['cashierSessionExemptUsers'] || '').trim();
-        const rolesCsv = String(s['cashierSessionExemptRoles'] || '').trim();
-        const uid = Number(authStore?.user?.id || 0);
-        const role = String(authStore?.user?.role || '').toLowerCase();
-        let ok = false;
-        if (usersCsv) {
-          const ids = usersCsv.split(',').map(x => Number(String(x).trim())).filter(n => !isNaN(n));
-          if (ids.includes(uid)) ok = true;
+        const { data } = await settingsService.getCashSessionPolicy();
+        if (data?.status !== 'success' || !data.data) {
+          throw new Error(data?.message || 'تعذر تحميل سياسة جلسات الكاشير.');
         }
-        if (!ok && rolesCsv) {
-          const allowed = rolesCsv.split(',').map(x => String(x || '').toLowerCase().trim()).filter(Boolean);
-          if (allowed.includes(role)) ok = true;
-        }
-        isExempt.value = !!ok;
+        isExempt.value = Boolean(data.data.currentUserExempt);
       } catch (e) {
         error.value = e?.message || 'فشل تحميل إعدادات الإعفاء';
         isExempt.value = false;

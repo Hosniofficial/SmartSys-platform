@@ -41,6 +41,41 @@ final class CashierDashboardReadAccessTest extends TestCase
         ], $body['data']);
     }
 
+    public function testCashSessionPolicyReturnsOnlyTheCurrentUsersEffectivePolicy(): void
+    {
+        $db = new PDO('sqlite::memory:');
+        $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $db->exec('CREATE TABLE settings (
+            tenant_id INTEGER NULL,
+            key_name TEXT NOT NULL,
+            value TEXT NULL,
+            updated_at TEXT NULL
+        )');
+        $insert = $db->prepare(
+            'INSERT INTO settings (tenant_id, key_name, value, updated_at) VALUES (?, ?, ?, ?)'
+        );
+        $insert->execute([7, 'pos.sessions.enabled', '1', '2026-12-04 00:00:00']);
+        $insert->execute([7, 'pos.sessions.enforce_for_roles', '[9,12]', '2026-12-04 00:00:00']);
+        $insert->execute([7, 'cashier_session_exempt_roles', 'finance_officer', '2026-12-04 00:00:00']);
+        $insert->execute([7, 'notifications.smtp_password', 'secret', '2026-12-04 00:00:00']);
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('GET', '/api/v1/settings/cash-session-policy')
+            ->withAttribute('tenant_id', 7)
+            ->withAttribute('user', ['id' => 11, 'role_id' => 9, 'role' => 'finance_officer']);
+
+        $response = (new AdminSettingsHandler($db))
+            ->getCashSessionPolicy($request, (new ResponseFactory())->createResponse());
+        $body = json_decode((string) $response->getBody(), true);
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame([
+            'sessionsEnabled' => true,
+            'enforceForCurrentUser' => true,
+            'currentUserExempt' => true,
+        ], $body['data']);
+    }
+
     public function testCashierCanReadOnlyAssignedBranchTerminalsUsingCamelCaseBranchId(): void
     {
         $db = $this->terminalDatabase();

@@ -26,6 +26,9 @@ return function (RouteCollectorProxy $group, Container $container): void {
         // Currency display values are non-sensitive and needed by the cashier UI.
         $group->get('/currency', [$handler, 'getCurrencySettings']);
 
+        // Expose only the effective session policy to authenticated users, not general settings.
+        $group->get('/cash-session-policy', [$handler, 'getCashSessionPolicy']);
+
         // Read — requires view OR manage, OR tenant owner (for initial setup)
         $group->get('', [$handler, 'getSettings'])
             ->add(PermissionMiddleware::anyOf([
