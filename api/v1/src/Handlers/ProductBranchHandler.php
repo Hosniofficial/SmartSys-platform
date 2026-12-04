@@ -11,6 +11,7 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use App\Services\MonologHandler;
 use App\Services\InventoryOpeningBalanceService;
+use App\Utils\SuperAdminHelper;
 
 /**
  * Manages tenant-scoped product/branch GL mappings and opening balances.
@@ -719,6 +720,38 @@ class ProductBranchHandler extends BaseHandler
 
             if (!$mapping) {
                 return $this->errorResponse($response, 'الخريطة غير موجودة.', 404);
+            }
+
+            $requestUser = $request->getAttribute('user');
+            $requestUser = is_array($requestUser) ? $requestUser : null;
+            if (!SuperAdminHelper::isAdminOrAbove($requestUser)) {
+                $branchScopeIds = $request->getAttribute('branch_scope_ids');
+                $branchScopeIds = is_array($branchScopeIds)
+                    ? array_values(array_unique(array_filter(
+                        array_map('intval', $branchScopeIds),
+                        static fn (int $id): bool => $id > 0
+                    )))
+                    : [];
+                $requestedBranchValue = $body['branch_id']
+                    ?? $body['branchId']
+                    ?? ($requestUser['branch_id'] ?? null);
+                $requestedBranchId = is_scalar($requestedBranchValue)
+                    && ctype_digit((string) $requestedBranchValue)
+                    ? (int) $requestedBranchValue
+                    : 0;
+                if ($requestedBranchId <= 0 && count($branchScopeIds) === 1) {
+                    $requestedBranchId = $branchScopeIds[0];
+                }
+
+                $mappingBranchId = (int) ($mapping['branch_id'] ?? 0);
+                if (
+                    $mappingBranchId <= 0
+                    || !in_array($mappingBranchId, $branchScopeIds, true)
+                    || $requestedBranchId <= 0
+                    || $mappingBranchId !== $requestedBranchId
+                ) {
+                    return $this->errorResponse($response, 'لا يمكنك الوصول إلى فرع غير معيّن لحسابك.', 403);
+                }
             }
 
             $costCenterId = !empty($mapping['cost_center_id']) ? (int) $mapping['cost_center_id'] : null;

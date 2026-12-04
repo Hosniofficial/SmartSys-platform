@@ -510,7 +510,7 @@ const { ensureBranchSelected, setRequiredBranch } = useRequiredBranch();
 const { breadcrumb } = useBreadcrumb();
 const authStore = useAuthStore();
 const canCommitOpeningBalance = computed(() =>
-  authStore.isAdmin || authStore.user?.permissions?.includes('accounting.opening_balance.commit') === true
+  authStore.isSuperAdmin || authStore.user?.permissions?.includes('accounting.opening_balance.commit') === true
 );
 const canReverseOpeningBalance = computed(() => {
   const permissions = authStore.user?.permissions || [];

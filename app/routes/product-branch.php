@@ -19,7 +19,8 @@ return function (RouteCollectorProxy $group, Container $container): void {
         $group->post('/activate', [$handler, 'activateProductInBranch']);
 
         // Post opening balance with GL entries (ACTIVE_IN_BRANCH → GL_POSTED)
-        $group->post('/opening-balance/post', [$handler, 'postOpeningBalance']);
+        $group->post('/opening-balance/post', [$handler, 'postOpeningBalance'])
+            ->add(PermissionMiddleware::require(Permissions::ACCOUNTING_OPENING_BALANCE, $db));
 
         $group->get('/opening-balances', [$handler, 'getActiveOpeningBalances'])
             ->add(PermissionMiddleware::require(Permissions::INVENTORY_VIEW, $db));

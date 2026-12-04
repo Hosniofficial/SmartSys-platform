@@ -742,7 +742,7 @@ const productStore = useProductStore();
 const branchIsolation = useBranchIsolation();
 const authStore = useAuthStore();
 const canCommitOpeningBalance = computed(() =>
-  authStore.isAdmin || authStore.user?.permissions?.includes('accounting.opening_balance.commit') === true
+  authStore.isSuperAdmin || authStore.user?.permissions?.includes('accounting.opening_balance.commit') === true
 );
 const canEditBranch = computed(() =>
   authStore.isAdmin || authStore.isSuperAdmin || authStore.user?.permissions?.includes('branch.edit') === true

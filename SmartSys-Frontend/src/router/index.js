@@ -429,10 +429,7 @@ const routes = [
     path: '/opening-balance',
     name: 'OpeningBalance',
     component: () => import('../views/setup/OpeningBalance.vue'),
-    meta: { 
-      requiresAuth: true, 
-      requiresAdmin: true
-    }
+    meta: { requiresAuth: true }
   },
   {
     path: '/vouchers',
