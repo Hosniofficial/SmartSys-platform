@@ -57,6 +57,12 @@ const normalizeUserData = (userData) => {
   };
 };
 
+const notifyAuthContextChanged = (userData) => {
+  if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('smartsys:auth-context-changed', { detail: userData }));
+  }
+};
+
 // Store
 
 export const useAuthStore = defineStore('auth', () => {
@@ -279,6 +285,7 @@ export const useAuthStore = defineStore('auth', () => {
     token.value = accessToken;
 
     localStorage.setItem('user', JSON.stringify(userData));
+    notifyAuthContextChanged(userData);
 
     apiClient.defaults.headers.common['Authorization'] = `Bearer ${accessToken}`;
   }
@@ -293,6 +300,9 @@ export const useAuthStore = defineStore('auth', () => {
 
     localStorage.removeItem('user');
     localStorage.removeItem('token');
+    localStorage.removeItem('selectedBranchId');
+    localStorage.removeItem('selectedBranchUserId');
+    notifyAuthContextChanged(null);
 
     // Refresh token is expected to be in an HttpOnly cookie, not browser storage.
 

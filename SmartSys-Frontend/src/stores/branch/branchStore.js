@@ -29,6 +29,61 @@ export const useBranchStore = defineStore('branch', () => {
   let cacheTimestamp     = null;
   let ongoingFetchPromise = null;
   const CACHE_TTL_MS     = 5 * 60 * 1000; // 5 minutes
+  let activeUserId       = null;
+  let scopeGeneration    = 0;
+
+  const readStoredUser = () => {
+    try {
+      return JSON.parse(localStorage.getItem('user') || 'null');
+    } catch {
+      return null;
+    }
+  };
+
+  const syncUserScope = (user = readStoredUser()) => {
+    const userId = user?.id === null || user?.id === undefined ? null : String(user.id);
+    const storedUserId = localStorage.getItem('selectedBranchUserId');
+    const hasStoredBranch = localStorage.getItem('selectedBranchId') !== null;
+
+    if (userId !== null && userId === storedUserId && (activeUserId === null || activeUserId === userId)) {
+      activeUserId = userId;
+      return;
+    }
+
+    if (userId === null && activeUserId === null && storedUserId === null && !hasStoredBranch) {
+      return;
+    }
+
+    activeUserId = userId;
+    scopeGeneration += 1;
+    initialized = false;
+    branches.value = [];
+    selectedBranchId.value = null;
+    loading.value = false;
+    error.value = null;
+    cacheTimestamp = null;
+    ongoingFetchPromise = null;
+
+    if (userId !== null) {
+      localStorage.setItem('selectedBranchUserId', userId);
+      const branchId = Number(user.branchId ?? user.branch_id);
+      if (Number.isInteger(branchId) && branchId > 0) {
+        selectedBranchId.value = branchId;
+        localStorage.setItem('selectedBranchId', String(branchId));
+      } else {
+        localStorage.removeItem('selectedBranchId');
+      }
+    } else {
+      localStorage.removeItem('selectedBranchUserId');
+      localStorage.removeItem('selectedBranchId');
+    }
+  };
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('smartsys:auth-context-changed', (event) => {
+      syncUserScope(event.detail || null);
+    });
+  }
 
   const resolveDefaultBranchId = (list) => {
     if (!Array.isArray(list) || list.length === 0) return null;
@@ -60,6 +115,8 @@ export const useBranchStore = defineStore('branch', () => {
    * @returns {Promise<Array>} branches array
    */
   const fetchBranches = async (force = false) => {
+    syncUserScope();
+
     // ✅ Deduplication: If a fetch is already in progress, return that promise
     if (!force && ongoingFetchPromise) {
       return ongoingFetchPromise;
@@ -76,10 +133,13 @@ export const useBranchStore = defineStore('branch', () => {
     // ✅ Start new fetch
     loading.value = true;
     error.value   = null;
+    const requestGeneration = scopeGeneration;
 
     ongoingFetchPromise = (async () => {
       try {
         const response = await branchesService.list();
+        if (requestGeneration !== scopeGeneration) return branches.value;
+
         const raw      = response.data?.data ?? [];
         branches.value = Array.isArray(raw) ? raw : (raw?.items || []);
         cacheTimestamp = Date.now(); // ✅ Update cache timestamp
@@ -109,14 +169,18 @@ export const useBranchStore = defineStore('branch', () => {
 
         return branches.value;
       } catch (err) {
+        if (requestGeneration !== scopeGeneration) return branches.value;
+
         error.value    = err.response?.data?.message || err.message || 'Failed to fetch branches';
         console.error('fetchBranches failed:', err);
         branches.value = [];
         cacheTimestamp = null; // ✅ Invalidate cache on error
         return [];
       } finally {
-        loading.value = false;
-        ongoingFetchPromise = null; // ✅ Clear ongoing promise
+        if (requestGeneration === scopeGeneration) {
+          loading.value = false;
+          ongoingFetchPromise = null; // ✅ Clear ongoing promise
+        }
       }
     })();
 
@@ -156,6 +220,8 @@ export const useBranchStore = defineStore('branch', () => {
    *   branchStore.setSelectedBranch(branchId);
    */
   const setSelectedBranch = (branchId) => {
+    syncUserScope();
+
     const normalized = branchId === null || branchId === undefined || branchId === '' || branchId === 'all'
       ? null
       : Number(branchId);
@@ -189,6 +255,8 @@ export const useBranchStore = defineStore('branch', () => {
    * يحمّل الفرع المختار من localStorage عند بدء التطبيق
    */
   const loadFromStorage = () => {
+    syncUserScope();
+
     const stored = localStorage.getItem('selectedBranchId');
     if (stored === 'all') {
       selectedBranchId.value = null; // المستخدم اختار "كل الفروع" عمداً
@@ -210,6 +278,8 @@ export const useBranchStore = defineStore('branch', () => {
    * overriding the user's global 'all branches' preference.
    */
   const setTemporaryBranch = (branchId) => {
+    syncUserScope();
+
     const exists = branches.value.find(b => String(b.id) === String(branchId));
     if (exists) {
       selectedBranchId.value = exists.id;
