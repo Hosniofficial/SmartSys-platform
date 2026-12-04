@@ -85,12 +85,25 @@ final class BranchScopeMiddlewareTest extends TestCase
     {
         $handler = new BranchScopeCapturingHandler();
         $response = (new BranchScopeMiddleware($this->db))->process(
-            $this->request('/api/v1/inventory/stock', ['branch_id' => 1]),
+            $this->request('/api/v1/inventory/stock', ['branchId' => 1]),
             $handler
         );
 
         self::assertSame(403, $response->getStatusCode());
         self::assertFalse($handler->called);
+    }
+
+    public function testNormalizesCamelCaseBranchQueryForBranchScopedHandlers(): void
+    {
+        $handler = new BranchScopeCapturingHandler();
+        $response = (new BranchScopeMiddleware($this->db))->process(
+            $this->request('/api/v1/products', ['branchId' => 2]),
+            $handler
+        );
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame(2, $handler->request?->getQueryParams()['branch_id']);
+        self::assertSame([2], $handler->request?->getAttribute('branch_scope_ids'));
     }
 
     public function testDefaultsBranchScopedWritePayloadToTheAssignedBranch(): void
@@ -247,7 +260,7 @@ final class BranchScopeMiddlewareTest extends TestCase
     {
         $handler = new BranchScopeCapturingHandler();
         $response = (new BranchScopeMiddleware($this->db))->process(
-            $this->request('/api/v1/inventory/stock', ['branch_id' => 1], [
+            $this->request('/api/v1/inventory/stock', ['branchId' => 1], [
                 'id' => 10,
                 'tenant_id' => 4,
                 'role' => 'admin',
@@ -257,6 +270,7 @@ final class BranchScopeMiddlewareTest extends TestCase
 
         self::assertSame(200, $response->getStatusCode());
         self::assertTrue($handler->called);
+        self::assertSame(1, $handler->request?->getQueryParams()['branch_id']);
     }
 
     public function testManagersAreNotExemptFromSessionBranchScope(): void

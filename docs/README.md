@@ -9,6 +9,7 @@
 - [PROJECT_ARCHITECTURE.md](./PROJECT_ARCHITECTURE.md) — وصف بنية المشروع وطبقات التطبيق.
 - [AUDIT_TRAIL.md](./AUDIT_TRAIL.md) — سجل المراجعات والتنقيحات المهمة.
 - [PERMISSIONS.md](./PERMISSIONS.md) — نظرة على صلاحيات المستخدم ونطاق الوصول.
+- [تقرير الاختبارات الحية للصلاحيات 2026-12-04](./live-permissions-test-report-2026-12-04.md) — نتائج اختبار الأدوار الحية وسجلات QA المحفوظة والبنود غير المكتملة.
 - [SETTINGS_REFERENCE.md](./SETTINGS_REFERENCE.md) — إشارات الإعدادات العامة.
 - [LIQUIDITY_POLICY.md](./LIQUIDITY_POLICY.md) — سياسة السيولة والاستقرار المالي.
 - [OWNER_CONTRIBUTIONS.md](./OWNER_CONTRIBUTIONS.md) — ملاحظات المساهمة وصاحب المشروع.

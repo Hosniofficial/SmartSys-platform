@@ -64,6 +64,14 @@ final class BranchScopeMiddleware implements MiddlewareInterface
     {
         $path = $request->getUri()->getPath();
         $query = $request->getQueryParams();
+        if (
+            (!isset($query['branch_id']) || $query['branch_id'] === '')
+            && isset($query['branchId'])
+            && $query['branchId'] !== ''
+        ) {
+            $query['branch_id'] = $query['branchId'];
+            $request = $request->withQueryParams($query);
+        }
         $body = $request->getParsedBody();
         $requestedBranchIds = $this->collectBranchIds($query);
 
