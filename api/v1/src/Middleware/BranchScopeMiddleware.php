@@ -194,9 +194,9 @@ final class BranchScopeMiddleware implements MiddlewareInterface
         $stmt->execute([$userId, $tenantId]);
         $branchId = $stmt->fetchColumn();
 
-        $assignedBranchIds = $branchId !== false && $branchId !== null && (int) $branchId > 0
-            ? [(int) $branchId]
-            : [];
+        if ($branchId !== false && $branchId !== null && (int) $branchId > 0) {
+            return [(int) $branchId];
+        }
 
         $stmt = $this->db->prepare(
             'SELECT DISTINCT branch_user_permissions.branch_id
@@ -210,10 +210,7 @@ final class BranchScopeMiddleware implements MiddlewareInterface
         );
         $stmt->execute([$tenantId, $userId]);
 
-        return array_values(array_unique(array_merge(
-            $assignedBranchIds,
-            array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN) ?: [])
-        )));
+        return array_values(array_unique(array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN) ?: [])));
     }
 
     /**

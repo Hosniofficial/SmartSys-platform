@@ -214,11 +214,11 @@ final class BranchScopeMiddlewareTest extends TestCase
         self::assertFalse($writeHandler->called);
     }
 
-    public function testIncludesSecondaryAclBranchesAlongsideThePrimaryBranch(): void
+    public function testPrimaryBranchIsAuthoritativeOverSecondaryAclRows(): void
     {
         $handler = new BranchScopeCapturingHandler();
         $response = (new BranchScopeMiddleware($this->db))->process(
-            $this->request('/api/v1/inventory/stock', ['branch_id' => 7], [
+            $this->request('/api/v1/inventory/stock', ['branch_id' => 2], [
                 'id' => 13,
                 'tenant_id' => 4,
                 'role' => 'manager',
@@ -227,8 +227,20 @@ final class BranchScopeMiddlewareTest extends TestCase
         );
 
         self::assertSame(200, $response->getStatusCode());
-        self::assertSame([2, 7], $handler->request?->getAttribute('branch_scope_ids'));
-        self::assertSame(7, $handler->request?->getAttribute('user')['branch_id']);
+        self::assertSame([2], $handler->request?->getAttribute('branch_scope_ids'));
+        self::assertSame(2, $handler->request?->getAttribute('user')['branch_id']);
+
+        $secondaryHandler = new BranchScopeCapturingHandler();
+        $secondaryResponse = (new BranchScopeMiddleware($this->db))->process(
+            $this->request('/api/v1/inventory/stock', ['branch_id' => 7], [
+                'id' => 13,
+                'tenant_id' => 4,
+                'role' => 'manager',
+            ]),
+            $secondaryHandler
+        );
+        self::assertSame(403, $secondaryResponse->getStatusCode());
+        self::assertFalse($secondaryHandler->called);
     }
 
     public function testAdministratorsCanSelectAnotherBranch(): void
