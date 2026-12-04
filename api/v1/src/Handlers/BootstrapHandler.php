@@ -90,15 +90,17 @@ class BootstrapHandler extends BaseHandler
             $currentSession = null;
             if ($userBranchId) {
                 $sessionQuery = "SELECT * FROM cashier_sessions 
-                                WHERE branch_id = :branch_id 
-                                AND user_id = :user_id 
+                                WHERE tenant_id = :tenant_id
+                                AND branch_id = :branch_id
+                                AND cashier_id = :cashier_id
                                 AND status = 'open' 
                                 ORDER BY start_time DESC 
                                 LIMIT 1";
                 $sessionStmt = $this->db->prepare($sessionQuery);
                 $sessionStmt->execute([
+                    'tenant_id' => $tenantId,
                     'branch_id' => $userBranchId,
-                    'user_id' => $userId
+                    'cashier_id' => $userId
                 ]);
                 $currentSession = $sessionStmt->fetch(PDO::FETCH_ASSOC) ?: null;
             }

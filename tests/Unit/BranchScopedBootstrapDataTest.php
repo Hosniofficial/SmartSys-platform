@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Handlers\BootstrapHandler;
 use PHPUnit\Framework\TestCase;
+use Slim\Psr7\Factory\ServerRequestFactory;
+use Slim\Psr7\Response;
 
 final class BranchScopedBootstrapDataTest extends TestCase
 {
@@ -48,5 +50,64 @@ final class BranchScopedBootstrapDataTest extends TestCase
             [['id' => 10, 'name' => 'Assigned cashier']],
             $usersMethod->invoke($handler, 4, ['id', 'name'], [2])
         );
+    }
+
+    public function testPosBootstrapLoadsCurrentCashierSessionUsingCashierId(): void
+    {
+        $db = new PDO('sqlite::memory:');
+        $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $db->exec('CREATE TABLE branches (
+            id INTEGER PRIMARY KEY,
+            tenant_id INTEGER NOT NULL,
+            name TEXT NOT NULL,
+            active INTEGER NOT NULL,
+            created_at TEXT NOT NULL
+        )');
+        $db->exec('CREATE TABLE categories (
+            id INTEGER PRIMARY KEY,
+            tenant_id INTEGER NOT NULL,
+            name TEXT NOT NULL,
+            active INTEGER NOT NULL
+        )');
+        $db->exec('CREATE TABLE payment_methods (
+            id INTEGER PRIMARY KEY,
+            tenant_id INTEGER NOT NULL,
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            is_active INTEGER NOT NULL
+        )');
+        $db->exec('CREATE TABLE cashier_sessions (
+            id INTEGER PRIMARY KEY,
+            tenant_id INTEGER NOT NULL,
+            branch_id INTEGER NOT NULL,
+            cashier_id INTEGER NOT NULL,
+            status TEXT NOT NULL,
+            start_time TEXT NOT NULL
+        )');
+        $db->exec('CREATE TABLE settings (
+            tenant_id INTEGER NULL,
+            key_name TEXT NOT NULL,
+            value TEXT NULL,
+            updated_at TEXT NOT NULL
+        )');
+        $db->exec("INSERT INTO branches VALUES (1, 4, 'Assigned', 1, '2026-01-01')");
+        $db->exec("INSERT INTO payment_methods VALUES (1, 4, 'Cash', 'cash', 1)");
+        $db->exec("INSERT INTO cashier_sessions VALUES
+            (7, 4, 1, 10, 'open', '2026-01-02 09:00:00'),
+            (8, 4, 1, 11, 'open', '2026-01-02 10:00:00')");
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('GET', '/api/v1/bootstrap/pos')
+            ->withAttribute('tenant_id', 4)
+            ->withAttribute('user', ['id' => 10, 'branch_id' => 1])
+            ->withAttribute('branch_scope_ids', [1]);
+
+        $response = (new BootstrapHandler($db))->getPosData($request, new Response());
+        $body = json_decode((string) $response->getBody(), true);
+
+        self::assertSame(200, $response->getStatusCode(), (string) $response->getBody());
+        self::assertSame('success', $body['status'] ?? null);
+        self::assertSame(7, $body['data']['currentSession']['id'] ?? null);
+        self::assertSame(10, $body['data']['currentSession']['cashierId'] ?? null);
     }
 }
