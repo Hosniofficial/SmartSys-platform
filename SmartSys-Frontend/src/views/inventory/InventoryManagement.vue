@@ -169,7 +169,7 @@
 
                     <td class="px-4 py-4 text-center">
                       <button v-if="item.glStatus === 'draft'" @click="openActivateModal(item)" class="h-7 px-3 text-[10px] font-bold bg-blue-600 text-white rounded hover:bg-blue-700 transition-all">تفعيل</button>
-                      <button v-else-if="item.glStatus === 'active'" @click="openOpeningBalanceModal(item)" class="h-7 px-3 text-[10px] font-bold bg-amber-500 text-white rounded hover:bg-amber-600 transition-all whitespace-nowrap">ترحيل الرصيد الافتتاحي</button>
+                      <button v-else-if="item.glStatus === 'active' && canCommitOpeningBalance" @click="openOpeningBalanceModal(item)" class="h-7 px-3 text-[10px] font-bold bg-amber-500 text-white rounded hover:bg-amber-600 transition-all whitespace-nowrap">ترحيل الرصيد الافتتاحي</button>
                       <i v-else-if="item.glStatus === 'posted'" class="fas fa-check-double text-emerald-500 text-xs"></i>
                     </td>
                   </template>
@@ -509,6 +509,9 @@ const { showToast } = useToast();
 const { ensureBranchSelected, setRequiredBranch } = useRequiredBranch();
 const { breadcrumb } = useBreadcrumb();
 const authStore = useAuthStore();
+const canCommitOpeningBalance = computed(() =>
+  authStore.isAdmin || authStore.user?.permissions?.includes('accounting.opening_balance.commit') === true
+);
 const canReverseOpeningBalance = computed(() => {
   const permissions = authStore.user?.permissions || [];
   return authStore.isSuperAdmin
@@ -1012,6 +1015,11 @@ const openActivateModal = (item) => {
 };
 
 const openOpeningBalanceModal = (item) => {
+  if (!canCommitOpeningBalance.value) {
+    showToast('ليست لديك صلاحية ترحيل الرصيد الافتتاحي', 'error');
+    return;
+  }
+
   // Ensure a branch is selected
   if (!selectedBranch.value) {
     showToast('يرجى اختيار فرع أولاً', 'warning');
@@ -1052,6 +1060,11 @@ const activateProduct = async (productId) => {
 };
 
 const handleOpeningBalanceSubmit = async () => {
+  if (!canCommitOpeningBalance.value) {
+    showToast('ليست لديك صلاحية ترحيل الرصيد الافتتاحي', 'error');
+    return;
+  }
+
   if (isPostingOpeningBalance.value) return;
   if (!obQuantity.value || !obUnitCost.value) {
     showToast('يرجى إدخال الكمية والسعر', 'warning');

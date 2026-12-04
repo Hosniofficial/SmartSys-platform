@@ -166,6 +166,20 @@ test('branch managers can access scoped branch details and session management by
   }), false);
 });
 
+test('opening balance requires its dedicated commit permission', () => {
+  const tenantContext = { tenantId: 7, tenant_id: 7 };
+  assert.equal(checkAccessForPath('/opening-balance', {
+    ...tenantContext,
+    role: 'inventory_clerk',
+    permissions: ['inventory.adjust', 'inventory.view'],
+  }), false);
+  assert.equal(checkAccessForPath('/opening-balance', {
+    ...tenantContext,
+    role: 'finance_officer',
+    permissions: ['accounting.opening_balance.commit'],
+  }), true);
+});
+
 test('warranty requests are hidden unless the user has read permission', () => {
   const tenantUser = { tenantId: 7, tenant_id: 7 };
   const noWarrantyAccess = getMenuItems('inventory_clerk', ['inventory.view'], tenantUser);

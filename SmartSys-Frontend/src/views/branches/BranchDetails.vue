@@ -262,7 +262,7 @@
                             </button>
 
                             <button
-                              v-else-if="product.activationStatus === 'ACTIVE_IN_BRANCH'"
+                              v-else-if="product.activationStatus === 'ACTIVE_IN_BRANCH' && canCommitOpeningBalance"
                               @click="openBranchOpeningBalanceModal(product)"
                               class="h-7 px-3 text-[10px] font-bold bg-amber-500 text-white rounded hover:bg-amber-600 active:scale-95 transition-all shadow-sm flex items-center gap-1"
                             >
@@ -741,6 +741,9 @@ const branchStore = useBranchStore();
 const productStore = useProductStore();
 const branchIsolation = useBranchIsolation();
 const authStore = useAuthStore();
+const canCommitOpeningBalance = computed(() =>
+  authStore.isAdmin || authStore.user?.permissions?.includes('accounting.opening_balance.commit') === true
+);
 const canEditBranch = computed(() =>
   authStore.isAdmin || authStore.isSuperAdmin || authStore.user?.permissions?.includes('branch.edit') === true
 );
@@ -842,6 +845,11 @@ const openBranchActivateModal = (product) => {
 };
 
 const openBranchOpeningBalanceModal = (product) => {
+  if (!canCommitOpeningBalance.value) {
+    showToast('ليست لديك صلاحية ترحيل الرصيد الافتتاحي', 'error');
+    return;
+  }
+
   selectedBranchProduct.value = product;
   branchObQuantity.value = 0;
   branchObUnitCost.value = 0;
@@ -871,6 +879,11 @@ const activateBranchProduct = async () => {
 };
 
 const handleBranchOpeningBalanceSubmit = async () => {
+  if (!canCommitOpeningBalance.value) {
+    showToast('ليست لديك صلاحية ترحيل الرصيد الافتتاحي', 'error');
+    return;
+  }
+
   if (!selectedBranchProduct.value || !branchObQuantity.value || !branchObUnitCost.value) {
     showToast('يرجى ملء جميع الحقول', 'error');
     return;
