@@ -1190,21 +1190,6 @@ class ReturnsHandler extends BaseHandler
     /** Determine whether the request user may bypass the default branch filter. */
     private function canViewAllBranches(?array $user): bool
     {
-        if ($user === null) {
-            return false;
-        }
-
-        $roles = [];
-        if (isset($user['roles']) && is_array($user['roles'])) {
-            $roles = array_map(
-                static fn ($role): string => strtolower((string) $role),
-                $user['roles']
-            );
-        } elseif (isset($user['role']) && is_string($user['role'])) {
-            $roles = [strtolower($user['role'])];
-        }
-
-        return SuperAdminHelper::isAdminOrAbove($user)
-            || in_array('manager', $roles, true);
+        return $user !== null && SuperAdminHelper::isAdminOrAbove($user);
     }
 }

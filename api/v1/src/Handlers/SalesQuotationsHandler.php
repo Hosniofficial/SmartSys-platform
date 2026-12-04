@@ -358,10 +358,18 @@ final class SalesQuotationsHandler extends BaseHandler
             return (int) $requested;
         }
 
-        $userId = $this->extractUserId($request);
-        $stmt = $this->db->prepare('SELECT branch_id FROM users WHERE id = ? AND tenant_id = ? LIMIT 1');
-        $stmt->execute([$userId, $tenantId]);
-        $branchId = (int) $stmt->fetchColumn();
+        $branchScopeIds = $request->getAttribute('branch_scope_ids');
+        if (is_array($branchScopeIds)) {
+            $branchId = (int) (is_array($user) ? ($user['branch_id'] ?? 0) : 0);
+            if ($branchId <= 0 || !in_array($branchId, array_map('intval', $branchScopeIds), true)) {
+                throw new \DomainException('يرجى تحديد فرع معيّن لحسابك.', 403);
+            }
+        } else {
+            $userId = $this->extractUserId($request);
+            $stmt = $this->db->prepare('SELECT branch_id FROM users WHERE id = ? AND tenant_id = ? LIMIT 1');
+            $stmt->execute([$userId, $tenantId]);
+            $branchId = (int) $stmt->fetchColumn();
+        }
         if ($branchId <= 0) {
             throw new \DomainException('لم يتم تعيين فرع لحسابك.', 403);
         }
@@ -376,18 +384,26 @@ final class SalesQuotationsHandler extends BaseHandler
         if ($this->isBranchPrivileged($request->getAttribute('user'))) {
             return true;
         }
+        $branchScopeIds = $request->getAttribute('branch_scope_ids');
+        if (is_array($branchScopeIds)) {
+            return in_array($branchId, array_map('intval', $branchScopeIds), true);
+        }
         $userId = $this->extractUserId($request);
         $stmt = $this->db->prepare('SELECT 1 FROM users WHERE id = ? AND tenant_id = ? AND branch_id = ? LIMIT 1');
+        $stmt->execute([$userId, $tenantId, $branchId]);
+        if ($stmt->fetchColumn()) {
+            return true;
+        }
+        $stmt = $this->db->prepare(
+            'SELECT 1 FROM branch_user_permissions WHERE user_id = ? AND tenant_id = ? AND branch_id = ? LIMIT 1'
+        );
         $stmt->execute([$userId, $tenantId, $branchId]);
         return (bool) $stmt->fetchColumn();
     }
 
     private function isBranchPrivileged($user): bool
     {
-        return SuperAdminHelper::isAdminOrAbove(is_array($user) ? $user : null)
-            || (is_array($user)
-                && (int) ($user['tenant_id'] ?? 0) > 0
-                && strtolower((string) ($user['role'] ?? '')) === 'manager');
+        return SuperAdminHelper::isAdminOrAbove(is_array($user) ? $user : null);
     }
 
     private function branchExists(int $tenantId, int $branchId): bool

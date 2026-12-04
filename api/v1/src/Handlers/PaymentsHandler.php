@@ -63,8 +63,7 @@ class PaymentsHandler extends BaseHandler
 
             $requestUser = $request->getAttribute('user');
             $requestUser = is_array($requestUser) ? $requestUser : null;
-            $isBranchExempt = SuperAdminHelper::isAdminOrAbove($requestUser)
-                || strtolower((string) ($requestUser['role'] ?? '')) === 'manager';
+            $isBranchExempt = SuperAdminHelper::isAdminOrAbove($requestUser);
             if (!$isBranchExempt) {
                 $userBranchId = (int) ($requestUser['branch_id'] ?? 0);
                 if ($userBranchId <= 0) {

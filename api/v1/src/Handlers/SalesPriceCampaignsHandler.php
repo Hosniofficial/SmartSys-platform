@@ -112,7 +112,7 @@ final class SalesPriceCampaignsHandler extends BaseHandler
                     return $this->errorResponse($response, 'الفرع المحدد غير متاح لهذا المستأجر.', 403);
                 }
             } elseif (!$this->canUseAllBranches($request)) {
-                return $this->errorResponse($response, 'إنشاء حملة لجميع الفروع متاح للمدير أو المشرف فقط.', 403);
+                return $this->errorResponse($response, 'إنشاء حملة لجميع الفروع متاح لمدير المنشأة أو مشرف النظام فقط.', 403);
             }
             if ($this->isBranchManager($request)
                 && (int) $branchId !== $this->branchManagerBranchId($request, (int) $tenantId)) {
@@ -275,10 +275,7 @@ final class SalesPriceCampaignsHandler extends BaseHandler
     private function canUseAllBranches(Request $request): bool
     {
         $user = $request->getAttribute('user');
-        return SuperAdminHelper::isAdminOrAbove(is_array($user) ? $user : null)
-            || (is_array($user)
-                && (int) ($user['tenant_id'] ?? 0) === (int) $this->extractTenantId($request)
-                && strtolower((string) ($user['role'] ?? '')) === 'manager');
+        return SuperAdminHelper::isAdminOrAbove(is_array($user) ? $user : null);
     }
 
     private function isBranchManager(Request $request): bool
@@ -286,21 +283,29 @@ final class SalesPriceCampaignsHandler extends BaseHandler
         $user = $request->getAttribute('user');
         return is_array($user)
             && (int) ($user['tenant_id'] ?? 0) === (int) $this->extractTenantId($request)
-            && strtolower((string) ($user['role'] ?? '')) === 'branch_manager';
+            && in_array(strtolower((string) ($user['role'] ?? '')), ['manager', 'branch_manager'], true);
     }
 
     private function branchManagerBranchId(Request $request, int $tenantId): int
     {
-        $userId = $this->extractUserId($request);
-        if (!$userId) {
-            throw new \DomainException('تعذر تحديد فرع حسابك.', 403);
+        $user = $request->getAttribute('user');
+        $branchScopeIds = $request->getAttribute('branch_scope_ids');
+        if (is_array($branchScopeIds)) {
+            $branchId = (int) (is_array($user) ? ($user['branch_id'] ?? 0) : 0);
+            if ($branchId <= 0 || !in_array($branchId, array_map('intval', $branchScopeIds), true)) {
+                throw new \DomainException('يرجى تحديد فرع معيّن لحسابك.', 403);
+            }
+        } else {
+            $userId = $this->extractUserId($request);
+            if (!$userId) {
+                throw new \DomainException('تعذر تحديد فرع حسابك.', 403);
+            }
+            $stmt = $this->db->prepare(
+                'SELECT branch_id FROM users WHERE id = ? AND tenant_id = ? LIMIT 1'
+            );
+            $stmt->execute([$userId, $tenantId]);
+            $branchId = (int) $stmt->fetchColumn();
         }
-
-        $stmt = $this->db->prepare(
-            'SELECT branch_id FROM users WHERE id = ? AND tenant_id = ? LIMIT 1'
-        );
-        $stmt->execute([$userId, $tenantId]);
-        $branchId = (int) $stmt->fetchColumn();
         if ($branchId <= 0 || !$this->branchExists($tenantId, $branchId)) {
             throw new \DomainException('لم يتم تعيين فرع متاح لحسابك.', 403);
         }

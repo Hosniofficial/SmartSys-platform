@@ -108,14 +108,14 @@
         </div>
       </transition>
 
-      <div v-if="filters.hasActiveFilters.value || filters.customerFilter.value || (isExempt.value && hasExplicitBranchSelection)" class="flex flex-wrap gap-2">
+      <div v-if="filters.hasActiveFilters.value || filters.customerFilter.value || (branchIsolation.isExempt.value && hasExplicitBranchSelection)" class="flex flex-wrap gap-2">
         <div v-for="chip in [
           { show: filters.searchQuery.value, label: filters.searchQuery.value, clear: () => filters.searchQuery.value = '' },
           { show: filters.dateFrom.value, label: 'من: ' + filters.dateFrom.value, clear: () => filters.dateFrom.value = '' },
           { show: filters.dateTo.value, label: 'إلى: ' + filters.dateTo.value, clear: () => filters.dateTo.value = '' },
           { show: filters.statusFilter.value, label: getStatusLabel(filters.statusFilter.value), clear: () => filters.statusFilter.value = '' },
           { show: filters.customerFilter.value, label: filters.customerSearch.value, clear: () => filters.clearCustomerFilter() },
-          { show: isExempt.value && hasExplicitBranchSelection, label: 'الفرع: ' + (branches?.find(b => b.id == selectedBranch)?.name || selectedBranch), clear: () => onBranchChange(null) }
+          { show: branchIsolation.isExempt.value && hasExplicitBranchSelection, label: 'الفرع: ' + (branches?.find(b => b.id == selectedBranch)?.name || selectedBranch), clear: () => onBranchChange(null) }
         ].filter(c => c.show)" :key="chip.label" class="inline-flex items-center gap-2 px-2.5 py-1 bg-indigo-50 border border-indigo-100 rounded-md text-[10px] font-bold text-indigo-700">
           {{ chip.label }} <i @click="chip.clear" class="fas fa-times cursor-pointer hover:text-indigo-900 opacity-60"></i>
         </div>
@@ -490,7 +490,7 @@ const fetchPurchases = async (forceRefresh = false) => {
   isLoadingPurchases.value = true;
   try {
     let branchId = selectedBranch.value || null;
-    if (!isExempt.value) {
+    if (!branchIsolation.isExempt.value) {
       try { branchId = branchIsolation.getRequiredBranchId(); }
       catch (e) { rows.value = []; filters.total.value = 0; showToast(e.message || 'لم يتم تعيين مخزن.', 'error'); return; }
     }
@@ -659,13 +659,13 @@ watch([filters.customerFilter, suppliers], () => {
 onMounted(async () => {
   try {
     const data = await bootstrapStore.fetchManagementData('purchase');
-    if (data.branches && isExempt.value) branchStore.setBranches(data.branches);
+    if (data.branches && branchIsolation.isExempt.value) branchStore.setBranches(data.branches);
     if (data.paymentMethods) paymentStore.paymentMethods = data.paymentMethods;
     if (data.suppliers) supplierStore.suppliers = data.suppliers;
     await Promise.all([fetchSettings(), ensureExemptionLoaded()]);
   } catch {
     await Promise.all([fetchSettings(), ensureExemptionLoaded()]);
-    if (isExempt.value) await branchStore.fetchBranches().catch(() => {});
+    if (branchIsolation.isExempt.value) await branchStore.fetchBranches().catch(() => {});
     await paymentStore.fetchPaymentMethods().catch(() => {});
     await supplierStore.fetchSuppliers().catch(() => {});
   }
@@ -685,7 +685,7 @@ onMounted(async () => {
   userChoseBranch.value = hadPriorBranchChoice;
   
   let resolvedBranchId = branchStore.selectedBranchId;
-  if (!isExempt.value) {
+  if (!branchIsolation.isExempt.value) {
     try {
       resolvedBranchId = branchIsolation.getRequiredBranchId();
     } catch (err) {
@@ -698,7 +698,7 @@ onMounted(async () => {
   logger.debug('[PurchaseHistory] Before first API call:', {
     selectedBranchId: branchStore.selectedBranchId,
     selectedBranch: branchStore.selectedBranch?.name || null,
-    isExempt: isExempt.value,
+    isExempt: branchIsolation.isExempt.value,
     resolvedBranchId,
     branchesCount: branchStore.branches.length
   });

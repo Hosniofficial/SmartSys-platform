@@ -467,7 +467,7 @@ const fetchContacts = async () => {
   isLoading.value = true;
   try {
     let params = {};
-    if (!isExempt.value) {
+    if (!branchIsolation.isExempt.value) {
       try {
         const wid = branchIsolation.getRequiredBranchId();
         params.branchId = String(wid);
@@ -479,7 +479,7 @@ const fetchContacts = async () => {
     } else if (selectedBranch.value) {
       params.branchId = String(selectedBranch.value);
     }
-    // isExempt + no branch selected → no branch_id param → API returns all customers
+    // Administrators with no selected branch can query tenant-wide customers.
     const res = await customerStore.fetchCustomers({ force: true, params });
     contacts.value = Array.isArray(res) ? res : (res.data || []);
   } catch (err) {
@@ -490,7 +490,7 @@ const fetchContacts = async () => {
 const goToStatement = (c) => router.push({ name: 'AccountStatement', params: { type: 'customers', id: c.id } });
 const openAddModal = () => {
   let branchId = null;
-  if (!isExempt.value) {
+  if (!branchIsolation.isExempt.value) {
     try {
       branchId = branchIsolation.getRequiredBranchId();
     } catch {

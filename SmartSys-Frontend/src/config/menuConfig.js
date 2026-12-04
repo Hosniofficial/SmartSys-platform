@@ -89,7 +89,7 @@ export const menuConfig = [
     name: 'لوحة التحكم',
     path: '/dashboard',
     icon: LayoutDashboard,
-    access: 'user'
+    access: 'admin'
   },
 
   {
@@ -129,7 +129,7 @@ export const menuConfig = [
     icon: ClipboardList,
     access: 'user',
     items: [
-      { name: 'طلبات الضمان', path: '/warranty', icon: Shield, access: 'user' },
+      { name: 'طلبات الضمان', path: '/warranty', icon: Shield, access: 'user', permission: 'warranty.view' },
       { name: 'صيانة الأجهزة', path: '/repairs', icon: CalendarCheck, access: 'user', permission: 'sale.view' },
     ],
     relatedRoutes: []
@@ -196,7 +196,7 @@ export const menuConfig = [
     icon: Wallet,
     access: 'user',
     items: [
-      { name: 'العمليات المالية', path: '/payments', icon: Banknote, access: 'user', permissions: ['sale.payment.create', 'purchase.payment.create'] },
+      { name: 'العمليات المالية', path: '/payments', icon: Banknote, access: 'user', permissions: ['sale.payment.create', 'purchase.payment.create', 'report.financial'] },
       { name: 'طرق الدفع', path: '/payment-methods', icon: CreditCard, access: 'user', permission: 'payment_method.view' },
       { name: 'سندات القبض والصرف', path: '/vouchers', icon: Receipt, access: 'user', permission: 'voucher.view' },
       { name: 'الفترات المحاسبية', path: '/accounting/periods', icon: CalendarCheck, access: 'user', permission: 'accounting.period.manage' },
@@ -220,7 +220,7 @@ export const menuConfig = [
       { name: 'حركة المخزون', path: '/reports/inventory-movements', icon: ArrowLeftRight, access: 'user', permission: 'report.inventory', group: 'inventory' },
       { name: 'قيمة المخزون', path: '/reports/inventory-value', icon: TrendingUp, access: 'user', permission: 'report.inventory', group: 'inventory' },
       { name: 'قيمة المخزون حسب الفرع', path: '/reports/inventory-value/by-branch', icon: Building2, access: 'user', permission: 'report.inventory', group: 'inventory' },
-      { name: 'سجل تدقيق النظام', path: '/reports/audit-logs', icon: ClipboardList, access: 'user', permission: 'report.inventory', group: 'system' },
+      { name: 'سجل تدقيق النظام', path: '/reports/audit-logs', icon: ClipboardList, access: 'user', permission: 'report.financial', group: 'system' },
     ],
     relatedRoutes: []
   },

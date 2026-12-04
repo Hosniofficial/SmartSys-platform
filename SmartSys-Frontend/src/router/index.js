@@ -346,64 +346,43 @@ const routes = [
     path: '/reports/profit-loss',
     name: 'ProfitLossReport',
     component: () => import('../views/reports/ProfitLossReport.vue'),
-    meta: { 
-      requiresAuth: true, 
-      requiresAdmin: true
-    }
+    meta: { requiresAuth: true }
   },
   {
     path: '/reports/inventory-movements',
     name: 'InventoryMovementsReport',
     component: () => import('../views/reports/InventoryMovementsReport.vue'),
-    meta: { 
-      requiresAuth: true, 
-      requiresAdmin: true
-    }
+    meta: { requiresAuth: true }
   },
   {
     path: '/reports/audit-logs',
     name: 'AuditLogsReport',
     component: () => import('../views/reports/AuditLogsReport.vue'),
-    meta: { 
-      requiresAuth: true, 
-      requiresAdmin: true
-    }
+    meta: { requiresAuth: true }
   },
   {
     path: '/reports/sales-summary',
     name: 'SalesSummaryReport',
     component: () => import('../views/reports/SalesSummaryReport.vue'),
-    meta: { 
-      requiresAuth: true, 
-      requiresAdmin: true
-    }
+    meta: { requiresAuth: true }
   },
   {
     path: '/reports/inventory-value',
     name: 'InventoryValueReport',
     component: () => import('../views/reports/InventoryValueReport.vue'),
-    meta: { 
-      requiresAuth: true, 
-      requiresAdmin: true
-    }
+    meta: { requiresAuth: true }
   },
   {
     path: '/reports/inventory-value/by-branch',
     name: 'InventoryValueBybranch',
     component: () => import('../views/reports/InventoryValueBybranch.vue'),
-    meta: { 
-      requiresAuth: true, 
-      requiresAdmin: true
-    }
+    meta: { requiresAuth: true }
   },
   {
     path: '/reports/sales-analytics',
     name: 'SalesAnalyticsReport',
     component: () => import('../views/reports/SalesAnalyticsReport.vue'),
-    meta: { 
-      requiresAuth: true, 
-      requiresAdmin: true
-    }
+    meta: { requiresAuth: true }
   },
   {
     path: '/settings/terminals',
@@ -444,10 +423,7 @@ const routes = [
     path: '/reports/cash-vouchers',
     name: 'CashVouchersReport',
     component: () => import('@/views/reports/CashVouchersReport.vue'),
-    meta: { 
-      requiresAuth: true, 
-      requiresAdmin: true
-    }
+    meta: { requiresAuth: true }
   },
   {
     path: '/opening-balance',
@@ -471,19 +447,13 @@ const routes = [
     path: '/reports/sessions-summary',
     name: 'SessionsSummaryReport',
     component: () => import('../views/reports/SessionsSummaryReport.vue'),
-    meta: { 
-      requiresAuth: true, 
-      requiresAdmin: true
-    }
+    meta: { requiresAuth: true }
   },
   {
     path: '/reports/accounting',
     name: 'AccountingReports',
     component: () => import('../views/reports/AccountingReports.vue'),
-    meta: { 
-      requiresAuth: true, 
-      requiresAdmin: true
-    }
+    meta: { requiresAuth: true }
   },
   {
     path: '/accounting/periods',

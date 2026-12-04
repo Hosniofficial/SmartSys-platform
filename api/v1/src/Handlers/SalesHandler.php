@@ -95,10 +95,6 @@ class SalesHandler extends BaseHandler
         $requestUser = $request->getAttribute('user');
         $isBranchPrivileged = \App\Utils\SuperAdminHelper::isAdminOrAbove(
             is_array($requestUser) ? $requestUser : null
-        ) || (
-            is_array($requestUser)
-            && (int) ($requestUser['tenant_id'] ?? 0) > 0
-            && strtolower((string) ($requestUser['role'] ?? '')) === 'manager'
         );
 
         $branchId = null;
@@ -112,17 +108,25 @@ class SalesHandler extends BaseHandler
                 $branchId = (int) $requestedBranchId;
             }
         } else {
-            $userId = $this->extractUserId($request);
-            if (!$userId) {
-                throw new \DomainException('تعذر تحديد المستخدم الحالي.', 403);
+            $branchScopeIds = $request->getAttribute('branch_scope_ids');
+            $assignedBranchId = is_array($requestUser) ? (int) ($requestUser['branch_id'] ?? 0) : 0;
+            if (is_array($branchScopeIds)) {
+                $branchScopeIds = array_map('intval', $branchScopeIds);
+                if ($assignedBranchId <= 0 || !in_array($assignedBranchId, $branchScopeIds, true)) {
+                    throw new \DomainException('يرجى تحديد فرع معيّن لحسابك.', 403);
+                }
+            } else {
+                $userId = $this->extractUserId($request);
+                if (!$userId) {
+                    throw new \DomainException('تعذر تحديد المستخدم الحالي.', 403);
+                }
+                $userBranchStmt = $this->db->prepare(
+                    'SELECT branch_id FROM users WHERE id = ? AND tenant_id = ? LIMIT 1'
+                );
+                $userBranchStmt->execute([$userId, $tenantId]);
+                $assignedBranchId = (int) $userBranchStmt->fetchColumn();
             }
-
-            $userBranchStmt = $this->db->prepare(
-                'SELECT branch_id FROM users WHERE id = ? AND tenant_id = ? LIMIT 1'
-            );
-            $userBranchStmt->execute([$userId, $tenantId]);
-            $assignedBranchId = $userBranchStmt->fetchColumn();
-            if (!$assignedBranchId || (int) $assignedBranchId <= 0) {
+            if ($assignedBranchId <= 0) {
                 throw new \DomainException('لم يتم تعيين فرع لحسابك.', 403);
             }
             $branchId = (int) $assignedBranchId;

@@ -345,6 +345,9 @@ const paymentStore = usePaymentStore();
 const voucherStore = useVoucherStore();
 const branchIsolation = useBranchIsolation();
 const canSelectBranch = branchIsolation.isExempt;
+const effectiveBranchId = computed(() =>
+  branchIsolation.isExempt.value ? (branchId.value || undefined) : (branchIsolation.currentBranchId.value || undefined)
+);
 const sessionStore = useSessionStore();
 const productStore = useProductStore();
 const costCenterStore = useCostCenterStore();
@@ -424,7 +427,7 @@ const fetchVouchers = async () => {
   pageError.value = '';
   try {
     const res = await voucherStore.fetchVouchersList({
-      branchId: branchId.value || undefined,
+      branchId: effectiveBranchId.value,
       type: filterType.value !== 'all' ? filterType.value : undefined,
       dateFrom: dateFrom.value || undefined,
       dateTo: dateTo.value || undefined,
@@ -450,7 +453,7 @@ const loadVoucherDetails = async (voucherId) => {
     let voucher = vouchers.value.find(item => Number(item.id) === id);
     if (!voucher) {
       const result = await voucherStore.fetchVouchersList({
-        branchId: branchId.value || undefined,
+        branchId: effectiveBranchId.value,
         page: 1,
         perPage: 50,
         force: true,
@@ -491,7 +494,7 @@ const performSearch = async (query) => {
   if (!query.trim()) { searchResults.value = []; return; }
   isLoadingSearch.value = true;
   try {
-    const res = await voucherStore.fetchVouchersList({ search: query.trim(), branchId: branchId.value || undefined, perPage: 50 });
+    const res = await voucherStore.fetchVouchersList({ search: query.trim(), branchId: effectiveBranchId.value, perPage: 50 });
     searchResults.value = res?.items || [];
   } catch { searchResults.value = []; } finally { isLoadingSearch.value = false; }
 };
@@ -580,7 +583,7 @@ const onAddVoucher = async () => {
   await ensureExemptionLoaded();
   if (!await fetchLists()) return;
   let bId = branchStore.selectedBranchId || branches.value[0]?.id || '';
-  if (!isExempt.value) {
+  if (!branchIsolation.isExempt.value) {
     try { bId = branchIsolation.getRequiredBranchId(); } catch { /* keep fallback */ }
   }
   if (pendingVoucherRequest.value?.payload) {
@@ -603,7 +606,7 @@ const onEditVoucher = async (v) => {
   }
   if (!editData.branchId) {
     let userBranchId = '';
-    if (!isExempt.value) {
+    if (!branchIsolation.isExempt.value) {
       try {
         userBranchId = branchIsolation.getRequiredBranchId();
       } catch {

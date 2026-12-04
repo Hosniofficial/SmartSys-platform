@@ -16,11 +16,22 @@ use PDO;
 class BootstrapHandler extends BaseHandler
 {
     /** Return active branches for a tenant in creation order. */
-    protected function getActiveBranches($tenantId)
+    protected function getActiveBranches($tenantId, ?array $branchScopeIds = null)
     {
-        $query = "SELECT id, name FROM branches WHERE tenant_id = :tenant_id AND active = 1 ORDER BY created_at ASC, id ASC";
+        $query = "SELECT id, name FROM branches WHERE tenant_id = :tenant_id AND active = 1";
+        $params = ['tenant_id' => $tenantId];
+        if (is_array($branchScopeIds) && $branchScopeIds !== []) {
+            $placeholders = [];
+            foreach (array_values(array_unique(array_map('intval', $branchScopeIds))) as $index => $branchId) {
+                $placeholder = ':branch_scope_' . $index;
+                $placeholders[] = $placeholder;
+                $params[$placeholder] = $branchId;
+            }
+            $query .= ' AND id IN (' . implode(',', $placeholders) . ')';
+        }
+        $query .= ' ORDER BY created_at ASC, id ASC';
         $stmt = $this->db->prepare($query);
-        $stmt->execute(['tenant_id' => $tenantId]);
+        $stmt->execute($params);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
@@ -34,12 +45,23 @@ class BootstrapHandler extends BaseHandler
     }
 
     /** Return active tenant users with the requested fixed column list. */
-    protected function getActiveUsers($tenantId, $fieldsArray = ['id', 'name'])
+    protected function getActiveUsers($tenantId, $fieldsArray = ['id', 'name'], ?array $branchScopeIds = null)
     {
         $fields = implode(', ', $fieldsArray);
-        $query = "SELECT {$fields} FROM users WHERE tenant_id = :tenant_id AND status = 'active' ORDER BY name";
+        $query = "SELECT {$fields} FROM users WHERE tenant_id = :tenant_id AND status = 'active'";
+        $params = ['tenant_id' => $tenantId];
+        if (is_array($branchScopeIds) && $branchScopeIds !== []) {
+            $placeholders = [];
+            foreach (array_values(array_unique(array_map('intval', $branchScopeIds))) as $index => $branchId) {
+                $placeholder = ':branch_scope_' . $index;
+                $placeholders[] = $placeholder;
+                $params[$placeholder] = $branchId;
+            }
+            $query .= ' AND branch_id IN (' . implode(',', $placeholders) . ')';
+        }
+        $query .= ' ORDER BY name';
         $stmt = $this->db->prepare($query);
-        $stmt->execute(['tenant_id' => $tenantId]);
+        $stmt->execute($params);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
@@ -56,7 +78,7 @@ class BootstrapHandler extends BaseHandler
                 return $this->errorResponse($response, 'معرف المستأجر مطلوب', 400);
             }
 
-            $branches = $this->getActiveBranches($tenantId);
+            $branches = $this->getActiveBranches($tenantId, $request->getAttribute('branch_scope_ids'));
 
             $categoriesQuery = "SELECT id, name FROM categories WHERE tenant_id = :tenant_id AND active = 1 ORDER BY name";
             $categoriesStmt = $this->db->prepare($categoriesQuery);
@@ -149,7 +171,11 @@ class BootstrapHandler extends BaseHandler
             $suppliersStmt->execute(['tenant_id' => $tenantId]);
             $suppliers = $suppliersStmt->fetchAll(PDO::FETCH_ASSOC);
 
-            $users = $this->getActiveUsers($tenantId, ['id', 'name', 'email', 'role_id']);
+            $users = $this->getActiveUsers(
+                $tenantId,
+                ['id', 'name', 'email', 'role_id'],
+                $request->getAttribute('branch_scope_ids')
+            );
 
             $settingsRepo = $this->getSettingsRepo();
             $settings = [
@@ -198,9 +224,10 @@ class BootstrapHandler extends BaseHandler
                 return $this->errorResponse($response, 'معرف المستأجر مطلوب', 400);
             }
 
-            $branches = $this->getActiveBranches($tenantId);
+            $branchScopeIds = $request->getAttribute('branch_scope_ids');
+            $branches = $this->getActiveBranches($tenantId, $branchScopeIds);
 
-            $users = $this->getActiveUsers($tenantId);
+            $users = $this->getActiveUsers($tenantId, ['id', 'name'], $branchScopeIds);
 
             return $this->jsonResponse($response, [
                 'status' => 'success',
@@ -239,7 +266,7 @@ class BootstrapHandler extends BaseHandler
                 return $this->errorResponse($response, 'معرف المستأجر مطلوب', 400);
             }
 
-            $branches = $this->getActiveBranches($tenantId);
+            $branches = $this->getActiveBranches($tenantId, $request->getAttribute('branch_scope_ids'));
             $paymentMethods = $this->getActivePaymentMethods($tenantId);
 
             $data = [

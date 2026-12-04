@@ -250,10 +250,6 @@ class AccountStatementHandler extends BaseHandler
         $user = $request->getAttribute('user');
         $isBranchPrivileged = \App\Utils\SuperAdminHelper::isAdminOrAbove(
             is_array($user) ? $user : null
-        ) || (
-            is_array($user)
-            && (int) ($user['tenant_id'] ?? 0) > 0
-            && strtolower((string) ($user['role'] ?? '')) === 'manager'
         );
 
         $branchId = null;
@@ -266,15 +262,23 @@ class AccountStatementHandler extends BaseHandler
                 $branchId = (int) $requestedBranchId;
             }
         } else {
-            $userId = $this->extractUserId($request);
-            if (!$userId) {
-                throw new \DomainException('تعذر تحديد المستخدم الحالي.', 403);
+            $branchScopeIds = $request->getAttribute('branch_scope_ids');
+            if (is_array($branchScopeIds)) {
+                $branchId = (int) (is_array($user) ? ($user['branch_id'] ?? 0) : 0);
+                if ($branchId <= 0 || !in_array($branchId, array_map('intval', $branchScopeIds), true)) {
+                    throw new \DomainException('يرجى تحديد فرع معيّن لحسابك.', 403);
+                }
+            } else {
+                $userId = $this->extractUserId($request);
+                if (!$userId) {
+                    throw new \DomainException('تعذر تحديد المستخدم الحالي.', 403);
+                }
+                $userBranchStmt = $this->db->prepare(
+                    'SELECT branch_id FROM users WHERE id = ? AND tenant_id = ? LIMIT 1'
+                );
+                $userBranchStmt->execute([$userId, $tenantId]);
+                $branchId = (int) $userBranchStmt->fetchColumn();
             }
-            $userBranchStmt = $this->db->prepare(
-                'SELECT branch_id FROM users WHERE id = ? AND tenant_id = ? LIMIT 1'
-            );
-            $userBranchStmt->execute([$userId, $tenantId]);
-            $branchId = (int) $userBranchStmt->fetchColumn();
             if ($branchId <= 0) {
                 throw new \DomainException('لم يتم تعيين فرع لحسابك.', 403);
             }

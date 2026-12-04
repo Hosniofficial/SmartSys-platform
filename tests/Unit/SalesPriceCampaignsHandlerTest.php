@@ -83,7 +83,61 @@ final class SalesPriceCampaignsHandlerTest extends TestCase
         self::assertSame('active', $this->campaignStatus(3));
     }
 
-    private function invoke(string $method, string $httpMethod, ?array $body = null, array $args = []): Response
+    public function testManagerRoleIsScopedToItsAssignedBranch(): void
+    {
+        $this->addCampaign(1, 5, 'Assigned');
+        $this->addCampaign(2, 6, 'Other');
+        $this->addCampaign(3, null, 'Global');
+
+        $response = $this->invoke('list', 'GET', null, [], 'manager');
+        $envelope = json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame(2, $envelope['meta']['total']);
+        self::assertEqualsCanonicalizing(['Assigned', 'Global'], array_column($envelope['data']['items'], 'name'));
+
+        self::assertSame(
+            403,
+            $this->invoke('create', 'POST', $this->campaignBody(null), [], 'manager')->getStatusCode()
+        );
+        self::assertSame(404, $this->invoke('setStatus', 'POST', ['status' => 'paused'], ['id' => 2], 'manager')->getStatusCode());
+        self::assertSame('active', $this->campaignStatus(2));
+
+        $secondaryBranchResponse = $this->invoke(
+            'list',
+            'GET',
+            null,
+            [],
+            'manager',
+            6,
+            [5, 6]
+        );
+        $secondaryBranchEnvelope = json_decode(
+            (string) $secondaryBranchResponse->getBody(),
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+        self::assertEqualsCanonicalizing(
+            ['Other', 'Global'],
+            array_column($secondaryBranchEnvelope['data']['items'], 'name')
+        );
+        self::assertSame(
+            200,
+            $this->invoke('setStatus', 'POST', ['status' => 'paused'], ['id' => 2], 'manager', 6, [5, 6])->getStatusCode()
+        );
+        self::assertSame('paused', $this->campaignStatus(2));
+    }
+
+    private function invoke(
+        string $method,
+        string $httpMethod,
+        ?array $body = null,
+        array $args = [],
+        string $role = 'branch_manager',
+        ?int $branchContext = null,
+        ?array $branchScopeIds = null
+    ): Response
     {
         $request = (new ServerRequestFactory())
             ->createServerRequest($httpMethod, '/api/v1/sales/price-campaigns')
@@ -92,9 +146,12 @@ final class SalesPriceCampaignsHandlerTest extends TestCase
             ->withAttribute('user', [
                 'id' => 10,
                 'tenant_id' => 2,
-                'role' => 'branch_manager',
-                'branch_id' => 5,
+                'role' => $role,
+                'branch_id' => $branchContext ?? 5,
             ]);
+        if ($branchScopeIds !== null) {
+            $request = $request->withAttribute('branch_scope_ids', $branchScopeIds);
+        }
 
         return $this->handler->{$method}($request, new Response(), $args);
     }

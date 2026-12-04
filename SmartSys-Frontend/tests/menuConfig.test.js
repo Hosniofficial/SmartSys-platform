@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getMenuItems, hasMenuPermission } from '../src/config/menuConfig.js';
+import { checkAccessForPath, getMenuItems, hasMenuPermission } from '../src/config/menuConfig.js';
+
+function visiblePaths(items) {
+  return items.flatMap(item => [
+    ...(item.path ? [item.path] : []),
+    ...visiblePaths(item.items || []),
+  ]);
+}
 
 test('global super-admin sees only platform navigation without an active tenant', () => {
   const items = getMenuItems('super_admin', [], {
@@ -41,4 +48,87 @@ test('cashier terminal access requires a POS permission for non-admin users', ()
     hasMenuPermission(terminalAccess, 'cashier', ['pos.session.open'], tenantUser),
     true
   );
+});
+
+test('finance reports permission exposes the payment list and financial reports', () => {
+  const user = {
+    role: 'finance_officer',
+    tenantId: 7,
+    tenant_id: 7,
+    permissions: ['report.financial'],
+  };
+  const paths = visiblePaths(getMenuItems(user.role, user.permissions, user));
+
+  assert.ok(paths.includes('/payments'));
+  assert.ok(paths.includes('/reports/profit-loss'));
+  assert.ok(paths.includes('/reports/audit-logs'));
+  assert.equal(checkAccessForPath('/payments', user), true);
+  assert.equal(checkAccessForPath('/reports/profit-loss', user), true);
+  assert.equal(checkAccessForPath('/inventory', user), false);
+});
+
+test('standard role fixtures show only navigation covered by their permissions', () => {
+  const tenantContext = { tenantId: 7, tenant_id: 7 };
+  const profiles = [
+    {
+      role: 'cashier',
+      permissions: ['sale.view', 'sale.create', 'sale.payment.create', 'pos.session.open'],
+      visible: ['/sales/history', '/sales/pos', '/cashier', '/payments'],
+      hidden: ['/inventory', '/reports/profit-loss', '/users'],
+    },
+    {
+      role: 'inventory_clerk',
+      permissions: ['product.view', 'inventory.view'],
+      visible: ['/products', '/inventory'],
+      hidden: ['/sales/history', '/payments', '/users'],
+    },
+    {
+      role: 'finance_officer',
+      permissions: ['report.financial'],
+      visible: ['/payments', '/reports/profit-loss', '/reports/audit-logs'],
+      hidden: ['/inventory', '/sales/history', '/users'],
+    },
+    {
+      role: 'manager',
+      permissions: [
+        'sale.view',
+        'purchase.view',
+        'inventory.view',
+        'report.sales',
+        'report.inventory',
+        'report.financial',
+      ],
+      visible: ['/sales/history', '/purchases', '/inventory', '/reports/sales-analytics'],
+      hidden: ['/users', '/settings/details', '/admin/tenants'],
+    },
+  ];
+
+  for (const profile of profiles) {
+    const user = { ...tenantContext, ...profile };
+    const paths = visiblePaths(getMenuItems(profile.role, profile.permissions, user));
+
+    for (const path of profile.visible) {
+      assert.ok(paths.includes(path), `${profile.role} should see ${path}`);
+      assert.equal(checkAccessForPath(path, user), true, `${profile.role} should access ${path}`);
+    }
+
+    for (const path of profile.hidden) {
+      assert.equal(paths.includes(path), false, `${profile.role} should not see ${path}`);
+      assert.equal(checkAccessForPath(path, user), false, `${profile.role} should not access ${path}`);
+    }
+  }
+});
+
+test('warranty requests are hidden unless the user has read permission', () => {
+  const tenantUser = { tenantId: 7, tenant_id: 7 };
+  const noWarrantyAccess = getMenuItems('inventory_clerk', ['inventory.view'], tenantUser);
+  const warrantyAccess = getMenuItems('cashier', ['warranty.view'], tenantUser);
+
+  assert.equal(visiblePaths(noWarrantyAccess).includes('/warranty'), false);
+  assert.equal(visiblePaths(warrantyAccess).includes('/warranty'), true);
+  assert.equal(checkAccessForPath('/warranty', {
+    ...tenantUser,
+    role: 'inventory_clerk',
+    permissions: ['inventory.view'],
+  }), false);
 });

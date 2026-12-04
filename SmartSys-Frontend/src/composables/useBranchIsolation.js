@@ -13,26 +13,20 @@ export function useBranchIsolation() {
   const authStore = useAuthStore();
   const branchStore = useBranchStore();
 
-  // isExempt: computed مباشر من authStore بدلاً من useSessionExemption() instance منفصل
-  // نفس المعيار بالضبط — بدون async ولا ref(false) ينتظر ensureLoaded()
-  const isExempt = computed(() => {
-    const role = String(authStore.user?.role || '').toLowerCase();
-    return (
-      authStore.isSuperAdmin ||
-      authStore.isAdmin ||
-      role === 'manager'
-    );
-  });
+  // Branch-wide selection is reserved for tenant administrators.
+  const isExempt = computed(() => authStore.isSuperAdmin || authStore.isAdmin);
   
-  // الفرع المختار (للمستخدمين المعفيين) - مصدر وحيد من Pinia
+  // Non-admin users always resolve to their assigned branch, not stale local storage.
   const selectedBranchId = computed({
-    get: () => branchStore.selectedBranchId,
-    set: (val) => branchStore.setSelectedBranch(val)
+    get: () => isExempt.value ? branchStore.selectedBranchId : (authStore.user?.branchId || null),
+    set: (val) => {
+      if (isExempt.value) branchStore.setSelectedBranch(val);
+    }
   });
   
   /**
    * الحصول على branch_id الإجباري
-   * @returns {string|null} فرع المستخدم أو المختار
+   * @returns {string|null} فرع المستخدم أو الفرع المختار للمسؤول
    * @throws {Error} إذا لم يكن هناك branch_id
    */
   const getRequiredBranchId = () => {
@@ -44,7 +38,7 @@ export function useBranchIsolation() {
       }
       return String(userbranchId);
     } else {
-      // المستخدم المعفى (Admin/Manager) - استخدم الفرع المختار
+      // مسؤول المنشأة - استخدم الفرع المختار
       if (!selectedBranchId.value) {
         throw new Error('يجب تحديد مخزن للمتابعة');
       }

@@ -575,13 +575,20 @@ final class RepairOrdersHandler extends BaseHandler
     private function resolveBranchId(Request $request, int $tenantId, mixed $requestedBranchId = null): ?int
     {
         $user = $request->getAttribute('user');
-        $privileged = SuperAdminHelper::isAdminOrAbove(is_array($user) ? $user : null)
-            || (is_array($user) && strtolower((string) ($user['role'] ?? '')) === 'manager');
+        $privileged = SuperAdminHelper::isAdminOrAbove(is_array($user) ? $user : null);
         if (!$privileged) {
-            $userId = $this->extractUserId($request);
-            $stmt = $this->db->prepare('SELECT branch_id FROM users WHERE id = ? AND tenant_id = ? LIMIT 1');
-            $stmt->execute([$userId, $tenantId]);
-            $assigned = (int) $stmt->fetchColumn();
+            $branchScopeIds = $request->getAttribute('branch_scope_ids');
+            if (is_array($branchScopeIds)) {
+                $assigned = (int) (is_array($user) ? ($user['branch_id'] ?? 0) : 0);
+                if ($assigned <= 0 || !in_array($assigned, array_map('intval', $branchScopeIds), true)) {
+                    throw new \DomainException('يرجى تحديد فرع معيّن لحسابك.', 403);
+                }
+            } else {
+                $userId = $this->extractUserId($request);
+                $stmt = $this->db->prepare('SELECT branch_id FROM users WHERE id = ? AND tenant_id = ? LIMIT 1');
+                $stmt->execute([$userId, $tenantId]);
+                $assigned = (int) $stmt->fetchColumn();
+            }
             if ($assigned <= 0) {
                 throw new \DomainException('لم يتم تعيين فرع لحسابك.', 403);
             }

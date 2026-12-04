@@ -469,25 +469,10 @@ class SessionsHandler extends BaseHandler
         return ['branch_id' => $branchId === null ? null : (int) $branchId];
     }
 
-    /** Managers and administrators can query across branches. */
+    /** Only administrators can query across branches. */
     private function canViewAllBranches(?array $user): bool
     {
-        if ($user === null) {
-            return false;
-        }
-
-        $roles = [];
-        if (isset($user['roles']) && is_array($user['roles'])) {
-            $roles = array_map(
-                static fn ($role): string => strtolower((string) $role),
-                $user['roles']
-            );
-        } elseif (isset($user['role']) && is_string($user['role'])) {
-            $roles = [strtolower($user['role'])];
-        }
-
-        return SuperAdminHelper::isAdminOrAbove($user)
-            || in_array('manager', $roles, true);
+        return $user !== null && SuperAdminHelper::isAdminOrAbove($user);
     }
 
     private function canAccessSessionBranch(Request $request, int $branchId): bool

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Middleware\JwtAuthMiddleware;
+use App\Middleware\BranchScopeMiddleware;
 use App\Middleware\TenantMiddleware;
 use App\Middleware\SubscriptionMiddleware;
 use App\Middleware\SuperAdminMiddleware;
@@ -115,6 +116,7 @@ return function (App $app, Container $container): void {
         (require __DIR__ . '/../app/routes/accounting-reports.php')($group, $container);
 
     })
+    ->add(BranchScopeMiddleware::class)
     ->add(SubscriptionMiddleware::class)
     ->add(EmailVerificationRequiredMiddleware::class)
     ->add(TenantMiddleware::class)

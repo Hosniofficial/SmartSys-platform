@@ -132,12 +132,12 @@ final class CashVoucherBranchSessionTest extends TestCase
         self::assertSame('نقدي', $adminItems[1]['paymentMethodName']);
 
         $managerResponse = $handler->getList(
-            $this->voucherListRequest(['role' => 'manager', 'tenant_id' => 4, 'branch_id' => null]),
+            $this->voucherListRequest(['role' => 'manager', 'tenant_id' => 4, 'branch_id' => 6]),
             new Response()
         );
         self::assertSame(200, $managerResponse->getStatusCode());
         $managerItems = json_decode((string) $managerResponse->getBody(), true, 512, JSON_THROW_ON_ERROR)['data']['items'];
-        self::assertSame([2, 1], array_map('intval', array_column($managerItems, 'id')));
+        self::assertSame([1], array_map('intval', array_column($managerItems, 'id')));
 
         $unassignedResponse = $handler->getList(
             $this->voucherListRequest(['role' => 'cashier', 'tenant_id' => 4, 'branch_id' => null]),

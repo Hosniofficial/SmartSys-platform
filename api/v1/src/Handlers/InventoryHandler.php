@@ -885,6 +885,13 @@ class InventoryHandler extends BaseHandler
                 return $this->errorResponse($response, 'مطلوب معرف المستأجر (Tenant ID).', 403);
             }
 
+            $queryParams = $request->getQueryParams();
+            $branchId = isset($queryParams['branch_id']) && $queryParams['branch_id'] !== ''
+                ? (int) $queryParams['branch_id']
+                : null;
+            $branchJoinFilter = $branchId !== null ? ' AND wp.branch_id = ?' : '';
+            $params = $branchId !== null ? [$branchId, (int) $tenantId] : [(int) $tenantId];
+
             $query = "
                 SELECT
                     p.id,
@@ -903,13 +910,14 @@ class InventoryHandler extends BaseHandler
                 LEFT JOIN branch_products wp
                     ON p.id = wp.product_id
                    AND wp.tenant_id = p.tenant_id
+                   {$branchJoinFilter}
                 WHERE p.active = 1 AND p.tenant_id = ?
                 GROUP BY p.id, p.name, p.barcode, p.min_quantity, c.name
                 ORDER BY p.name
             ";
 
             $stmt = $this->db->prepare($query);
-            $stmt->execute([(int) $tenantId]);
+            $stmt->execute($params);
             $stock = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
             return $this->successResponse($response, $stock, 200);

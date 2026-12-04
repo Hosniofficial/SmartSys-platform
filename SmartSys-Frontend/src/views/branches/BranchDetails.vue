@@ -50,6 +50,7 @@
                 <span>التوزيع الجماعي</span>
               </router-link>
               <button
+                v-if="canEditBranch"
                 type="button"
                 @click="openBranchEditModal"
                 class="h-9 px-4 rounded-md border border-slate-200 bg-white text-slate-700 text-xs font-bold transition-all flex items-center gap-2 shadow-sm hover:bg-slate-50 active:scale-95"
@@ -721,6 +722,8 @@ import BaseSpinner from '@/components/ui/BaseSpinner.vue';
 import LoadingButton from '@/components/ui/LoadingButton.vue';
 import { useBranchStore } from '@/stores/branch/branchStore';
 import { useProductStore } from '@/stores/product/productStore';
+import { useBranchIsolation } from '@/composables/useBranchIsolation';
+import { useAuthStore } from '@/stores/auth/authStore';
 
 const formatTransferDateTime = (value) => new Date(value).toLocaleString('en-US', {
   year: 'numeric',
@@ -736,6 +739,11 @@ const route = useRoute();
 const { showToast } = useToast();
 const branchStore = useBranchStore();
 const productStore = useProductStore();
+const branchIsolation = useBranchIsolation();
+const authStore = useAuthStore();
+const canEditBranch = computed(() =>
+  authStore.isAdmin || authStore.isSuperAdmin || authStore.hasPermission('branch.edit')
+);
 
 const branch = ref(null);
 const isLoading = ref(true);
@@ -986,7 +994,11 @@ onMounted(async () => {
   await branchStore.initialize();
 
   const branchIdFromUrl = parseInt(branchId);
-  if (!branchStore.hasAccessToBranch(branchIdFromUrl)) {
+  const assignedBranchId = branchIsolation.currentBranchId.value;
+  if (
+    !branchStore.hasAccessToBranch(branchIdFromUrl)
+    || (!branchIsolation.isExempt.value && String(branchIdFromUrl) !== String(assignedBranchId))
+  ) {
     error.value = 'ليس لديك صلاحية للوصول إلى هذا الفرع';
     isLoading.value = false;
     return;

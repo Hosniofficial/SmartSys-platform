@@ -44,6 +44,7 @@ use App\Handlers\UsersHandler;
 use App\Handlers\WarrantyHandler;
 use App\Listeners\SecurityEventListener;
 use App\Middleware\JwtAuthMiddleware;
+use App\Middleware\BranchScopeMiddleware;
 use App\Middleware\PermissionMiddleware;
 use App\Middleware\RequestRateLimiter;
 use App\Middleware\StrictSubscriptionMiddleware;
@@ -394,6 +395,7 @@ return function (): Container {
     },
 
     SubscriptionMiddleware::class => fn(PDO $pdo) => new SubscriptionMiddleware($pdo),
+    BranchScopeMiddleware::class => fn(PDO $pdo) => new BranchScopeMiddleware($pdo),
     StrictSubscriptionMiddleware::class => fn(PDO $pdo) => new StrictSubscriptionMiddleware($pdo),
     AdminSettingsHandler::class => fn(PDO $pdo) => new AdminSettingsHandler($pdo),
     SubscriptionCronHandler::class => fn(PDO $pdo) => new SubscriptionCronHandler($pdo),

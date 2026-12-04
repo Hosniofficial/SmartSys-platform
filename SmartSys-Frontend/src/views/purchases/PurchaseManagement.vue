@@ -9,7 +9,7 @@
         :breadcrumb="breadcrumb"
         title="إدارة المشتريات"
         description="تابع فواتير المشتريات، وأدر حسابات الموردين، وراجع حركة الأصناف الواردة إلى المخزون."
-        :branches="isExempt ? branches : []"
+        :branches="branchIsolation.isExempt.value ? branches : []"
         :selectedBranch="branchStore.selectedBranchId"
         @branch-changed="onBranchChange"
       >
@@ -402,6 +402,9 @@ const purchaseStore = usePurchaseStore()
 const settingsStore = useSettingsStore()
 const bootstrapStore = useBootstrapStore()
 const { isExempt, ensureLoaded: ensureExemptionLoaded } = useSessionExemption()
+const effectiveBranchId = computed(() =>
+  branchIsolation.isExempt.value ? (branchId.value || undefined) : (branchIsolation.currentBranchId.value || undefined)
+)
 
 const {
   page: currentPage, perPage: pageSize, totalCount, dateFrom, dateTo, dateFromRef, dateToRef,
@@ -511,7 +514,7 @@ const loadPurchases = async () => {
       await productStore.fetchProducts({ force: true }).then(res => { if (res?.status === 'success') products.value = res.data || []; });
     }
     const response = await purchaseStore.fetchPurchases({
-      branchId: branchId.value || undefined,
+      branchId: effectiveBranchId.value,
       page: currentPage.value, perPage: pageSize.value,
       search: search.value || undefined,
       supplierId: selectedSupplier.value || undefined,
@@ -549,7 +552,7 @@ const performSearch = async (query) => {
   if (!query.trim()) { searchResults.value = []; return; }
   isLoadingSearch.value = true;
   try {
-    const response = await purchaseStore.fetchPurchases({ branchId: branchId.value || undefined, search: query.trim(), perPage: 50 });
+    const response = await purchaseStore.fetchPurchases({ branchId: effectiveBranchId.value, search: query.trim(), perPage: 50 });
     if (response?.status === 'success') {
       searchResults.value = Array.isArray(response.data) ? response.data : (response.data?.items || []);
     }
@@ -921,7 +924,7 @@ onMounted(async () => {
     taxRate.value = parseFloat(settings['company.tax_rate']) || 0;
     taxValue.value = taxEnabled.value ? taxRate.value : 0;
   }
-  if (!isExempt.value && authStore.user?.branchId) branchStore.setSelectedBranch(authStore.user.branchId);
+  if (!branchIsolation.isExempt.value && authStore.user?.branchId) branchStore.setSelectedBranch(authStore.user.branchId);
   loadPurchases();
   if (pendingPurchaseRequest.value?.outcomeUnknown) {
     restorePendingPurchaseForm();

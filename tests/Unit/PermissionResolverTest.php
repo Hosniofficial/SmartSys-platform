@@ -303,4 +303,59 @@ final class PermissionResolverTest extends TestCase
             PermissionResolver::getGrantedPermissionNames($this->db, 1)
         );
     }
+
+    public function testStandardOperationalRoleFixturesKeepTheirGrantsSeparate(): void
+    {
+        $this->db->exec("INSERT INTO roles VALUES
+            (30, 'cashier', NULL, 1),
+            (31, 'inventory_clerk', NULL, 1),
+            (32, 'finance_officer', NULL, 1),
+            (33, 'manager', NULL, 1)");
+        $this->db->exec("INSERT INTO permissions VALUES
+            (4, 'sale.create', NULL, 1),
+            (5, 'sale.payment.create', NULL, 1),
+            (6, 'product.view', NULL, 1),
+            (7, 'inventory.view', NULL, 1),
+            (8, 'report.financial', NULL, 1),
+            (9, 'purchase.view', NULL, 1),
+            (10, 'branch.view', NULL, 1),
+            (11, 'user.create', NULL, 1),
+            (12, 'permission.assign', NULL, 1)");
+        $this->db->exec("INSERT INTO users VALUES
+            (9, 10, 30, 0), (10, 10, 31, 0),
+            (11, 10, 32, 0), (12, 10, 33, 0)");
+        $this->db->exec("INSERT INTO users_role VALUES
+            (9, 30, 10), (10, 31, 10), (11, 32, 10), (12, 33, 10)");
+        $this->db->exec("INSERT INTO role_permissions VALUES
+            (30, 1, NULL), (30, 4, NULL), (30, 5, NULL),
+            (31, 6, NULL), (31, 7, NULL),
+            (32, 8, NULL),
+            (33, 1, NULL), (33, 7, NULL), (33, 9, NULL), (33, 10, NULL)");
+
+        self::assertSame(
+            ['sale.create', 'sale.payment.create', 'sale.view'],
+            PermissionResolver::getGrantedPermissionNames($this->db, 9)
+        );
+        self::assertSame(
+            ['inventory.view', 'product.view'],
+            PermissionResolver::getGrantedPermissionNames($this->db, 10)
+        );
+        self::assertSame(
+            ['report.financial'],
+            PermissionResolver::getGrantedPermissionNames($this->db, 11)
+        );
+        self::assertSame(
+            ['branch.view', 'inventory.view', 'purchase.view', 'sale.view'],
+            PermissionResolver::getGrantedPermissionNames($this->db, 12)
+        );
+
+        foreach ([9, 10, 11, 12] as $userId) {
+            self::assertFalse(
+                PermissionResolver::hasPermission($this->db, $userId, 'user.create')
+            );
+            self::assertFalse(
+                PermissionResolver::hasPermission($this->db, $userId, 'permission.assign')
+            );
+        }
+    }
 }

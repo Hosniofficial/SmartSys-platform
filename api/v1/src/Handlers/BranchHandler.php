@@ -34,6 +34,15 @@ class BranchHandler extends BaseHandler
                 return $this->errorResponse($response, 'مطلوب معرف المستأجر (Tenant ID).', 403);
             }
 
+            $branchScopeIds = $request->getAttribute('branch_scope_ids');
+            $branchFilter = '';
+            $params = [$tenantId];
+            if (is_array($branchScopeIds) && $branchScopeIds !== []) {
+                $branchScopeIds = array_values(array_unique(array_map('intval', $branchScopeIds)));
+                $branchFilter = ' AND b.id IN (' . implode(',', array_fill(0, count($branchScopeIds), '?')) . ')';
+                $params = array_merge($params, $branchScopeIds);
+            }
+
             $sql = "
                 SELECT
                     b.id, b.name, b.location, b.phone, b.email,
@@ -51,7 +60,7 @@ class BranchHandler extends BaseHandler
                 FROM branches b
                 LEFT JOIN branch_products wp ON wp.branch_id = b.id AND wp.tenant_id = b.tenant_id
                 LEFT JOIN products p         ON p.id = wp.product_id AND p.tenant_id = b.tenant_id AND p.active = 1
-                WHERE b.tenant_id = ? AND (b.active = 1 OR b.active IS NULL)
+                WHERE b.tenant_id = ? AND (b.active = 1 OR b.active IS NULL){$branchFilter}
                 GROUP BY b.id, b.name, b.location, b.phone, b.email,
                          b.description, b.active, b.account_id, b.cost_center_id,
                          b.created_at, b.updated_at
@@ -59,7 +68,7 @@ class BranchHandler extends BaseHandler
             ";
 
             $stmt = $this->db->prepare($sql);
-            $stmt->execute([$tenantId]);
+            $stmt->execute($params);
             return $this->successResponse($response, $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [], 200);
         } catch (\Throwable $e) {
             $this->logger->error('خطأ في جلب الفروع مع المجاميع: ' . $e->getMessage());

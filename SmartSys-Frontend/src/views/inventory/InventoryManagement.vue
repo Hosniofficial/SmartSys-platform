@@ -488,7 +488,6 @@ import BaseSkeleton from '@/components/ui/BaseSkeleton.vue';
 import BaseSpinner from '@/components/ui/BaseSpinner.vue';
 import LoadingButton from '@/components/ui/LoadingButton.vue';
 import AlertService from '@/services/AlertService';
-import { useSessionExemption } from '@/composables/useCashierSessionGuard';
 import { useBranchIsolation } from '@/composables/useBranchIsolation';
 import { useRequiredBranch } from '@/composables/useRequiredBranch';
 import { useBreadcrumb } from '@/composables/useBreadcrumb';
@@ -507,7 +506,6 @@ const inventoryStore = useInventoryStore();
 const route = useRoute();
 const { formatCurrencyLocale, fetchCurrencySettings } = useCompanyCurrency();
 const { showToast } = useToast();
-const { ensureLoaded: ensureExemptionLoaded, isExempt } = useSessionExemption();
 const { ensureBranchSelected, setRequiredBranch } = useRequiredBranch();
 const { breadcrumb } = useBreadcrumb();
 const authStore = useAuthStore();
@@ -757,7 +755,7 @@ const handleBranchChange = (newBranchId) => {
 const loadInventory = async (force = false) => {
   try {
     const params = { force };
-    if (!isExempt.value) {
+    if (!branchIsolation.isExempt.value) {
       try {
         const wid = branchIsolation.getRequiredBranchId();
         params.branchId = String(wid);
@@ -1336,9 +1334,8 @@ const checkPendingOpeningBalance = async () => {
 
 onMounted(async () => {
   await fetchCurrencySettings();
-  await ensureExemptionLoaded();
   await branchStore.fetchBranches();
-  if (isExempt.value) await ensureBranchSelected();
+  if (branchIsolation.isExempt.value) await ensureBranchSelected();
   await Promise.all([
     loadInventory(),
     loadSummary(),
@@ -1356,7 +1353,7 @@ onMounted(async () => {
   const productId = route.query.productId ? Number(route.query.productId) : null;
   const branchId  = route.query.branchId;
   if (action && productId) {
-    if (branchId && isExempt.value && String(branchId) !== String(selectedBranch.value)) {
+    if (branchId && branchIsolation.isExempt.value && String(branchId) !== String(selectedBranch.value)) {
       if (!setRequiredBranch(branchId)) {
         showToast('الفرع المطلوب غير متاح لحسابك.', 'error');
         return;

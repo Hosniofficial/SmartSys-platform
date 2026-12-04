@@ -9,7 +9,7 @@
         :breadcrumb="breadcrumb"
         title="إدارة الجلسات والورديات"
         description="مراقبة حية للنشاط النقدي، تصفية الورديات، ومعالجة الفروقات."
-        :branches="isExempt ? branches : []"
+        :branches="branchIsolation.isExempt.value ? branches : []"
         :selectedBranch="selectedBranch"
         @branch-changed="onBranchChange"
       >
@@ -368,7 +368,6 @@ import { useBootstrapStore } from '@/stores/bootstrap/bootstrapStore';
 import { useToast } from '@/composables/useToast';
 import { useCompanyCurrency } from '@/composables/useCompanyCurrency';
 import { useDateValidation } from '@/composables/useDateValidation';
-import { useSessionExemption } from '@/composables/useCashierSessionGuard';
 import { useHistoryFilters } from '@/composables/useHistoryFilters';
 import { getLocalDateISO, printDocument } from '@/utils';
 import { buildSessionHtml } from '@/utils/printTemplates';
@@ -389,7 +388,6 @@ const branchStore = useBranchStore();
 const authStore   = useAuthStore();
 const branchIsolation = useBranchIsolation();
 const bootstrapStore = useBootstrapStore();
-const { isExempt, ensureLoaded: ensureExemptionLoaded } = useSessionExemption();
 const { showToast } = useToast();
 const { formatCurrencyLocale, fetchSettings } = useCompanyCurrency();
 const { validateDateRange } = useDateValidation();
@@ -486,7 +484,7 @@ async function fetchData() {
     const baseParams = filters.getApiParams();
     const params = {
       page: baseParams.page, perPage: baseParams.perPage, status: baseParams.status || undefined,
-      branchId: !isExempt.value ? (branchIsolation.currentBranchId.value || undefined) : (selectedBranch.value || undefined),
+      branchId: !branchIsolation.isExempt.value ? (branchIsolation.currentBranchId.value || undefined) : (selectedBranch.value || undefined),
       fromDate: baseParams.dateFrom || undefined, toDate: baseParams.dateTo || undefined,
       sessionType: sessionType.value || undefined, device: deviceFilter.value || undefined, hasVariance: hasVariance.value || undefined,
     };
@@ -588,8 +586,7 @@ onMounted(async () => {
   } catch (e) {
     await Promise.all([fetchSettings(), branchStore.fetchBranches().catch(() => {})]);
   }
-  await ensureExemptionLoaded();
-  if (!isExempt.value && authStore.user?.branchId) { selectedBranch.value = String(authStore.user.branchId); }
+  if (!branchIsolation.isExempt.value && authStore.user?.branchId) { selectedBranch.value = String(authStore.user.branchId); }
   fetchData();
 });
 </script>

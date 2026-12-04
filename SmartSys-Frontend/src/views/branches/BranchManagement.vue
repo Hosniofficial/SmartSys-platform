@@ -13,7 +13,7 @@
         :selectedBranch="null"
       >
         <template #controls>
-          <button @click="openAddModal" class="h-9 px-4 rounded-md bg-blue-600 text-white text-xs font-bold shadow-sm hover:bg-blue-700 transition-all active:scale-95 flex items-center gap-2">
+          <button v-if="canCreateBranch" @click="openAddModal" class="h-9 px-4 rounded-md bg-blue-600 text-white text-xs font-bold shadow-sm hover:bg-blue-700 transition-all active:scale-95 flex items-center gap-2">
             <i class="fas fa-plus text-[10px]"></i>
             إضافة فرع جديد
           </button>
@@ -124,10 +124,10 @@
                       <router-link :to="`/branches/${branch.id}`" class="w-8 h-8 rounded-lg border border-slate-200 text-slate-400 hover:text-blue-600 hover:border-blue-200 transition-all flex items-center justify-center shadow-sm">
                         <i class="fas fa-eye text-[10px]"></i>
                       </router-link>
-                      <button @click="openEditModal(branch)" class="w-8 h-8 rounded-lg border border-slate-200 text-slate-400 hover:text-emerald-600 hover:border-emerald-200 transition-all flex items-center justify-center shadow-sm">
+                      <button v-if="canEditBranch" @click="openEditModal(branch)" class="w-8 h-8 rounded-lg border border-slate-200 text-slate-400 hover:text-emerald-600 hover:border-emerald-200 transition-all flex items-center justify-center shadow-sm">
                         <i class="fas fa-edit text-[10px]"></i>
                       </button>
-                      <button @click="handleDelete(branch.id)" class="w-8 h-8 rounded-lg border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-200 transition-all flex items-center justify-center shadow-sm">
+                      <button v-if="canDeleteBranch" @click="handleDelete(branch.id)" class="w-8 h-8 rounded-lg border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-200 transition-all flex items-center justify-center shadow-sm">
                         <i class="fas fa-trash text-[10px]"></i>
                       </button>
                     </div>
@@ -191,10 +191,15 @@ import { useBreadcrumb } from '@/composables/useBreadcrumb';
 import { useTableFilters } from '@/composables/useTableFilters';
 import PageHeader from '@/components/PageHeader.vue';
 import PaginationControls from '@/components/ui/PaginationControls.vue';
+import { useAuthStore } from '@/stores/auth/authStore';
 
 const { showToast } = useToast();
 const { breadcrumb } = useBreadcrumb();
 const branchStore = useBranchStore();
+const authStore = useAuthStore();
+const canCreateBranch = computed(() => authStore.isAdmin || authStore.isSuperAdmin || authStore.hasPermission('branch.create'));
+const canEditBranch = computed(() => authStore.isAdmin || authStore.isSuperAdmin || authStore.hasPermission('branch.edit'));
+const canDeleteBranch = computed(() => authStore.isAdmin || authStore.isSuperAdmin || authStore.hasPermission('branch.delete'));
 
 const branches = computed(() => branchStore.branches);
 

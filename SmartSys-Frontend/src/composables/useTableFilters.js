@@ -22,19 +22,8 @@ export const useTableFilters = (storagePrefix = 'table_filters', options = {}) =
   const authStore = useAuthStore();
   const branchStore = useBranchStore();
 
-  // isExempt: computed مباشرة من authStore بدلاً من useSessionExemption() instance منفصل
-  // السبب: useSessionExemption() يُنشئ ref(false) جديد لكل caller، ويحتاج ensureLoaded() منفصلة.
-  // الصفحة (CashVouchers, SessionsList, ...) تستدعي ensureLoaded() على نسختها الخاصة،
-  // لكن useTableFilters كان يُنشئ نسخة ثالثة لم تُشغَّل ensureLoaded() عليها أبدًا → isExempt=false دائمًا.
-  // الحل: isExempt هنا computed من authStore مباشرة — نفس المنطق، بدون async، بدون state منفصل.
-  const isExempt = computed(() => {
-    const role = String(authStore.user?.role || '').toLowerCase();
-    return (
-      authStore.isSuperAdmin ||
-      authStore.isAdmin ||
-      role === 'manager'
-    );
-  });
+  // Only tenant administrators can choose a branch outside their assignment.
+  const isExempt = computed(() => authStore.isSuperAdmin || authStore.isAdmin);
 
   // States
   const showFilters = ref(false);
@@ -57,8 +46,10 @@ export const useTableFilters = (storagePrefix = 'table_filters', options = {}) =
   // ✅ SSOT FIX: selectedBranch is now a computed proxy to branchStore.selectedBranchId
   // This ensures all components using useTableFilters read from the single source of truth
   const selectedBranch = computed({
-    get: () => branchStore.selectedBranchId,
-    set: (val) => branchStore.setSelectedBranch(val)
+    get: () => isExempt.value ? branchStore.selectedBranchId : (authStore.user?.branchId || null),
+    set: (val) => {
+      if (isExempt.value) branchStore.setSelectedBranch(val);
+    }
   });
   
   /**
