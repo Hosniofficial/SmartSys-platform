@@ -48,6 +48,18 @@ test('cashier terminal access requires a POS permission for non-admin users', ()
     hasMenuPermission(terminalAccess, 'cashier', ['pos.session.open'], tenantUser),
     true
   );
+  assert.equal(checkAccessForPath('/cashier', {
+    role: 'finance_officer',
+    tenantId: 7,
+    tenant_id: 7,
+    permissions: ['report.financial', 'sale.view'],
+  }), false);
+  assert.equal(checkAccessForPath('/cashier', {
+    role: 'cashier',
+    tenantId: 7,
+    tenant_id: 7,
+    permissions: ['pos.session.open'],
+  }), true);
 });
 
 test('finance reports permission exposes the payment list and financial reports', () => {

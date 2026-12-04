@@ -64,7 +64,7 @@
                 {{ sessionStatus.text }}
               </span>
               <button
-                v-if="!activeSessionId && canAccessTerminals"
+                v-if="!activeSessionId && canOpenSession"
                 @click="triggerOpenSession"
                 class="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-xs font-bold text-white shadow-sm transition-colors hover:bg-emerald-700"
               >
@@ -72,7 +72,7 @@
                 فتح الجلسة
               </button>
               <button
-                v-else
+                v-else-if="activeSessionId && canCloseSession"
                 @click="attemptEndShift"
                 class="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 text-xs font-bold text-white shadow-sm transition-colors hover:bg-rose-700"
               >
@@ -416,10 +416,17 @@ const authStore = useAuthStore();
 const branchStore = useBranchStore();
 const terminalStore = useTerminalStore();
 const { ensureBranchSelected, setRequiredBranch } = useRequiredBranch();
+const userPermissions = computed(() => authStore.user?.permissions || []);
+const canOpenSession = computed(() =>
+  authStore.isAdmin || userPermissions.value.includes('pos.session.open') || userPermissions.value.includes('pos.session.manage')
+);
+const canCloseSession = computed(() =>
+  authStore.isAdmin || userPermissions.value.includes('pos.session.close') || userPermissions.value.includes('pos.session.manage')
+);
 const canSelectBranches = computed(() => authStore.isAdmin);
 const canAccessTerminals = computed(() =>
   authStore.isAdmin || hasMenuPermission(
-    { permissions: ['pos.session.open', 'pos.terminal.manage'] },
+    { permissions: ['pos.session.open', 'pos.session.manage', 'pos.terminal.manage'] },
     authStore.user?.role || 'employee',
     authStore.user?.permissions || [],
     authStore.user || {}
@@ -1031,7 +1038,7 @@ const getUser = () => {
 };
 
 const triggerOpenSession = async () => {
-  if (!canAccessTerminals.value) {
+  if (!canOpenSession.value || !canAccessTerminals.value) {
     showToast('ليست لديك صلاحية فتح جلسة نقطة البيع.', 'error');
     return;
   }
@@ -1106,6 +1113,11 @@ const triggerOpenSession = async () => {
 };
 
 const confirmOpenSession = async () => {
+  if (!canOpenSession.value) {
+    showToast('ليست لديك صلاحية فتح جلسة نقطة البيع.', 'error');
+    return;
+  }
+
   try {
     isOpeningSession.value = true;
 
@@ -1178,6 +1190,11 @@ const confirmOpenSession = async () => {
 // Shift Actions (اُزيلت الدوال اليدوية — الوردية أوتوماتيك 100%)
 
 const attemptEndShift = async () => {
+  if (!canCloseSession.value || !activeSessionId.value) {
+    showToast('ليست لديك صلاحية إنهاء جلسة نقطة البيع.', 'error');
+    return;
+  }
+
   await fetchDashboardData();
   closingCashInput.value = null;
   varianceReason.value = '';
@@ -1190,6 +1207,11 @@ const handleVarianceReasonChange = () => {
 };
 
 const confirmEndShift = async () => {
+  if (!canCloseSession.value || !activeSessionId.value) {
+    showToast('ليست لديك صلاحية إنهاء جلسة نقطة البيع.', 'error');
+    return;
+  }
+
   if (isClosingShift.value) return;
   if (closingCashInput.value === null || closingCashInput.value < 0) { showToast('الرجاء إدخال المبلغ الفعلي', 'error'); return; }
   const hasVariance = Math.abs(cashDifference.value) > 0.01;

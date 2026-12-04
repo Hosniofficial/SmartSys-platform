@@ -103,7 +103,7 @@ export const menuConfig = [
       { name: 'عروض الأسعار', path: '/sales/quotations', icon: FileText, access: 'user', permission: 'sale.view' },
       { name: 'حملات الأسعار', path: '/sales/price-campaigns', icon: Tags, access: 'user', permission: 'sale.discount' },
       { name: 'موافقات المبيعات', path: '/sales/approvals', icon: ClipboardCheck, access: 'user', permission: 'sales.approval.view' },
-      { name: 'لوحة تحكم الكاشير', path: '/cashier', icon: LayoutDashboard, access: 'user' },
+      { name: 'لوحة تحكم الكاشير', path: '/cashier', icon: LayoutDashboard, access: 'user', permissions: ['pos.session.open', 'pos.session.close', 'pos.session.manage', 'pos.terminal.manage'] },
       { name: 'جلسات الكاشير', path: '/sessions', icon: Clock, access: 'user', permission: 'pos.session.manage' },
     ],
     relatedRoutes: [
