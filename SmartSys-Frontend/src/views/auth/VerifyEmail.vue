@@ -90,6 +90,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth/authStore'
+import { getDefaultRouteForUser } from '@/config/menuConfig'
 import AuthField from '@/components/auth/AuthField.vue'
 import AuthLayout from '@/components/auth/AuthLayout.vue'
 import LoadingButton from '@/components/ui/LoadingButton.vue'
@@ -167,7 +168,12 @@ const verify = async () => {
     if (accessToken && userData) {
       authStore.setAuthData(userData, accessToken)
       message.value = 'تم تأكيد البريد الإلكتروني. جارٍ تسجيل الدخول تلقائيًا...'
-      startCountdown(isSetupComplete ? '/cashier' : '/setup')
+      const defaultRoute = authStore.isSuperAdmin
+        ? '/admin/subscriptions'
+        : authStore.isAdmin
+          ? '/dashboard'
+          : getDefaultRouteForUser(authStore.user)
+      startCountdown(isSetupComplete ? defaultRoute : '/setup')
     } else {
       autoLoginFailed.value = true
       startCountdown('/')

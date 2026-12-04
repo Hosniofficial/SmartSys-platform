@@ -92,6 +92,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth/authStore'
+import { getDefaultRouteForUser } from '@/config/menuConfig'
 import logger from '@/utils/services/logger'
 import AuthField from '@/components/auth/AuthField.vue'
 import AuthLayout from '@/components/auth/AuthLayout.vue'
@@ -120,17 +121,23 @@ const handleLogin = async () => {
 
   loading.value = true
   try {
+    const requestedRedirect = authStore.returnUrl
     const result = await authStore.login(username.value.trim(), password.value)
     if (result?.emailVerificationRequired) {
       const query = result.email ? { email: result.email } : {}
       router.push({ name: 'VerifyEmail', query })
     } else if (result?.success) {
       showToast('تم تسجيل الدخول بنجاح', 'success')
-      const redirectPath = authStore.returnUrl || '/cashier'
+      const defaultRoute = authStore.isSuperAdmin
+        ? '/admin/subscriptions'
+        : authStore.isAdmin
+          ? '/dashboard'
+          : getDefaultRouteForUser(authStore.user)
+      const redirectPath = requestedRedirect || defaultRoute
       authStore.returnUrl = null
       router.push(redirectPath).catch((navigationError) => {
         logger.error('Login navigation failed', { message: navigationError?.message })
-        router.push('/cashier')
+        router.push(defaultRoute)
       })
     } else {
       const errorMessage = result?.message || 'اسم المستخدم أو كلمة المرور غير صحيحة'
