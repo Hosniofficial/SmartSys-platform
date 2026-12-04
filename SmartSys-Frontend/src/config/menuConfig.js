@@ -98,7 +98,7 @@ export const menuConfig = [
     icon: ShoppingCart,
     access: 'user',
     items: [
-      { name: 'نقطة البيع', path: '/sales/pos', icon: ShoppingCart, access: 'user', permissions: ['sale.view', 'sale.create'] },
+      { name: 'نقطة البيع', path: '/sales/pos', icon: ShoppingCart, access: 'user', permission: 'sale.create' },
       { name: 'سجل المبيعات', path: '/sales/history', icon: FileText, access: 'user', permission: 'sale.view' },
       { name: 'عروض الأسعار', path: '/sales/quotations', icon: FileText, access: 'user', permission: 'sale.view' },
       { name: 'حملات الأسعار', path: '/sales/price-campaigns', icon: Tags, access: 'user', permission: 'sale.discount' },
