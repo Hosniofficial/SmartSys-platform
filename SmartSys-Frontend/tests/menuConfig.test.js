@@ -119,6 +119,29 @@ test('standard role fixtures show only navigation covered by their permissions',
   }
 });
 
+test('branch managers can access scoped branch details and session management by permission', () => {
+  const tenantContext = { tenantId: 7, tenant_id: 7 };
+  const user = {
+    ...tenantContext,
+    role: 'manager',
+    permissions: ['branch.view', 'pos.session.manage'],
+  };
+  const paths = visiblePaths(getMenuItems(user.role, user.permissions, user));
+
+  assert.ok(paths.includes('/branches'));
+  assert.ok(paths.includes('/sessions'));
+  assert.equal(checkAccessForPath('/branches/3', user), true);
+  assert.equal(checkAccessForPath('/sessions', user), true);
+  assert.equal(checkAccessForPath('/branches/3', {
+    ...user,
+    permissions: ['pos.session.manage'],
+  }), false);
+  assert.equal(checkAccessForPath('/sessions', {
+    ...user,
+    permissions: ['branch.view'],
+  }), false);
+});
+
 test('warranty requests are hidden unless the user has read permission', () => {
   const tenantUser = { tenantId: 7, tenant_id: 7 };
   const noWarrantyAccess = getMenuItems('inventory_clerk', ['inventory.view'], tenantUser);

@@ -163,7 +163,7 @@ export const menuConfig = [
       { name: 'الرصيد الافتتاحي', path: '/opening-balance', icon: CreditCard, access: 'user', permission: 'accounting.opening_balance.commit' },
     ],
     relatedRoutes: [
-      { path: '/branches/:id', label: 'تفاصيل الفرع', access: 'admin' },
+      { path: '/branches/:id', label: 'تفاصيل الفرع', access: 'user', permission: 'branch.view' },
     ]
   },
 

@@ -75,7 +75,7 @@ const routes = [
     path: '/sessions',
     name: 'SessionsList',
     component: () => import('../views/sessions/SessionsList.vue'),
-    meta: { requiresAuth: true, requiresAdmin: true }
+    meta: { requiresAuth: true }
   },
   {
     path: '/sales/pos',
