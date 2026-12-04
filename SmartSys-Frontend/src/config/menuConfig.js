@@ -586,6 +586,24 @@ export function checkAccessForPath(path, user) {
   return hasMenuPermission(info, user?.role, user?.permissions, user)
 }
 
+const DEFAULT_ACCESSIBLE_ROUTES = [
+  '/cashier',
+  '/inventory',
+  '/branches',
+  '/payments',
+  '/vouchers',
+  '/sales/pos',
+  '/purchases',
+  '/returns',
+  '/products',
+  '/customers',
+  '/suppliers',
+]
+
+export function getDefaultRouteForUser(user) {
+  return DEFAULT_ACCESSIBLE_ROUTES.find(path => checkAccessForPath(path, user)) || '/profile'
+}
+
 /**
  * Get all sections and their items for sidebar rendering, filtered by role
  * and permissions. Used by AppSidebar.vue and the mobile drawer.

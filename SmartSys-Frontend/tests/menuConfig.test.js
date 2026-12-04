@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { checkAccessForPath, getMenuItems, hasMenuPermission } from '../src/config/menuConfig.js';
+import {
+  checkAccessForPath,
+  getDefaultRouteForUser,
+  getMenuItems,
+  hasMenuPermission,
+} from '../src/config/menuConfig.js';
 
 function visiblePaths(items) {
   return items.flatMap(item => [
@@ -72,6 +77,31 @@ test('cashier terminal access requires a POS permission for non-admin users', ()
     tenant_id: 7,
     permissions: ['sale.create'],
   }), true);
+});
+
+test('default landing route is accessible and matches the user role permissions', () => {
+  const tenantContext = { tenantId: 7, tenant_id: 7 };
+
+  assert.equal(getDefaultRouteForUser({
+    ...tenantContext,
+    role: 'cashier',
+    permissions: ['sale.create', 'pos.session.open'],
+  }), '/cashier');
+  assert.equal(getDefaultRouteForUser({
+    ...tenantContext,
+    role: 'inventory_clerk',
+    permissions: ['branch.view', 'inventory.view', 'product.view'],
+  }), '/inventory');
+  assert.equal(getDefaultRouteForUser({
+    ...tenantContext,
+    role: 'finance_officer',
+    permissions: ['report.financial'],
+  }), '/payments');
+  assert.equal(getDefaultRouteForUser({
+    ...tenantContext,
+    role: 'employee',
+    permissions: [],
+  }), '/profile');
 });
 
 test('finance reports permission exposes the payment list and financial reports', () => {

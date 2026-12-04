@@ -3,6 +3,7 @@ import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import apiClient from '@/config/axios';
 import authService from '@/services/auth';
+import { getDefaultRouteForUser } from '@/config/menuConfig';
 import { useSubscriptionStore } from '@/stores/subscriptions/subscriptionStore';
 import { useTenantContextStore } from '@/stores/tenantContext/tenantContextStore';
 
@@ -338,7 +339,12 @@ export const useAuthStore = defineStore('auth', () => {
 
         setAuthData(enhancedUserData, access_token);
 
-        const redirectTo = returnUrl.value || (isSuperAdmin.value ? '/admin/subscriptions' : '/cashier');
+        const defaultRoute = isSuperAdmin.value
+          ? '/admin/subscriptions'
+          : isAdmin.value
+            ? '/dashboard'
+            : getDefaultRouteForUser(enhancedUserData);
+        const redirectTo = returnUrl.value || defaultRoute;
         returnUrl.value  = null;
         getRouter()?.push(redirectTo);
 

@@ -8,7 +8,7 @@ import Login from '../views/auth/Login.vue'
 import { useAuthStore } from '@/stores/auth/authStore'
 import { useSubscriptionStore } from '@/stores/subscriptions/subscriptionStore'
 import { useTenantContextStore } from '@/stores/tenantContext/tenantContextStore'
-import { checkAccessForPath } from '@/config/menuConfig'
+import { checkAccessForPath, getDefaultRouteForUser } from '@/config/menuConfig'
 import setupService from '@/services/setup'
 import { fetchSetupCompletion } from '@/utils/setupStatus'
 
@@ -498,6 +498,12 @@ const router = createRouter({
   }
 });
 
+const getAuthenticatedHomePath = authStore => {
+  if (authStore.isSuperAdmin) return '/admin/subscriptions'
+  if (authStore.isAdmin) return '/dashboard'
+  return getDefaultRouteForUser(authStore.user)
+}
+
 // Navigation guard
 // Note: Subscription freshness is tracked inside the subscription store itself
 // (via `isCacheValid` + `lastFetched`). The store's `reset()` is called on
@@ -532,7 +538,7 @@ router.beforeEach(async (to, from, next) => {
       if (hasStoredSession) {
         const restored = await authStore2.checkAuthStatus();
         if (restored && authStore2.isAuthenticated) {
-          return next(authStore2.isSuperAdmin ? '/admin/subscriptions' : (authStore2.isAdmin ? '/dashboard' : '/cashier'));
+          return next(getAuthenticatedHomePath(authStore2));
         }
       }
     }
@@ -624,7 +630,7 @@ router.beforeEach(async (to, from, next) => {
   const isSpecialRoute = specialRoutes.includes(to.path) || to.name === 'NotFound'
   
   if (requiresGuest && authStore.isAuthenticated) {
-    next(authStore.isSuperAdmin ? '/admin/subscriptions' : (authStore.isAdmin ? '/dashboard' : '/cashier'));
+    next(getAuthenticatedHomePath(authStore));
   } else if (requiresSuperAdmin && !authStore.isSuperAdmin) {
     next({ path: '/forbidden', query: { reason: 'super_admin' } });
   } else if (requiresAdmin && !authStore.isAdmin) {
