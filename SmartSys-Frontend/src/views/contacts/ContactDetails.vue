@@ -152,7 +152,7 @@
                 <p class="text-sm font-medium text-slate-500">يتطلب هذا الحساب إجراءً مالياً فورياً بقيمة <span class="font-bold text-rose-600 font-mono mx-1">{{ formatPrice(outstandingAmount) }}</span> {{ currencySymbol }}</p>
               </div>
             </div>
-            <button @click="openPaymentModal" class="h-10 px-6 self-start sm:self-auto shrink-0 bg-slate-900 text-white rounded-lg text-[10px] font-bold uppercase tracking-widest hover:bg-black transition-all shadow-lg shadow-slate-200 active:scale-95">
+            <button v-if="canCollectPayment" @click="openPaymentModal" class="h-10 px-6 self-start sm:self-auto shrink-0 bg-slate-900 text-white rounded-lg text-[10px] font-bold uppercase tracking-widest hover:bg-black transition-all shadow-lg shadow-slate-200 active:scale-95">
               {{ type === 'customers' ? 'تحصيل الآن' : 'تسجيل دفع' }}
             </button>
           </div>
@@ -584,14 +584,18 @@
                   الفرع <span class="text-rose-500">*</span>
                 </label>
                 <select
+                  v-if="canSelectBranches"
                   v-model="paymentData.branchId"
-                  :disabled="!!pendingPayment || !canSelectBranches"
+                  :disabled="!!pendingPayment"
                   class="h-9 w-full bg-white border border-slate-200 rounded-md px-3 text-[11px] font-bold text-slate-700 focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all appearance-none"
                   required
                 >
                   <option value="">اختر الفرع</option>
                   <option v-for="w in paymentBranches" :key="w.id" :value="w.id">{{ w.name || w.branchName }}</option>
                 </select>
+                <p v-else class="h-9 flex items-center rounded-md border border-slate-200 bg-slate-50 px-3 text-[11px] font-bold text-slate-600">
+                  الفرع المعيّن لحسابك
+                </p>
               </div>
 
               <div class="space-y-1.5">
@@ -658,7 +662,7 @@ import LoadingButton from '@/components/ui/LoadingButton.vue';
 const route = useRoute();
 const router = useRouter();
 const { showToast } = useToast();
-const { fetchSettings, currencySymbol } = useCompanyCurrency();
+const { fetchCurrencySettings, currencySymbol } = useCompanyCurrency();
 
 const type = ref(route.params.type); // 'customers' | 'suppliers'
 const id = ref(Number(route.params.id));
@@ -694,7 +698,6 @@ const {
 
 // RBAC Composable
 const {
-  canViewStatement,
   canExport,
   canViewSensitiveData,
   canViewAgingAnalysis,
@@ -705,6 +708,7 @@ const {
 // Stores
 const customerStore = useCustomerStore();
 const supplierStore = useSupplierStore();
+const authStore = useAuthStore();
 const pendingCustomerPayment = usePendingIdempotentRequest('customer-payment');
 const pendingSupplierPayment = usePendingIdempotentRequest('supplier-payment');
 const paymentStore = usePaymentStore();
@@ -729,6 +733,20 @@ const collectiblePaymentMethods = computed(() =>
 );
 const branches = computed(() => branchStore.branches);
 const canSelectBranches = branchIsolation.isExempt;
+const canCollectPayment = computed(() => type.value === 'customers'
+  ? authStore.isSuperAdmin || (
+    authStore.user?.permissions?.includes('sale.payment.create') === true &&
+    authStore.user?.permissions?.includes('payment_method.view') === true
+  )
+  : authStore.isSuperAdmin || (
+    authStore.user?.permissions?.includes('purchase.payment.create') === true &&
+    authStore.user?.permissions?.includes('payment_method.view') === true
+  )
+);
+const canViewContactDetails = computed(() =>
+  authStore.isSuperAdmin ||
+  authStore.user?.permissions?.includes(type.value === 'customers' ? 'customer.view' : 'supplier.view') === true
+);
 const hasExplicitBranchSelection = computed(() =>
     Boolean(branchStore.selectedBranchId) || localStorage.getItem('selectedBranchId') === 'all'
 );
@@ -1187,8 +1205,22 @@ const goBack = () => {
 
 // Payment Collection
 
-const openPaymentModal = () => {
+const openPaymentModal = async () => {
     try {
+        if (!canCollectPayment.value) {
+            showToast('ليس لديك صلاحية لتسجيل هذه الدفعة.', 'error');
+            return;
+        }
+        const methods = await paymentStore.fetchPaymentMethods();
+        if (methods.status !== 'success') {
+            throw new Error(methods.message || 'تعذر تحميل طرق الدفع.');
+        }
+        if (canSelectBranches.value) {
+            const availableBranches = await branchStore.fetchBranches();
+            if (!availableBranches.length) {
+                throw new Error(branchStore.error || 'تعذر تحميل الفروع المتاحة.');
+            }
+        }
         const requiredBranchId = canSelectBranches.value
             ? branchStore.selectedBranchId
             : branchIsolation.getRequiredBranchId();
@@ -1311,15 +1343,15 @@ const submitPayment = async () => {
 
 onMounted(async () => {
     // Check RBAC: User must have permission to view statements
-    if (!canViewStatement.value) {
-        showToast('ليس لديك صلاحية لعرض كشوفات الحسابات', 'error');
-        logDenial('view_statement', type.value, id.value, 'insufficient_permission');
+    if (!canViewContactDetails.value) {
+        showToast('ليس لديك صلاحية لعرض تفاصيل جهة الاتصال.', 'error');
+        logDenial('view_contact_details', type.value, id.value, 'insufficient_permission');
         router.back();
         return;
     }
 
     // Log access for audit trail
-    logAccess('view_statement', type.value, id.value);
+    logAccess('view_contact_details', type.value, id.value);
 
     // Prefill from sessionStorage for instant UI
     try {
@@ -1328,7 +1360,13 @@ onMounted(async () => {
     } catch (_) {}
 
     // Load all data: settings and contact info first, then all unified data from statement API
-    await Promise.all([fetchSettings(), fetchContact(), paymentStore.fetchPaymentMethods().catch(() => {}), branchStore.fetchBranches().catch(() => {})]);
+    await Promise.all([fetchCurrencySettings(), fetchContact()]);
+    if (canSelectBranches.value) {
+        const availableBranches = await branchStore.fetchBranches();
+        if (!availableBranches.length) {
+            showToast(branchStore.error || 'تعذر تحميل الفروع المتاحة.', 'error');
+        }
+    }
     
     // Single unified call replaces fetchInvoices + fetchPayments + fetchTransactions
     const result = await fetchStatementData(type.value, id.value, {

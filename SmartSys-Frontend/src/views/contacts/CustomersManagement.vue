@@ -70,7 +70,7 @@
                 <div class="w-10 h-10 rounded-lg bg-slate-50 flex items-center justify-center text-slate-400 group-hover:text-blue-600 transition-colors border border-slate-100 group-hover:border-blue-100">
                   <i class="fas fa-user text-sm"></i>
                 </div>
-                <button v-if="contact.balance !== 0" @click="openPaymentModal(contact)" aria-label="تحصيل دفعة من العميل" class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center hover:bg-emerald-600 hover:text-white hover:shadow-md active:scale-95 transition-all" title="تحصيل دفعة">
+                <button v-if="canCollectCustomerPayment && contact.balance !== 0" @click="openPaymentModal(contact)" aria-label="تحصيل دفعة من العميل" class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center hover:bg-emerald-600 hover:text-white hover:shadow-md active:scale-95 transition-all" title="تحصيل دفعة">
                   <i class="fas fa-hand-holding-usd text-xs"></i>
                 </button>
               </div>
@@ -311,6 +311,7 @@
                   الفرع <span class="text-rose-500">*</span>
                 </label>
                 <select
+                  v-if="canSelectBranches"
                   v-model="paymentData.branchId"
                   :disabled="hasPendingCustomerPayment"
                   class="h-9 w-full bg-white border border-slate-200 rounded-md px-3 text-[11px] font-bold text-slate-700 focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all appearance-none"
@@ -319,6 +320,9 @@
                   <option value="">اختر الفرع</option>
                   <option v-for="w in branches" :key="w.id" :value="w.id">{{ w.name || w.branchName }}</option>
                 </select>
+                <p v-else class="h-9 flex items-center rounded-md border border-slate-200 bg-slate-50 px-3 text-[11px] font-bold text-slate-600">
+                  الفرع المعيّن لحسابك
+                </p>
               </div>
 
               <div class="space-y-1.5">
@@ -384,10 +388,16 @@ const { showToast } = useToast();
 const router = useRouter();
 
 // Logic Initialization
-const { formatCurrencyLocale, fetchSettings } = useCompanyCurrency();
+const { formatCurrencyLocale, fetchCurrencySettings } = useCompanyCurrency();
 const { ensureLoaded: ensureExemptionLoaded, isExempt } = useSessionExemption();
 const { breadcrumb } = useBreadcrumb();
 const authStore = useAuthStore();
+const canCollectCustomerPayment = computed(() =>
+  authStore.isSuperAdmin || (
+    authStore.user?.permissions?.includes('sale.payment.create') === true &&
+    authStore.user?.permissions?.includes('payment_method.view') === true
+  )
+);
 const branchStore = useBranchStore();
 const branchIsolation = useBranchIsolation();
 const customerStore = useCustomerStore();
@@ -395,6 +405,7 @@ const paymentStore = usePaymentStore();
 
 // ✅ Use branchStore directly (removed useUserBranchPreference)
 const branches = computed(() => branchStore.branches);
+const canSelectBranches = computed(() => branchIsolation.isExempt.value);
 const currentBranchName = computed(() => {
   if (!branchStore.selectedBranchId) return 'غير محدد';
   const branch = branches.value.find(b => String(b.id) === String(branchStore.selectedBranchId));
@@ -574,9 +585,23 @@ const handleFormSubmit = async (formData) => {
   }
 };
 
-const openPaymentModal = (c) => {
+const openPaymentModal = async (c) => {
   selectedContact.value = c;
   try {
+    const methodsResult = await paymentStore.fetchPaymentMethods();
+    if (methodsResult.status !== 'success') {
+      throw new Error(methodsResult.message || 'تعذر تحميل طرق الدفع.');
+    }
+    paymentMethods.value = methodsResult.data;
+    if (canSelectBranches.value) {
+      const availableBranches = await branchStore.fetchBranches();
+      if (!availableBranches.length) {
+        throw new Error(branchStore.error || 'تعذر تحميل الفروع المتاحة.');
+      }
+    }
+    const assignedBranchId = canSelectBranches.value
+      ? branchStore.selectedBranchId
+      : branchIsolation.getRequiredBranchId();
     const pending = pendingCustomerPayment.restore(c.id);
     paymentData.value = pending?.payload
       ? { ...pending.payload }
@@ -584,7 +609,7 @@ const openPaymentModal = (c) => {
           amount: Number(c.balance) > 0 ? Number(c.balance) : null,
           paymentDate: getLocalDateISO(),
           paymentMethodId: null,
-          branchId: branchStore.selectedBranchId || null,
+          branchId: assignedBranchId || null,
           notes: '',
         };
     showPaymentModal.value = true;
@@ -598,6 +623,10 @@ const handlePaymentSubmit = async () => {
   if (!paymentData.value.amount || paymentData.value.amount <= 0) return showToast('ادخل مبلغ صحيح', 'error');
   if (!paymentData.value.paymentMethodId) return showToast('اختر طريقة الدفع', 'error');
   if (!paymentData.value.paymentDate) { showToast('الرجاء تحديد تاريخ الدفع', 'error'); return; }
+  if (!paymentData.value.branchId && !canSelectBranches.value) {
+    showToast('لم يتم تعيين فرع لحسابك.', 'error');
+    return;
+  }
   isSubmittingCustomerPayment.value = true;
   try {
     const customerId = selectedContact.value?.id;
@@ -605,7 +634,9 @@ const handlePaymentSubmit = async () => {
       amount: Number(paymentData.value.amount),
       paymentDate: paymentData.value.paymentDate,
       paymentMethodId: Number(paymentData.value.paymentMethodId),
-      branchId: paymentData.value.branchId ? Number(paymentData.value.branchId) : undefined,
+      branchId: canSelectBranches.value
+        ? (paymentData.value.branchId ? Number(paymentData.value.branchId) : undefined)
+        : Number(branchIsolation.getRequiredBranchId()),
       notes: paymentData.value.notes || '',
     };
     const pending = pendingCustomerPayment.prepare(customerId, payload);
@@ -631,10 +662,13 @@ const handlePaymentSubmit = async () => {
 };
 
 onMounted(async () => {
-  await Promise.all([fetchSettings(), ensureExemptionLoaded(), paymentStore.fetchPaymentMethods().catch(() => {})]);
-  paymentMethods.value = paymentStore.paymentMethods;
-  // ✅ replaced initializePreferences with branchStore.fetchBranches()
-  await branchStore.fetchBranches();
+  await Promise.all([fetchCurrencySettings(), ensureExemptionLoaded()]);
+  if (branchIsolation.isExempt.value) {
+    const availableBranches = await branchStore.fetchBranches();
+    if (!availableBranches.length) {
+      showToast(branchStore.error || 'تعذر تحميل الفروع المتاحة.', 'error');
+    }
+  }
   fetchContacts();
 });
 

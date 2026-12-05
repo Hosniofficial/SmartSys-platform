@@ -13,10 +13,12 @@ return function (RouteCollectorProxy $group, Container $container): void {
     // Product-Branch GL Integration routes (SAP-style accounting)
     $group->group('/product-branch', function (RouteCollectorProxy $group) use ($handler, $db) {
         // Get product-branch status with GL reconciliation info
-        $group->get('/status', [$handler, 'getProductsStatus']);
+        $group->get('/status', [$handler, 'getProductsStatus'])
+            ->add(PermissionMiddleware::require(Permissions::INVENTORY_VIEW, $db));
 
         // Activate product in branch (DRAFT → ACTIVE_IN_BRANCH)
-        $group->post('/activate', [$handler, 'activateProductInBranch']);
+        $group->post('/activate', [$handler, 'activateProductInBranch'])
+            ->add(PermissionMiddleware::require(Permissions::PRODUCT_EDIT, $db));
 
         // Post opening balance with GL entries (ACTIVE_IN_BRANCH → GL_POSTED)
         $group->post('/opening-balance/post', [$handler, 'postOpeningBalance'])

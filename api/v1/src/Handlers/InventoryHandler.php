@@ -1036,39 +1036,43 @@ class InventoryHandler extends BaseHandler
             $countStmt->execute($countParams);
             $countRow = $countStmt->fetch(PDO::FETCH_ASSOC) ?: [];
 
-            // Prefer recorded inventory cost; fall back to quantity × purchase price.
-            if ($branchId) {
-                $valueSql = "
-                    SELECT COALESCE(SUM(COALESCE(bp.quantity_cost, bp.quantity * p.purchase_price)), 0) AS total_value
-                    FROM branch_products bp
-                    JOIN products p 
-                        ON p.id = bp.product_id 
-                       AND p.tenant_id = bp.tenant_id
-                    WHERE bp.branch_id = ? 
-                      AND bp.tenant_id = ?
-                      AND p.active = 1
-                ";
-                $valueParams = [$branchId, (int) $tenantId];
-            } else {
-                $valueSql = "
-                    SELECT COALESCE(SUM(COALESCE(bp.quantity_cost, bp.quantity * p.purchase_price)), 0) AS total_value
-                    FROM branch_products bp
-                    JOIN products p 
-                        ON p.id = bp.product_id 
-                       AND p.tenant_id = bp.tenant_id
-                    WHERE bp.tenant_id = ?
-                      AND p.active = 1
-                ";
-                $valueParams = [(int) $tenantId];
-            }
+            $totalValue = null;
+            if ($this->can($request, Permissions::PRODUCT_PURCHASE_PRICE_VIEW)) {
+                // Prefer recorded inventory cost; fall back to quantity × purchase price.
+                if ($branchId) {
+                    $valueSql = "
+                        SELECT COALESCE(SUM(COALESCE(bp.quantity_cost, bp.quantity * p.purchase_price)), 0) AS total_value
+                        FROM branch_products bp
+                        JOIN products p
+                            ON p.id = bp.product_id
+                           AND p.tenant_id = bp.tenant_id
+                        WHERE bp.branch_id = ?
+                          AND bp.tenant_id = ?
+                          AND p.active = 1
+                    ";
+                    $valueParams = [$branchId, (int) $tenantId];
+                } else {
+                    $valueSql = "
+                        SELECT COALESCE(SUM(COALESCE(bp.quantity_cost, bp.quantity * p.purchase_price)), 0) AS total_value
+                        FROM branch_products bp
+                        JOIN products p
+                            ON p.id = bp.product_id
+                           AND p.tenant_id = bp.tenant_id
+                        WHERE bp.tenant_id = ?
+                          AND p.active = 1
+                    ";
+                    $valueParams = [(int) $tenantId];
+                }
 
-            $valueStmt = $this->db->prepare($valueSql);
-            $valueStmt->execute($valueParams);
-            $valueRow = $valueStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+                $valueStmt = $this->db->prepare($valueSql);
+                $valueStmt->execute($valueParams);
+                $valueRow = $valueStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+                $totalValue = (float) ($valueRow['total_value'] ?? 0);
+            }
 
             $summary = [
                 'total_products'  => (int)   ($countRow['total_products']  ?? 0),
-                'total_value'     => (float) ($valueRow['total_value']     ?? 0),
+                'total_value'     => $totalValue,
                 'low_stock'       => (int)   ($countRow['low_stock']       ?? 0),
                 'about_to_finish' => (int)   ($countRow['about_to_finish'] ?? 0),
             ];

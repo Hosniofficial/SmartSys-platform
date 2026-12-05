@@ -14,18 +14,18 @@
       >
         <template #controls>
           <button
-            @click="showFilters = !showFilters"
+            @click="toggleFilters"
             :class="[showFilters ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 border-slate-200']"
             class="h-9 px-4 rounded-md border text-xs font-bold transition-all flex items-center gap-2 shadow-sm"
           >
             <i class="fas fa-filter text-[10px]"></i>
             {{ showFilters ? 'إخفاء أدوات التصفية' : 'تصفية النتائج' }}
           </button>
-          <RouterLink :to="`/contacts/${type}/${id}/details`"
+          <RouterLink v-if="hasPermission(isCustomer ? 'customer.view' : 'supplier.view')" :to="`/contacts/${type}/${id}/details`"
                       class="h-9 px-4 rounded-md border border-slate-200 bg-white text-slate-600 text-xs font-bold hover:bg-slate-50 transition-all flex items-center gap-2">
             <i class="fas fa-user text-[10px]"></i> تفاصيل {{ isCustomer ? 'العميل' : 'المورد' }}
           </RouterLink>
-          <button v-if="isCustomer && invoicesTotals.due > 0" @click="openPaymentModal" class="h-9 px-4 rounded-md bg-emerald-600 text-white text-xs font-bold shadow-lg shadow-emerald-900/20 hover:bg-emerald-700 transition-all flex items-center gap-2">
+          <button v-if="isCustomer && canCollectCustomerPayment && invoicesTotals.due > 0" @click="openPaymentModal" class="h-9 px-4 rounded-md bg-emerald-600 text-white text-xs font-bold shadow-lg shadow-emerald-900/20 hover:bg-emerald-700 transition-all flex items-center gap-2">
             <i class="fas fa-hand-holding-usd text-[10px]"></i> تحصيل الآن
           </button>
           <button v-if="canExport" @click="exportPdf" :disabled="!data" class="h-9 px-4 rounded-md bg-blue-600 text-white text-xs font-bold shadow-lg shadow-blue-900/20 hover:bg-blue-700 transition-all flex items-center gap-2 disabled:opacity-50">
@@ -718,10 +718,13 @@
               </div>
               <div class="space-y-1.5">
                 <label class="metadata-label">الفرع <span class="text-rose-500">*</span></label>
-                <select v-model="paymentData.branchId" :disabled="hasPendingCustomerPayment" class="filter-input-v3 appearance-none" required>
+                <select v-if="canSelectBranches" v-model="paymentData.branchId" :disabled="hasPendingCustomerPayment" class="filter-input-v3 appearance-none" required>
                   <option value="">اختر الفرع</option>
                   <option v-for="w in branches" :key="w.id" :value="w.id">{{ w.name || w.branchName }}</option>
                 </select>
+                <p v-else class="h-9 flex items-center rounded-md border border-slate-200 bg-slate-50 px-3 text-[11px] font-bold text-slate-600">
+                  الفرع المعيّن لحسابك
+                </p>
               </div>
               <div class="space-y-1.5">
                 <label class="metadata-label">ملاحظات</label>
@@ -757,6 +760,7 @@ import { useStatementData } from '@/composables/useStatementData';
 import { useStatementRBAC } from '@/composables/useStatementRBAC';
 import { useAuthStore } from '@/stores/auth/authStore';
 import { useBranchStore } from '@/stores/branch/branchStore';
+import { useBranchIsolation } from '@/composables/useBranchIsolation';
 import { usePaymentStore } from '@/stores/payment/paymentStore';
 import { useStatementStore } from '@/stores/statement/statementStore';
 import { useSettingsStore } from '@/stores/settings/settingsStore';
@@ -779,7 +783,7 @@ import { formatPriceEnUSFixedTwoDecimals } from '@/utils/formatters/numbers';
 const route = useRoute();
 const router = useRouter();
 const { showToast } = useToast();
-const { currencySymbol, formatCurrencyLocale, fetchSettings } = useCompanyCurrency();
+const { currencySymbol, formatCurrencyLocale, fetchCurrencySettings } = useCompanyCurrency();
 const { validateDateRange } = useDateValidation();
 
 // Unified Statement Data Composable
@@ -805,6 +809,16 @@ const {
 // Stores
 const authStore = useAuthStore();
 const branchStore = useBranchStore();
+const branchIsolation = useBranchIsolation();
+const canSelectBranches = branchIsolation.isExempt;
+const canCollectCustomerPayment = computed(() =>
+    authStore.isSuperAdmin || (
+        authStore.user?.permissions?.includes('sale.payment.create') === true &&
+        authStore.user?.permissions?.includes('payment_method.view') === true
+    )
+);
+const hasPermission = permission =>
+    authStore.isSuperAdmin || authStore.user?.permissions?.includes(permission) === true;
 const paymentStore = usePaymentStore();
 const statementStore = useStatementStore();
 const settingsStore = useSettingsStore();
@@ -1503,19 +1517,52 @@ const rowClass = (t) => {
 
 const openPaymentModal = () => {
     try {
+        if (!canCollectCustomerPayment.value) {
+            showToast('ليس لديك صلاحية لتسجيل التحصيل.', 'error');
+            return;
+        }
+        const branchId = canSelectBranches.value
+            ? branchStore.selectedBranchId
+            : branchIsolation.getRequiredBranchId();
         const pending = pendingCustomerPayment.restore(id.value);
         paymentData.value = pending?.payload
-            ? { ...pending.payload }
+            ? { ...pending.payload, branchId: canSelectBranches.value ? pending.payload.branchId : branchId }
             : {
                 amount: null,
                 paymentDate: getLocalDateISO(new Date()),
                 paymentMethodId: null,
-                branchId: null,
+                branchId: branchId || null,
                 notes: ''
             };
-        showPaymentModal.value = true;
+        void loadPaymentLookups().then(() => {
+            showPaymentModal.value = true;
+        }).catch(error => {
+            showToast(error.message || 'تعذر تحميل بيانات التحصيل.', 'error');
+        });
     } catch (error) {
         showToast(error.message || 'تعذر استعادة عملية التحصيل السابقة.', 'error');
+    }
+};
+
+const loadPaymentLookups = async () => {
+    const methods = await paymentStore.fetchPaymentMethods();
+    if (methods.status !== 'success') {
+        throw new Error(methods.message || 'تعذر تحميل طرق الدفع.');
+    }
+    if (canSelectBranches.value) {
+        const availableBranches = await branchStore.fetchBranches();
+        if (!availableBranches.length) {
+            throw new Error(branchStore.error || 'تعذر تحميل الفروع المتاحة.');
+        }
+    }
+};
+
+const toggleFilters = async () => {
+    showFilters.value = !showFilters.value;
+    if (!showFilters.value) return;
+    const methods = await paymentStore.fetchPaymentMethods();
+    if (methods.status !== 'success') {
+        showToast(methods.message || 'تعذر تحميل طرق الدفع للتصفية.', 'error');
     }
 };
 
@@ -1531,6 +1578,18 @@ const submitPayment = async () => {
     if (!paymentData.value.paymentDate) {
         showToast('الرجاء تحديد تاريخ الدفع', 'error');
         return;
+    }
+    if (!paymentData.value.branchId) {
+        showToast('اختر فرعاً لتسجيل الدفعة', 'error');
+        return;
+    }
+    if (!canSelectBranches.value) {
+        try {
+            paymentData.value.branchId = branchIsolation.getRequiredBranchId();
+        } catch (error) {
+            showToast(error.message || 'لم يتم تعيين فرع لحسابك.', 'error');
+            return;
+        }
     }
 
     loading.value = true;
@@ -1863,7 +1922,7 @@ onMounted(async () => {
         return;
     }
     logAccess('view_statement', type.value, id.value);
-    fetchSettings();
+    await fetchCurrencySettings();
     try {
         const sTab = localStorage.getItem('references_sub_tab');
         if (sTab && (sTab === 'invoices' || sTab === 'vouchers' || sTab === 'payments')) referencesSubTab.value = sTab;
@@ -1882,21 +1941,23 @@ onMounted(async () => {
         companyInfo.value.address = addrPartsLS.join(', ');
         if (!companyInfo.value.name || !companyInfo.value.address || !companyInfo.value.email || !companyInfo.value.phone) {
             try {
-                const s2 = await settingsStore.fetchSettings();
-                const raw = s2?.data || s2?.settings || s2 || {};
-                const get = (k) => raw[k] ?? raw[k.replace(/\./g, '_')] ?? '';
-                const addrParts2 = [get('company.address'), get('company.city'), get('company.state'), get('company.country')].filter(Boolean);
-                companyInfo.value.name = get('company.name') || companyInfo.value.name;
-                companyInfo.value.address = addrParts2.join(', ') || companyInfo.value.address;
-                companyInfo.value.phone = get('company.phone') || companyInfo.value.phone;
-                companyInfo.value.email = get('company.email') || companyInfo.value.email;
-                if (!companyInfo.value.logo) companyInfo.value.logo = get('company.logo') || get('company.logo_url') || '';
+                if (hasPermission('settings.view')) {
+                    const s2 = await settingsStore.fetchSettings();
+                    const raw = s2?.data || s2?.settings || s2 || {};
+                    const get = (k) => raw[k] ?? raw[k.replace(/\./g, '_')] ?? '';
+                    const addrParts2 = [get('company.address'), get('company.city'), get('company.state'), get('company.country')].filter(Boolean);
+                    companyInfo.value.name = get('company.name') || companyInfo.value.name;
+                    companyInfo.value.address = addrParts2.join(', ') || companyInfo.value.address;
+                    companyInfo.value.phone = get('company.phone') || companyInfo.value.phone;
+                    companyInfo.value.email = get('company.email') || companyInfo.value.email;
+                    if (!companyInfo.value.logo) companyInfo.value.logo = get('company.logo') || get('company.logo_url') || '';
+                }
             } catch (_) { /* ignore */ }
         }
     } catch (_) { /* ignore */ }
 
     try {
-        if (type.value === 'customers') {
+        if (type.value === 'customers' && hasPermission('customer.view')) {
             let c = null;
             try {
                 const r1 = await customerStore.fetchCustomerById(id.value);
@@ -1917,7 +1978,7 @@ onMounted(async () => {
                     email: c.email || ''
                 };
             }
-        } else if (type.value === 'suppliers') {
+        } else if (type.value === 'suppliers' && hasPermission('supplier.view')) {
             let s = null;
             try {
                 const r1 = await supplierStore.fetchSupplierById(id.value);
@@ -1940,13 +2001,6 @@ onMounted(async () => {
             }
         }
     } catch (_) { /* ignore */ }
-
-    try {
-        await paymentStore.fetchPaymentMethods();
-    } catch (_) { /* paymentMethods computed from paymentStore */ }
-    try {
-        await branchStore.fetchBranches();
-    } catch (_) { /* branches computed from branchStore */ }
 
     fetchStatement();
 });

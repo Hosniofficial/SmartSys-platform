@@ -414,6 +414,8 @@ export const useInventoryStore = defineStore('inventory', () => {
     summaryCacheFetchedAt.value = {};
     historyCache.value          = {};
     historyCacheFetchedAt.value = {};
+    summaryKpiCache.value = {};
+    summaryKpiCacheFetchedAt.value = {};
   };
 
   const clearStockCache = () => {
@@ -477,6 +479,10 @@ export const useInventoryStore = defineStore('inventory', () => {
       return { status: 'error', data: null, message: err.response?.data?.message || err.message };
     }
   };
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('smartsys:auth-context-changed', clear);
+  }
 
   const clearBranchCache = (branchId) => {
     const bid = String(branchId);

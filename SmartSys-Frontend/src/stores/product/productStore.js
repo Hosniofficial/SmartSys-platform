@@ -477,6 +477,10 @@ export const useProductStore = defineStore('product', () => {
     glStatusCacheFetchedAt.value = {};
   };
 
+  if (typeof window !== 'undefined') {
+    window.addEventListener('smartsys:auth-context-changed', clear);
+  }
+
   const clearSearchCache = () => {
     searchCache.value          = {};
     searchCacheFetchedAt.value = {};

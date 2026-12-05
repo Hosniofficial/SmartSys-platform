@@ -28,6 +28,8 @@ export function useStatementRBAC(type = 'customers') {
   const userRole = computed(() => authStore.user?.role || '');
   const userId = computed(() => authStore.user?.id);
   const userTenantId = computed(() => authStore.user?.tenantId);
+  const hasPermission = permission =>
+    Array.isArray(authStore.user?.permissions) && authStore.user.permissions.includes(permission);
 
   // Permission: View Statement
 
@@ -42,16 +44,10 @@ export function useStatementRBAC(type = 'customers') {
   const canViewStatement = computed(() => {
     if (!authStore.isAuthenticated) return false;
 
-    // Super Admin والـ Owner لديهم وصول كامل
-    if (isSuperAdmin.value || isOwner.value) return true;
-
-    // Admin والـ Manager لديهم وصول للـ customers والـ suppliers
-    if (isAdmin.value) return true;
-
-    // Cashier والـ Users العاديين لديهم وصول محدود
-    // سيتحقق من الخادم عند الجلب
-    const allowedRoles = ['cashier', 'user', 'employee', 'staff'];
-    return allowedRoles.includes(userRole.value?.toLowerCase());
+    if (isSuperAdmin.value || isOwner.value || isAdmin.value) return true;
+    return type === 'customers'
+      ? hasPermission('customer.view') || hasPermission('customer.statement.view')
+      : hasPermission('supplier.view');
   });
 
   // Permission: Export Statement
@@ -65,15 +61,12 @@ export function useStatementRBAC(type = 'customers') {
    */
   const canExport = computed(() => {
     if (!authStore.isAuthenticated) return false;
-
-    // Super Admin والـ Admin والـ Manager لديهم إمكانية التصدير
-    if (isSuperAdmin.value || isAdmin.value) return true;
-
-    // Owner يمكنه تصدير
-    if (isOwner.value) return true;
-
-    // Users عاديين لا يمكنهم
-    return false;
+    return canViewStatement.value && (
+      isSuperAdmin.value ||
+      isAdmin.value ||
+      isOwner.value ||
+      hasPermission('report.financial')
+    );
   });
 
   // Permission: Edit Statement
@@ -113,16 +106,7 @@ export function useStatementRBAC(type = 'customers') {
    * - البيانات المحاسبية المفصلة
    */
   const canViewSensitiveData = computed(() => {
-    if (!authStore.isAuthenticated) return false;
-
-    // Super Admin والـ Admin والـ Manager
-    if (isSuperAdmin.value || isAdmin.value) return true;
-
-    // Owner يرى بياناته فقط
-    if (isOwner.value) return true;
-
-    // Cashier يرى بيانات العملاء المسموحة له فقط
-    return userRole.value?.toLowerCase() === 'cashier';
+    return canViewStatement.value;
   });
 
   // Permission: View Aging Analysis
@@ -134,13 +118,12 @@ export function useStatementRBAC(type = 'customers') {
    * - Accountant (إذا كان موجود كـ role مستقل)
    */
   const canViewAgingAnalysis = computed(() => {
-    if (!authStore.isAuthenticated) return false;
-
-    // استخدم computed properties بدل string matching للتوافقية
-    if (isSuperAdmin.value || isAdmin.value) return true;
-
-    // تحقق من Accountant role كـ fallback
-    return userRole.value?.toLowerCase() === 'accountant';
+    return canViewStatement.value && (
+      isSuperAdmin.value ||
+      isAdmin.value ||
+      hasPermission('accounting.view') ||
+      hasPermission('report.financial')
+    );
   });
 
   // Permission: View Account Analysis
@@ -152,13 +135,7 @@ export function useStatementRBAC(type = 'customers') {
    * - Accountant (إذا كان موجود كـ role مستقل)
    */
   const canViewAccountAnalysis = computed(() => {
-    if (!authStore.isAuthenticated) return false;
-
-    // استخدم computed properties بدل string matching
-    if (isSuperAdmin.value || isAdmin.value) return true;
-
-    // تحقق من Accountant role كـ fallback
-    return userRole.value?.toLowerCase() === 'accountant';
+    return canViewAgingAnalysis.value;
   });
 
   // Permission: Print/Generate Reports
@@ -167,15 +144,11 @@ export function useStatementRBAC(type = 'customers') {
    * هل يمكن للمستخدم طباعة/توليد التقارير؟
    */
   const canGenerateReports = computed(() => {
-    if (!authStore.isAuthenticated) return false;
-
-    // Super Admin والـ Admin والـ Manager
-    if (isSuperAdmin.value || isAdmin.value) return true;
-
-    // Accountant يمكنه توليد التقارير
-    if (userRole.value?.toLowerCase() === 'accountant') return true;
-
-    return false;
+    return canViewStatement.value && (
+      isSuperAdmin.value ||
+      isAdmin.value ||
+      hasPermission('report.financial')
+    );
   });
 
   // Helper: Check if can view specific statement

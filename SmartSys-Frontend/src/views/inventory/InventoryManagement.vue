@@ -5,7 +5,7 @@
       <PageHeader
         :breadcrumb="breadcrumb"
         title="إدارة المخزون"
-        description="تابع الكميات المتاحة وقيمة المخزون، وراجع حركة الأصناف بين الفروع."
+        description="تابع الكميات المتاحة والتوفر وحركة الأصناف بين الفروع."
         :branches="branches"
         :selectedBranch="selectedBranch"
         branch-selection-mode="required"
@@ -14,6 +14,7 @@
         <template #controls>
           <div class="relative">
             <button
+              v-if="canAdjustInventory"
               @click="showPickerPanel = !showPickerPanel"
               class="h-9 px-4 rounded-md bg-blue-600 text-white text-xs font-bold shadow-sm hover:bg-blue-700 transition-all active:scale-95 flex items-center gap-2"
             >
@@ -46,7 +47,7 @@
       <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <div v-for="kpi in [
           { label: 'إجمالي الأصناف', val: stats.totalProducts, icon: 'fa-boxes', color: 'text-blue-600', bg: 'bg-blue-50' },
-          { label: 'قيمة المخزون', val: formatCurrency(stats.totalValue), icon: 'fa-coins', color: 'text-emerald-600', bg: 'bg-emerald-50' },
+          { label: 'قيمة المخزون', val: canViewPurchaseCosts && stats.totalValue !== null ? formatCurrency(stats.totalValue) : '—', icon: 'fa-coins', color: 'text-emerald-600', bg: 'bg-emerald-50' },
           { label: 'أوشكت على النفاذ', val: stats.aboutToFinish, icon: 'fa-exclamation-triangle', color: 'text-amber-600', bg: 'bg-amber-50' },
           { label: 'قريبة الانتهاء', val: stats.expiringSoon, icon: 'fa-hourglass-end', color: 'text-rose-600', bg: 'bg-rose-50' }
         ]" :key="kpi.label" class="bg-white border border-slate-200 p-5 rounded-xl flex items-center justify-between group hover:border-slate-300 transition-all shadow-sm">
@@ -87,7 +88,7 @@
               <select v-model="sort" class="filter-input-v2 appearance-none">
                 <option value="name">الاسم أبجدياً</option>
                 <option value="quantity">الكمية (الأكثر)</option>
-                <option value="value">القيمة المالية</option>
+                <option v-if="canViewPurchaseCosts" value="value">القيمة المالية</option>
               </select>
             </div>
           </div>
@@ -101,10 +102,12 @@
                   <th class="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">الصنف والباركود</th>
                   <th class="px-4 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">التصنيف</th>
                   <th class="px-4 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">الكمية</th>
-                  <th class="px-4 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">التكلفة</th>
-                  <th class="px-4 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">الإجمالي</th>
+                  <template v-if="canViewPurchaseCosts">
+                    <th class="px-4 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">التكلفة</th>
+                    <th class="px-4 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">الإجمالي</th>
+                  </template>
                   <th class="px-4 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">التوفر</th>
-                  <th class="px-4 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">الربح</th>
+                  <th v-if="canViewPurchaseCosts" class="px-4 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">الربح</th>
                   <template v-if="selectedBranch">
                     <th class="px-4 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">حالة GL</th>
                     <th class="px-4 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">التفعيل</th>
@@ -114,7 +117,7 @@
               </thead>
               <tbody class="divide-y divide-slate-100 font-medium">
                 <tr v-if="!paginatedInventory.length" class="text-center">
-                  <td :colspan="selectedBranch ? 12 : 11" class="py-24 text-slate-300">
+                  <td :colspan="5 + (canViewPurchaseCosts ? 3 : 0) + (selectedBranch ? 2 : 0)" class="py-24 text-slate-300">
                     <i class="fas fa-box-open text-3xl mb-4 opacity-20"></i>
                     <p class="text-xs font-bold uppercase tracking-widest">لا توجد أصناف في المخزون</p>
                   </td>
@@ -142,8 +145,10 @@
                     </span>
                   </td>
 
-                  <td class="px-4 py-4 text-center text-xs font-bold text-slate-700 font-mono tracking-tighter">{{ formatCurrency(getPrice(item)) }}</td>
-                  <td class="px-4 py-4 text-center text-xs font-bold text-blue-600 font-mono tracking-tighter">{{ formatCurrency(getPrice(item) * (item.quantity || 0)) }}</td>
+                  <template v-if="canViewPurchaseCosts">
+                    <td class="px-4 py-4 text-center text-xs font-bold text-slate-700 font-mono tracking-tighter">{{ formatCurrency(getPrice(item)) }}</td>
+                    <td class="px-4 py-4 text-center text-xs font-bold text-blue-600 font-mono tracking-tighter">{{ formatCurrency(getPrice(item) * (item.quantity || 0)) }}</td>
+                  </template>
 
                   <td class="px-4 py-4 text-center">
                     <span :class="['px-2 py-0.5 rounded text-[9px] font-bold border whitespace-nowrap', getStatusClass(item)]">
@@ -151,7 +156,7 @@
                     </span>
                   </td>
 
-                  <td class="px-4 py-4 text-center">
+                  <td v-if="canViewPurchaseCosts" class="px-4 py-4 text-center">
                     <template v-if="item.profitMarginPercent !== undefined && item.salePrice > 0">
                       <span :class="item.profitMarginPercent >= 0 ? 'text-emerald-600' : 'text-rose-600'" class="text-[10px] font-bold font-mono">
                         {{ item.profitMarginPercent }}%
@@ -168,7 +173,7 @@
                     </td>
 
                     <td class="px-4 py-4 text-center">
-                      <button v-if="item.glStatus === 'draft'" @click="openActivateModal(item)" class="h-7 px-3 text-[10px] font-bold bg-blue-600 text-white rounded hover:bg-blue-700 transition-all">تفعيل</button>
+                      <button v-if="item.glStatus === 'draft' && canActivateProductInBranch" @click="openActivateModal(item)" class="h-7 px-3 text-[10px] font-bold bg-blue-600 text-white rounded hover:bg-blue-700 transition-all">تفعيل</button>
                       <button v-else-if="item.glStatus === 'active' && canCommitOpeningBalance" @click="openOpeningBalanceModal(item)" class="h-7 px-3 text-[10px] font-bold bg-amber-500 text-white rounded hover:bg-amber-600 transition-all whitespace-nowrap">ترحيل الرصيد الافتتاحي</button>
                       <i v-else-if="item.glStatus === 'posted'" class="fas fa-check-double text-emerald-500 text-xs"></i>
                     </td>
@@ -177,7 +182,7 @@
                   <td class="px-6 py-4 text-center">
                     <div class="flex items-center justify-center gap-1.5">
                       <template v-if="selectedBranch">
-                        <button @click="adjustStock(item)" class="w-8 h-8 rounded-lg border border-slate-200 text-slate-400 hover:text-amber-600 hover:border-amber-200 transition-all flex items-center justify-center shadow-sm"><i class="fas fa-sliders text-[10px]"></i></button>
+                        <button v-if="canAdjustInventory" @click="adjustStock(item)" class="w-8 h-8 rounded-lg border border-slate-200 text-slate-400 hover:text-amber-600 hover:border-amber-200 transition-all flex items-center justify-center shadow-sm"><i class="fas fa-sliders text-[10px]"></i></button>
                         <button
                           v-if="canReverseOpeningBalance && item.openingBalanceId && item.openingBalanceHasTransaction"
                           @click="reverseOpeningBalance(item)"
@@ -187,7 +192,7 @@
                         >
                           <i :class="reversingOpeningBalanceId === item.id ? 'fas fa-spinner fa-spin' : 'fas fa-rotate-left'" class="text-[10px]"></i>
                         </button>
-                        <button @click="openTransferModal(item)" class="w-8 h-8 rounded-lg border border-slate-200 text-slate-400 hover:text-emerald-600 hover:border-emerald-200 transition-all flex items-center justify-center shadow-sm"><i class="fas fa-exchange-alt text-[10px]"></i></button>
+                        <button v-if="canTransferInventory" @click="openTransferModal(item)" class="w-8 h-8 rounded-lg border border-slate-200 text-slate-400 hover:text-emerald-600 hover:border-emerald-200 transition-all flex items-center justify-center shadow-sm"><i class="fas fa-exchange-alt text-[10px]"></i></button>
                       </template>
                       <button @click="viewDetails(item)" class="w-8 h-8 rounded-lg border border-slate-200 text-slate-400 hover:text-blue-600 hover:border-blue-200 transition-all flex items-center justify-center shadow-sm"><i class="fas fa-eye text-[10px]"></i></button>
                     </div>
@@ -240,7 +245,7 @@
           <div class="text-left min-w-0"><p class="text-[9px] font-bold text-slate-500 uppercase mb-1 whitespace-nowrap">من مستودع</p><p class="text-xs font-bold text-blue-600 truncate">{{ currentBranchName }}</p></div>
         </div>
         <div class="space-y-1.5"><label class="metadata-label">الفرع المستلم</label><select v-model="transferData.toBranchId" class="filter-input-v2 h-10" required><option value="">اختر الفرع...</option><option v-for="b in transferableBranches" :key="b.id" :value="b.id">{{ b.name }}</option></select></div>
-        <div v-if="transferDestinationStatus === 'inactive'" class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-[11px] font-bold text-amber-700 space-y-3">
+        <div v-if="transferDestinationStatus === 'inactive' && canActivateProductInBranch" class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-[11px] font-bold text-amber-700 space-y-3">
           <p>المنتج غير مفعّل في الفرع المستلم أو حساباته غير مرتبطة. لا يمكن إتمام النقل حتى اكتمال إعداد الفرع.</p>
           <LoadingButton
             text="تفعيل المنتج وربط الحسابات"
@@ -322,7 +327,7 @@
           <p class="text-xs font-bold text-slate-500 font-mono mb-6">{{ productDetails.barcode || '—' }}</p>
           <div class="grid grid-cols-2 gap-4 border-t border-slate-100 pt-6">
             <div><p class="text-[9px] font-bold text-slate-500 uppercase">الرصيد الحالي</p><p class="text-lg font-bold font-mono">{{ productDetails.quantity }} {{ productDetails.unitName }}</p></div>
-            <div><p class="text-[9px] font-bold text-slate-500 uppercase">القيمة التقديرية</p><p class="text-lg font-bold font-mono text-emerald-600">{{ formatCurrency(getPrice(productDetails) * (productDetails.quantity || 0)) }}</p></div>
+            <div v-if="canViewPurchaseCosts"><p class="text-[9px] font-bold text-slate-500 uppercase">القيمة التقديرية</p><p class="text-lg font-bold font-mono text-emerald-600">{{ formatCurrency(getPrice(productDetails) * (productDetails.quantity || 0)) }}</p></div>
           </div>
         </div>
 
@@ -367,7 +372,7 @@
         >
           {{ reversingOpeningBalanceId === productDetails.id ? 'جارٍ العكس...' : 'عكس الرصيد الافتتاحي' }}
         </button>
-        <button @click="adjustStock(productDetails)" class="px-10 h-10 bg-blue-600 text-white rounded-md text-xs font-bold shadow-lg shadow-blue-900/20 active:scale-95 transition-all">تعديل المخزون</button>
+        <button v-if="canAdjustInventory" @click="adjustStock(productDetails)" class="px-10 h-10 bg-blue-600 text-white rounded-md text-xs font-bold shadow-lg shadow-blue-900/20 active:scale-95 transition-all">تعديل المخزون</button>
       </template>
     </HistoryDetailsModal>
 
@@ -383,12 +388,12 @@
         <div class="p-4 bg-blue-50 rounded-xl border border-blue-100 text-blue-700">
           <p class="text-xs font-bold flex items-start gap-2">
             <i class="fas fa-info-circle mt-0.5 shrink-0"></i>
-            <span>سيتم إنشاء حساب محاسبي للمنتج <strong>{{ selectedProductForActivation?.name }}</strong> في الفرع <strong>{{ branches.find(b => String(b.id) === String(selectedBranch))?.name }}</strong></span>
+            <span>سيتم إنشاء حساب محاسبي للمنتج <strong>{{ selectedProductForActivation?.name }}</strong> في الفرع <strong>{{ currentBranchName }}</strong></span>
           </p>
         </div>
         <div class="p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-2">
           <div class="flex justify-between items-center"><span class="text-[9px] font-bold text-slate-400 uppercase">المنتج</span><span class="text-sm font-bold text-slate-800">{{ selectedProductForActivation?.name }}</span></div>
-          <div class="border-t border-slate-100 pt-2 flex justify-between items-center"><span class="text-[9px] font-bold text-slate-400 uppercase">الفرع</span><span class="text-sm font-bold text-slate-800">{{ branches.find(b => String(b.id) === String(selectedBranch))?.name }}</span></div>
+          <div class="border-t border-slate-100 pt-2 flex justify-between items-center"><span class="text-[9px] font-bold text-slate-400 uppercase">الفرع</span><span class="text-sm font-bold text-slate-800">{{ currentBranchName }}</span></div>
           <div class="border-t border-slate-100 pt-2 flex justify-between items-center"><span class="text-[9px] font-bold text-slate-400 uppercase">الحالة الحالية</span><span class="px-2 py-0.5 rounded bg-orange-100 text-orange-700 text-[9px] font-bold">غير مُفعَّل</span></div>
         </div>
       </div>
@@ -414,7 +419,7 @@
       <form @submit.prevent="handleOpeningBalanceSubmit" class="space-y-6">
         <div class="p-4 bg-slate-900 rounded-xl text-white flex justify-between items-center shadow-inner">
           <div><p class="text-[9px] font-bold text-slate-400 uppercase mb-1">الصنف</p><p class="text-sm font-bold">{{ selectedProductForActivation?.name }}</p></div>
-          <div class="text-left"><p class="text-[9px] font-bold text-slate-400 uppercase mb-1">الفرع</p><p class="text-xs font-bold text-emerald-400">{{ branches.find(b => String(b.id) === String(selectedBranch))?.name }}</p></div>
+          <div class="text-left"><p class="text-[9px] font-bold text-slate-400 uppercase mb-1">الفرع</p><p class="text-xs font-bold text-emerald-400">{{ currentBranchName }}</p></div>
         </div>
         <div class="space-y-1.5">
           <label class="metadata-label">الكمية الافتتاحية</label>
@@ -509,6 +514,14 @@ const { showToast } = useToast();
 const { ensureBranchSelected, setRequiredBranch } = useRequiredBranch();
 const { breadcrumb } = useBreadcrumb();
 const authStore = useAuthStore();
+const hasPermission = permission =>
+  authStore.isSuperAdmin || authStore.user?.permissions?.includes(permission) === true;
+const canViewPurchaseCosts = computed(() => hasPermission('product.purchase_price.view'));
+const canAdjustInventory = computed(() => hasPermission('inventory.adjust'));
+const canTransferInventory = computed(() =>
+  hasPermission('inventory.transfer') && branchIsolation.isExempt.value
+);
+const canActivateProductInBranch = computed(() => hasPermission('product.edit'));
 const canCommitOpeningBalance = computed(() =>
   authStore.isSuperAdmin || authStore.user?.permissions?.includes('accounting.opening_balance.commit') === true
 );
@@ -525,14 +538,14 @@ const selectedBranch = computed(() => branchIsolation.isExempt.value
   : authStore.user?.branchId ?? null);
 
 const currentBranchName = computed(() => {
-  const branch = branches.value.find(b => b.id === selectedBranch.value);
-  return branch?.name || 'All Branches';
+  const branch = branches.value.find(b => String(b.id) === String(selectedBranch.value));
+  return branch?.name || (selectedBranch.value ? 'الفرع المعيّن' : 'غير محدد');
 });
 
 const inventory = ref([]);
 const stats = ref({
   totalProducts: 0,
-  totalValue: 0,
+  totalValue: null,
   lowStock: 0,
   aboutToFinish: 0,
   expiringSoon: 0,
@@ -630,6 +643,10 @@ watch(
 );
 
 const activateTransferDestination = async () => {
+  if (!canActivateProductInBranch.value) {
+    showToast('ليست لديك صلاحية تفعيل المنتج في الفرع المستلم.', 'error');
+    return;
+  }
   if (!transferItem.value || !transferData.value.toBranchId) return;
   const destinationBranchId = String(transferData.value.toBranchId);
   const productId = transferItem.value.productId || transferItem.value.id;
@@ -736,7 +753,7 @@ const loadSummary = async (force = false) => {
   if (res.status === 'success' && res.data) {
     stats.value = {
       totalProducts: res.data.totalProducts  ?? 0,
-      totalValue:    res.data.totalValue     ?? 0,
+      totalValue:    res.data.totalValue,
       lowStock:      res.data.lowStock       ?? 0,
       aboutToFinish: res.data.aboutToFinish ?? 0,
       expiringSoon:  res.data.expiringSoon   ?? 0,
@@ -806,7 +823,9 @@ const loadInventory = async (force = false) => {
         barcode: p.barcode,
         categoryName: p.categoryName,
         categoryId: p.categoryId,
-        purchasePrice: parseFloat(p.purchasePrice) || 0,
+        purchasePrice: p.purchasePrice === null || p.purchasePrice === undefined
+          ? null
+          : parseFloat(p.purchasePrice),
         salePrice: parseFloat(p.salePrice) || 0,
         quantity: parseInt(p.currentQuantity) || 0,
         minQuantity: parseFloat(p.minQuantity) || 0,  // ← قيمة محددة: null → 0
@@ -815,7 +834,9 @@ const loadInventory = async (force = false) => {
         inventoryStatus: p.inventoryStatus, // from API: in_stock, low_stock, out_of_stock, N/A
         glStatus: p.glStatus, // from API: posted, draft
         active: p.active,  // ← توحيد: is_active → active
-        profitMarginPercent: parseFloat(p.profitMarginPercent) || 0,
+        profitMarginPercent: p.profitMarginPercent === null || p.profitMarginPercent === undefined
+          ? null
+          : parseFloat(p.profitMarginPercent),
         profitMarkupPercent: parseFloat(p.profitMarkupPercent) || 0,
         totalInventoryValue: parseFloat(p.totalInventoryValue) || 0,
         productType: p.productType || p.configuration?.productType || 'stock',
@@ -834,20 +855,7 @@ const loadInventory = async (force = false) => {
 
 // Price Logic (UPDATED to use API purchase_price)
 const getPrice = item => {
-  const pid = item.productId || item.id;
-  
-  // Primary source: API purchase_price (most reliable)
-  if (item.purchasePrice > 0) return parseFloat(item.purchasePrice);
-  
-  // Fallback: find in products array cache
-  const product = products.value.find(p => p.id === pid);
-  if (product?.purchasePrice > 0) return parseFloat(product.purchasePrice);
-  
-  // Last resort: use sale_price if no purchase price available
-  if (product?.salePrice > 0) return parseFloat(product.salePrice);
-  if (item.salePrice > 0) return parseFloat(item.salePrice);
-  
-  return 0;
+  return Number(item?.purchasePrice) || 0;
 };
 
 // Stock Adjustment Handlers
@@ -1036,6 +1044,10 @@ const openOpeningBalanceModal = (item) => {
 
 const activateProduct = async (productId) => {
   try {
+    if (!canActivateProductInBranch.value) {
+      showToast('ليست لديك صلاحية تفعيل المنتج في الفرع.', 'error');
+      return;
+    }
     // Ensure a branch is selected
     if (!selectedBranch.value) {
       showToast('يرجى اختيار فرع أولاً', 'warning');
@@ -1347,8 +1359,14 @@ const checkPendingOpeningBalance = async () => {
 
 onMounted(async () => {
   await fetchCurrencySettings();
-  await branchStore.fetchBranches();
-  if (branchIsolation.isExempt.value) await ensureBranchSelected();
+  if (branchIsolation.isExempt.value) {
+    const availableBranches = await branchStore.fetchBranches();
+    if (!availableBranches.length) {
+      showToast(branchStore.error || 'تعذر تحميل الفروع المتاحة.', 'error');
+    } else {
+      await ensureBranchSelected();
+    }
+  }
   await Promise.all([
     loadInventory(),
     loadSummary(),

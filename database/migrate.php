@@ -95,6 +95,7 @@ $migrations = [
     '052_create_purchase_item_serials',
     '053_add_scalability_indexes',
     '054_grant_finance_voucher_reference_read_permissions',
+    '055_add_customer_statement_view_permission',
 ];
 
 // معالجة الأوامر

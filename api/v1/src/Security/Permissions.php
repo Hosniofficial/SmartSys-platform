@@ -93,6 +93,7 @@ final class Permissions
 
     // Customers / Suppliers (Contacts)
     public const CUSTOMER_VIEW   = 'customer.view';
+    public const CUSTOMER_STATEMENT_VIEW = 'customer.statement.view';
     public const CUSTOMER_CREATE = 'customer.create';
     public const CUSTOMER_EDIT   = 'customer.edit';
     public const CUSTOMER_DELETE = 'customer.delete';

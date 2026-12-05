@@ -99,6 +99,18 @@ class ProductBranchHandler extends BaseHandler
             $stmt = $this->db->prepare($sql);
             $stmt->execute($params);
             $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $grantedPermissions = $request->getAttribute('granted_permissions', []);
+            if (!is_array($grantedPermissions) || !in_array(
+                \App\Security\Permissions::PRODUCT_PURCHASE_PRICE_VIEW,
+                $grantedPermissions,
+                true
+            )) {
+                foreach ($results as &$product) {
+                    $product['average_cost'] = null;
+                    $product['gl_value'] = null;
+                }
+                unset($product);
+            }
 
             $this->logger->info('Products status retrieved', [
                 'tenant_id' => (int) $tenantId,

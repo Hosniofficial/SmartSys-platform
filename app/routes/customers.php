@@ -25,7 +25,10 @@ return function (RouteCollectorProxy $group, Container $container): void {
             ->add(PermissionMiddleware::require(Permissions::CUSTOMER_VIEW, $db));
 
         $group->get('/{id}/statement', [$handler, 'getStatement'])
-            ->add(PermissionMiddleware::require(Permissions::CUSTOMER_VIEW, $db));
+            ->add(PermissionMiddleware::anyOf([
+                Permissions::CUSTOMER_VIEW,
+                Permissions::CUSTOMER_STATEMENT_VIEW,
+            ], $db)->orOwner());
 
         $group->post('', [$handler, 'createCustomer'])
             ->add(PermissionMiddleware::require(Permissions::CUSTOMER_CREATE, $db));
